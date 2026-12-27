@@ -25,7 +25,7 @@ function Assert-CaptureImage($path, $theme) {
     } finally { $image.Dispose() }
 }
 
-function Save-View($app, $endpoint, $view, $path, $timeout) {
+function Save-View($app, $exe, $endpoint, $view, $path, $timeout) {
     $timer = [Diagnostics.Stopwatch]::StartNew()
     $why = 'no rendered view'
     do {
@@ -33,6 +33,7 @@ function Save-View($app, $endpoint, $view, $path, $timeout) {
         if ($app.HasExited) { throw "app exited before rendering $view" }
         $handle = $app.MainWindowHandle
         try {
+            if ($app.Path -ne $exe) { throw "unexpected app process for $view" }
             if ($endpoint.Transport -eq 'tcp') {
                 $listeners = @(Get-NetTCPConnection -LocalPort $endpoint.Port -State Listen)
                 if (!$listeners.Count -or @($listeners | Where-Object OwningProcess -ne $app.Id).Count) {
@@ -107,8 +108,7 @@ public static class CaptureWindow {
             $path = "$stage\$view-$theme.png"
             $app = Start-Process -FilePath $exe -ArgumentList '--open-view',$view -PassThru
             try {
-                if ($app.Path -ne $exe) { throw "unexpected app process for $view" }
-                Save-View $app $endpoint $view $path $timeout
+                Save-View $app $exe $endpoint $view $path $timeout
                 Assert-CaptureImage $path $theme
             } finally {
                 if (!$app.HasExited) {
