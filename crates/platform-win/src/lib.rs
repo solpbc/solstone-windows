@@ -189,9 +189,12 @@ fn has_sealable_media(dir: &Path) -> io::Result<bool> {
         AUDIO_FILE_NAME,
         PRIOR_AUDIO,
     ] {
-        let path = dir.join(name);
-        if path.is_file() && path.metadata()?.len() > 0 {
-            return Ok(true);
+        // Only a known absence or empty file can justify quarantine.
+        // An uncertain input must reach finalize, which can defer it.
+        match fs::metadata(dir.join(name)) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+            Ok(meta) if meta.is_file() && meta.len() == 0 => continue,
+            _ => return Ok(true),
         }
     }
     has_retained_activity(dir)
@@ -2369,6 +2372,31 @@ mod tests {
             serde_json::to_vec(&audio_format()).unwrap(),
         )
         .unwrap();
+    }
+
+    #[test]
+    fn startup_defers_an_unreadable_only_track_instead_of_quarantining() {
+        let root = temp_root("blocked-sole-track");
+        let k = key(7);
+        let dir = incomplete_dir(&root, k);
+        fs::create_dir_all(&dir).unwrap();
+        write_audio_file(&dir, SourceKind::Mic, &[123; 16000]);
+        let blocked = dir.join("mic.pcm");
+        let saved = root.join("saved");
+        fs::rename(&blocked, &saved).unwrap();
+        fs::create_dir(&blocked).unwrap();
+        let mut recovery = LocalRecoveryFs::new(root.clone(), DEFAULT_SEGMENT_SECS);
+        assert_eq!(
+            observer_recovery::recover_all(&mut recovery).unwrap(),
+            [observer_recovery::RecoveryOutcome::Deferred(k)]
+        );
+        assert!(!root.join("quarantine").exists());
+        fs::remove_dir(&blocked).unwrap();
+        fs::rename(saved, blocked).unwrap();
+        LocalSegmentFs::new(root.clone()).finalize(k, None).unwrap();
+        assert_eq!(len_sidecar(&root, k.index), "1");
+        assert!(sealed_dir(&root, k).join(AUDIO_FILE_NAME).is_file());
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
