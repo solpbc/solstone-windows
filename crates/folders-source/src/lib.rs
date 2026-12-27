@@ -3295,6 +3295,14 @@ mod tests {
                 .iter()
                 .any(|ev| ev.rel_path == "new-history.txt")
         );
+
+        fs::rename(&root, dir.path().join("moved")).unwrap();
+        engine.scan_all();
+        assert!(engine.folders()[0].attention.is_some());
+        engine.restart_setup();
+        assert_eq!(engine.sealed_waiting_count(platform.now_ms(), None), 0);
+        assert!(engine.next_delivery(false).is_none());
+        assert!(!engine.folders()[0].pending.is_empty());
     }
 
     #[test]
