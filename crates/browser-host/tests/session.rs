@@ -163,6 +163,39 @@ async fn handshake(hub: &Arc<Hub>, brand: &str, mode: &str) -> (Client, Value) {
 }
 
 #[tokio::test]
+async fn integral_decimal_queue_times_obey_the_same_skew_limit() {
+    let rig = rig(false);
+    rig.hub.update_gates(paired(JOURNAL_A));
+    let (mut client, ack) = handshake(&rig.hub, "chrome", "production").await;
+    let limit = T0 + native_browser_frame::FUTURE_SKEW_MS_MAX;
+    for (id, decimal) in [(1, false), (2, true)] {
+        let mut value = batch(
+            ack["destination_generation"].as_str().unwrap(),
+            id,
+            snapshot("c", "page"),
+        );
+        for ts in [limit + 1, limit] {
+            value["queued_at_ms"] = if decimal { json!(ts as f64) } else { json!(ts) };
+            // Send the decimal on the wire without canonicalizing it to an integer.
+            write_frame(
+                &mut client.w,
+                Direction::ExtensionToHost,
+                &serde_json::to_vec(&value).unwrap(),
+            )
+            .await
+            .unwrap();
+            let reply = client.recv_skipping_state().await.unwrap();
+            if ts > limit {
+                assert_eq!(reply["reason"], "age_policy", "{reply}");
+                assert_eq!(reply["class"], "retryable");
+            } else {
+                assert_eq!(reply["result"], "accepted");
+            }
+        }
+    }
+}
+
+#[tokio::test]
 async fn a_paired_app_permits_capture_accepts_and_dedups() {
     let rig = rig(false);
     rig.hub.update_gates(paired(JOURNAL_A));

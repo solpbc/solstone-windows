@@ -282,28 +282,20 @@ mod imp {
         let gate_hub = Arc::clone(&hub);
         tauri::async_runtime::spawn(async move {
             let mut tick = tokio::time::interval(Duration::from_secs(1));
-            let mut published = Vec::new();
+            let mut publisher = StatusPublisher::default();
             let mut identity_cache: Option<(std::sync::Weak<ObserverClient>, Option<String>)> =
                 None;
-            let mut last_epoch: Option<u64> = None;
-            let mut last_held = false;
+            let path = status_path();
             loop {
                 tick.tick().await;
                 let gates = read_gates(&gate_app, &mut identity_cache).await;
                 gate_hub.update_gates(gates);
                 gate_hub.update_about_snapshot(native_about_snapshot(&gate_app));
                 gate_hub.tick();
-                // Load status_epoch (Acquire) BEFORE reading status so any
-                // concurrent mutation that Release-bumps after this load is
-                // guaranteed to be seen on the next tick. While periods are
-                // held, keep polling on the 1s tick so `custody.stale` ages
-                // cleanly without a separate epoch bump.
-                let epoch = gate_hub.status_epoch();
-                if last_epoch != Some(epoch) || last_held {
-                    let status = gate_hub.status();
-                    last_held = status.custody.held_periods > 0;
-                    last_epoch = Some(epoch);
-                    write_status(&status, &mut published);
+                if publisher.poll(&gate_hub, &path) {
+                    if let Some(changes) = CHANGES.get() {
+                        changes.send_modify(|n| *n = n.wrapping_add(1));
+                    }
                 }
             }
         });
@@ -505,23 +497,46 @@ mod imp {
         );
     }
 
-    /// The status the app last published (counts and states only; never page
-    /// text). Read by `--browser-status` and the Settings row.
-    fn write_status(status: &BrowserStatus, published: &mut Vec<u8>) {
-        let Ok(bytes) = serde_json::to_vec_pretty(status) else {
-            return;
-        };
-        if *published == bytes {
-            return;
-        }
-        published.clone_from(&bytes);
-        let path = status_path();
-        let tmp = path.with_extension("json.partial");
-        if std::fs::write(&tmp, bytes).is_ok() {
-            let _ = std::fs::rename(&tmp, &path);
-        }
-        if let Some(changes) = CHANGES.get() {
-            changes.send_modify(|n| *n = n.wrapping_add(1));
+    // Only the polling task writes the CLI snapshot. Settings reads the
+    // live status even if the disk write needs another attempt.
+    #[derive(Default)]
+    struct StatusPublisher {
+        epoch: Option<u64>,
+        held: bool,
+        live: Vec<u8>,
+        dirty: bool,
+    }
+
+    impl StatusPublisher {
+        // True only for a live change, independently of disk retries.
+        fn poll(&mut self, hub: &Hub, path: &std::path::Path) -> bool {
+            // Read the epoch first so a concurrent mutation is seen next tick.
+            // Held periods must keep aging even without an epoch change.
+            let epoch = hub.status_epoch();
+            if self.epoch == Some(epoch) && !self.held && !self.dirty {
+                return false;
+            }
+            let status = hub.status();
+            let Ok(bytes) = serde_json::to_vec_pretty(&status) else {
+                self.dirty = true;
+                return false;
+            };
+            self.epoch = Some(epoch);
+            self.held = status.custody.held_periods > 0;
+            let changed = self.live != bytes;
+            if changed || self.dirty {
+                self.live = bytes;
+                let tmp = path.with_extension("json.partial");
+                let result =
+                    std::fs::write(&tmp, &self.live).and_then(|()| std::fs::rename(&tmp, path));
+                if let Err(error) = &result {
+                    if !self.dirty {
+                        tracing::warn!(target: "browser", %error, "status publication deferred");
+                    }
+                }
+                self.dirty = result.is_err();
+            }
+            changed
         }
     }
 
@@ -549,10 +564,7 @@ mod imp {
 
     /// Re-open a failed local browser custody store and immediately retry delivery.
     pub fn reopen_custody() -> Option<BrowserStatus> {
-        let status = HUB.get().map(|hub| hub.reopen_custody())?;
-        let mut published = Vec::new();
-        write_status(&status, &mut published);
-        Some(status)
+        HUB.get().map(|hub| hub.reopen_custody())
     }
 
     /// `--browser-status`: print what the running app last published.
@@ -631,7 +643,65 @@ mod imp {
 
     #[cfg(test)]
     mod tests {
-        use super::DEVELOPMENT;
+        use super::*;
+
+        #[test]
+        fn idle_status_retries_write_and_rename_without_repeating_changes() {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path().join("store");
+            std::fs::write(&root, b"blocked").unwrap();
+            let store = Store::open(&root, Policy::default(), Box::new(|_, _| unreachable!()), 0);
+            let hub = Hub::new(
+                HubConfig {
+                    development: false,
+                    app_version: env!("CARGO_PKG_VERSION").into(),
+                    about: observer_model::about::NativeAboutSnapshot::unknown(
+                        "windows", "11", "x86_64",
+                    ),
+                },
+                store,
+                Box::new(|| 0),
+            );
+            let path = dir.path().join("status.json");
+            let tmp = path.with_extension("json.partial");
+            std::fs::create_dir(&tmp).unwrap();
+            let mut publisher = StatusPublisher::default();
+            assert!(publisher.poll(&hub, &path));
+            assert!(!publisher.poll(&hub, &path));
+            let before = hub.status_epoch();
+            assert!(hub.reopen_custody().custody.failed);
+            assert_ne!(before, hub.status_epoch());
+            assert!(!publisher.poll(&hub, &path));
+            std::fs::remove_dir(&tmp).unwrap();
+            assert!(!publisher.poll(&hub, &path));
+            assert_eq!(
+                std::fs::read(&path).unwrap(),
+                serde_json::to_vec_pretty(&hub.status()).unwrap()
+            );
+
+            std::fs::remove_file(&path).unwrap();
+            std::fs::create_dir(&path).unwrap();
+            std::fs::remove_file(&root).unwrap();
+            assert!(!hub.reopen_custody().custody.failed);
+            assert!(publisher.poll(&hub, &path));
+            assert!(tmp.is_file());
+            hub.update_gates(Gates {
+                pairing: Pairing::Paired {
+                    identity: Some("other".into()),
+                },
+                paused: false,
+                away: false,
+            });
+            assert!(publisher.poll(&hub, &path));
+            assert!(!publisher.poll(&hub, &path));
+            std::fs::remove_dir(&path).unwrap();
+            assert!(!publisher.poll(&hub, &path));
+            assert_eq!(
+                std::fs::read(&path).unwrap(),
+                serde_json::to_vec_pretty(&hub.status()).unwrap()
+            );
+            assert!(!tmp.exists());
+        }
 
         #[test]
         fn development_host_flag_matches_feature_and_registration_split() {

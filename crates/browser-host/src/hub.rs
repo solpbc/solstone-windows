@@ -257,10 +257,11 @@ impl Hub {
                 *failure = None;
             }
             drop(failure);
-            self.bump_status_epoch();
             self.publish_state();
             self.uploader_wake.notify_one();
         }
+        // Even an unsuccessful retry may change the visible storage failure.
+        self.bump_status_epoch();
         self.status()
     }
 
@@ -393,7 +394,7 @@ impl Hub {
     }
 
     pub fn delivered(&self, entry: &OutboxEntry) -> std::io::Result<()> {
-        let result = self.store().delivered(entry);
+        let result = self.store().delivered(entry, self.now());
         self.bump_status_epoch();
         self.publish_state();
         result
@@ -706,7 +707,10 @@ impl Hub {
                 generation: batch_generation,
                 inst,
                 batch_id,
-                queued_at_ms: batch["queued_at_ms"].as_u64().unwrap_or(0),
+                queued_at_ms: native_browser_frame::codec::nonnegative_integer(
+                    &batch["queued_at_ms"],
+                )
+                .expect("decoded batch queue time"),
                 records,
             };
             let mut store = self.store();

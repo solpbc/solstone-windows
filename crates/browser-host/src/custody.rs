@@ -20,6 +20,7 @@ use std::fs;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
+use native_browser_frame::constants::ACCEPTED_RETENTION_MS_MIN;
 use native_browser_frame::{
     canonical_stringify, FILE_MAX, FUTURE_SKEW_MS_MAX, SPOOL_AGE_MS_MAX, SPOOL_BYTES_MAX,
 };
@@ -154,6 +155,12 @@ struct ReceiptFile {
     period_id: String,
     at_ms: u64,
     state: ReceiptState,
+    // Only fresh acceptances have a durable order. Older writers ignore
+    // these fields and may drop them on a terminal transition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    order: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    legacy: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -171,16 +178,61 @@ struct OpenPeriod {
     start_ms: u64,
     end_ms: u64,
     bytes: u64,
-    contexts: HashSet<String>,
+    contexts: HashSet<(String, String)>,
     has_dir: bool,
 }
 
 struct Active {
     open: OpenPeriod,
     receipts: HashMap<(String, String), ReceiptFile>,
+    last_order: u64,
+    legacy: HashMap<String, String>,
+    extra_receipt_bytes: u64,
     next_seq: u64,
     reserved: HashSet<PathBuf>,
     missing_receipt: Option<(String, String)>,
+}
+
+impl Active {
+    // Neither rewritten dates nor the per-process filename sequence can
+    // order older receipts. Witness the exact unordered group in each new
+    // acceptance, without rewriting every legacy file on first launch.
+    fn index_legacy(&mut self) {
+        let mut groups = HashMap::<&str, Vec<&str>>::new();
+        for ((install, batch), r) in &self.receipts {
+            if r.order.is_none() {
+                groups.entry(install).or_default().push(batch);
+            }
+        }
+        self.legacy.clear();
+        for (install, mut ids) in groups {
+            ids.sort_unstable();
+            let mut hash = Sha256::new();
+            for id in ids {
+                hash.update((id.len() as u64).to_le_bytes());
+                hash.update(id.as_bytes());
+            }
+            self.legacy
+                .insert(install.to_owned(), hex(&hash.finalize()));
+        }
+    }
+}
+
+#[derive(Default)]
+struct InstallHistory {
+    orders: Vec<u64>,
+    witnesses: usize,
+}
+
+impl InstallHistory {
+    fn cutoff(&mut self, keep: usize) -> Option<u64> {
+        let index = self.orders.len().checked_sub(keep)?;
+        Some(*self.orders.select_nth_unstable(index).1)
+    }
+}
+
+fn retained_per_install(installs: usize) -> usize {
+    (8192 / installs.max(1)).clamp(1, 2048)
 }
 
 pub struct Store {
@@ -189,12 +241,14 @@ pub struct Store {
     namer: Namer,
     active: Option<Active>,
     failed: bool,
-    full: bool,
+    blocked_body: Option<u64>,
     counter: u64,
     #[cfg(test)]
     stop_after_durable_writes: Option<usize>,
     #[cfg(test)]
     fail_next_payload_removes: usize,
+    #[cfg(test)]
+    fail_purge: bool,
 }
 
 impl Store {
@@ -207,12 +261,14 @@ impl Store {
             namer,
             active: None,
             failed: false,
-            full: false,
+            blocked_body: None,
             counter: 0,
             #[cfg(test)]
             stop_after_durable_writes: None,
             #[cfg(test)]
             fail_next_payload_removes: 0,
+            #[cfg(test)]
+            fail_purge: false,
         };
         if let Err(error) = store.load(now_ms) {
             tracing::warn!(target: "browser", component = "custody", outcome = "open_failed", error = %error, "custody open");
@@ -244,7 +300,7 @@ impl Store {
 
     fn load(&mut self, now_ms: u64) -> io::Result<()> {
         for legacy in [self.root.join("gen"), self.root.join("retired")] {
-            if legacy.exists() {
+            if legacy.try_exists()? {
                 fs::remove_dir_all(legacy)?;
             }
         }
@@ -259,27 +315,35 @@ impl Store {
         let mut active = Active {
             open: self.new_open(now_ms, false),
             receipts: HashMap::new(),
+            last_order: 0,
+            legacy: HashMap::new(),
+            extra_receipt_bytes: 0,
             next_seq: 0,
             reserved: HashSet::new(),
             missing_receipt: None,
         };
         for entry in fs::read_dir(self.root.join("receipts"))? {
-            let path = entry?.path();
-            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
-                continue;
-            };
-            let Some(stem) = name.strip_suffix(".json") else {
-                let _ = fs::remove_file(path);
+            let entry = entry?;
+            let path = entry.path();
+            let bytes = entry.metadata()?.len().max(RECEIPT_METADATA_BYTES);
+            let name = path.file_name().and_then(|n| n.to_str());
+            let Some(stem) = name.and_then(|n| n.strip_suffix(".json")) else {
+                if fs::remove_file(path).is_err() {
+                    active.extra_receipt_bytes += bytes;
+                }
                 continue;
             };
             let Some((ih, batch)) = stem.split_once('-') else {
+                active.extra_receipt_bytes += bytes;
                 continue;
             };
-            if let Some(receipt) = read_json::<ReceiptFile>(&path)? {
-                active
-                    .receipts
-                    .insert((ih.to_string(), batch.to_string()), receipt);
-            }
+            let receipt = read_json::<ReceiptFile>(&path)?
+                .ok_or_else(|| io::Error::other("missing listed receipt"))?;
+            active.extra_receipt_bytes += bytes - RECEIPT_METADATA_BYTES;
+            active.last_order = active.last_order.max(receipt.order.unwrap_or(0));
+            active
+                .receipts
+                .insert((ih.to_string(), batch.to_string()), receipt);
         }
 
         // Recover only missing receipts from batch filenames. Empty period
@@ -312,6 +376,8 @@ impl Store {
                         period_id: meta.period_id.clone(),
                         at_ms: now_ms,
                         state: ReceiptState::Pending,
+                        order: None,
+                        legacy: None,
                     };
                     self.write_json_atomic(&self.receipt_path(&ih, &batch), &receipt)?;
                     entry.insert(receipt);
@@ -438,8 +504,10 @@ impl Store {
                 self.remove_payload_dir(&dir)?;
             }
         }
+        active.index_legacy();
         self.active = Some(active);
-        self.refresh_full();
+        self.prune_receipts(now_ms);
+        self.blocked_body = (!self.fits(0)).then_some(0);
         Ok(())
     }
 
@@ -549,7 +617,7 @@ impl Store {
             return CustodyStatus {
                 failed: true,
                 waiting: true,
-                full: self.full,
+                full: self.blocked_body.is_some(),
                 ..Default::default()
             };
         };
@@ -577,7 +645,7 @@ impl Store {
             period_id: Some(active.open.id.clone()),
             held_bytes,
             held_periods,
-            full: self.full,
+            full: self.blocked_body.is_some(),
             stale: oldest.is_some_and(|at| now_ms.saturating_sub(at) >= self.policy.spool_age_ms),
             failed,
             waiting,
@@ -666,55 +734,45 @@ impl Store {
             .period_id()
             .expect("open store has a current period")
             .to_string();
-        let receipt = ReceiptFile {
-            period_id: period_id.clone(),
-            at_ms: now_ms,
-            state: ReceiptState::Pending,
-        };
-        let receipt_bytes = match serde_json::to_vec(&receipt) {
-            Ok(bytes) => (bytes.len() as u64).max(RECEIPT_METADATA_BYTES),
-            Err(_) => {
-                return BatchResult::Rejected {
-                    reason: "resource_exhausted",
-                }
-            }
-        };
-        let period_bytes = self.active.as_ref().map_or(0, |active| {
-            if active.open.has_dir {
-                0
-            } else {
-                PERIOD_METADATA_BYTES + TERMINAL_METADATA_BYTES
-            }
-        });
-        if self
-            .spool_bytes()
-            .saturating_add(body_bytes.saturating_mul(2))
-            .saturating_add(receipt_bytes)
-            .saturating_add(period_bytes)
-            > self.policy.spool_bytes
-        {
-            self.full = true;
+        let active = self.active.as_ref().unwrap();
+        let Some(order) = active.last_order.checked_add(1) else {
             return BatchResult::Rejected {
-                reason: "queue_full",
+                reason: "resource_exhausted",
             };
+        };
+        if !self.fits(body_bytes) {
+            self.prune_receipts(now_ms);
+            if !self.fits(body_bytes) {
+                self.blocked_body = Some(body_bytes);
+                return BatchResult::Rejected {
+                    reason: "queue_full",
+                };
+            }
         }
-        self.refresh_full();
+        self.blocked_body = None;
         let first = batch.records.first();
         let is_delta = first.and_then(|r| r.get("t")).and_then(Value::as_str) == Some("delta");
-        let ctx = first
-            .and_then(|r| r.get("ctx"))
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_string();
-        let active = self
-            .active
-            .as_mut()
-            .expect("store load creates an open period");
+        let ctx = (
+            ih.clone(),
+            first
+                .and_then(|r| r.get("ctx"))
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string(),
+        );
+        let active = self.active.as_ref().unwrap();
         if is_delta && !active.open.contexts.contains(&ctx) {
             return BatchResult::Rejected {
                 reason: "snapshot_required",
             };
         }
+        let receipt = ReceiptFile {
+            period_id,
+            order: Some(order),
+            legacy: active.legacy.get(&ih).cloned(),
+            at_ms: now_ms,
+            state: ReceiptState::Pending,
+        };
         let committed = commit(self, &ih, batch.batch_id, body.as_bytes(), receipt);
         if !is_delta
             && (committed.is_ok() || self.active.as_ref().unwrap().missing_receipt.is_some())
@@ -736,8 +794,7 @@ impl Store {
         }
     }
 
-    /// Advance the 300-second period grid. Receipts are durable dedup tombstones
-    /// and are never aged out.
+    /// Advance the 300-second period grid.
     pub fn tick(&mut self, now_ms: u64) -> bool {
         self.tick_detail(now_ms).0
     }
@@ -797,8 +854,11 @@ impl Store {
             active.open.contexts.clear();
             if size > 0 {
                 finalized_payload = true;
-                self.refresh_full();
             }
+        }
+        if self.blocked_body.is_some() {
+            self.prune_receipts(now_ms);
+            self.refresh_full();
         }
         Ok(finalized_payload)
     }
@@ -960,12 +1020,12 @@ impl Store {
     }
 
     /// Receipt-proven delivery is tombstoned before its payload is removed.
-    pub fn delivered(&mut self, entry: &OutboxEntry) -> io::Result<()> {
+    pub fn delivered(&mut self, entry: &OutboxEntry, now_ms: u64) -> io::Result<()> {
         if self.outbox_metadata(&entry.dir)?.period_id != entry.period_id {
             return Err(io::Error::other("delivery period changed"));
         }
         let state = self.write_outbox_terminal(&entry.dir, ReceiptState::Delivered)?;
-        self.mark_period(&entry.period_id, state, self.now_for_receipt(entry))?;
+        self.mark_period(&entry.period_id, state, 0)?;
         let open = self.open_dir(&entry.period_id);
         if open.try_exists()? {
             self.remove_payload_dir(&open)?;
@@ -974,22 +1034,9 @@ impl Store {
         if let Some(active) = self.active.as_mut() {
             active.reserved.remove(&entry.dir);
         }
+        self.prune_receipts(now_ms);
         self.refresh_full();
         Ok(())
-    }
-
-    fn now_for_receipt(&self, _entry: &OutboxEntry) -> u64 {
-        // Receipt acceptance time is retained across terminal state changes.
-        self.active
-            .as_ref()
-            .and_then(|a| {
-                a.receipts
-                    .values()
-                    .filter(|r| r.period_id == _entry.period_id)
-                    .map(|r| r.at_ms)
-                    .max()
-            })
-            .unwrap_or(0)
     }
 
     fn mark_period(&mut self, period: &str, target: ReceiptState, at_ms: u64) -> io::Result<()> {
@@ -1084,8 +1131,102 @@ impl Store {
                 active.open.contexts.clear();
             }
         }
+        self.prune_receipts(now_ms);
         self.refresh_full();
         Ok(left)
+    }
+
+    // A failed purge leaves an anonymous directory. Until restart can
+    // remove it there is no proof of which period's bytes remain.
+    fn protected_periods(&self) -> io::Result<HashSet<String>> {
+        let retired = self.root.join("retired");
+        if retired.try_exists()? && fs::read_dir(retired)?.next().transpose()?.is_some() {
+            return Err(io::Error::other("retired payload still present"));
+        }
+        let mut protected = HashSet::new();
+        for dir in list_dirs(&self.root.join("open"))? {
+            let meta = read_json::<OpenPeriodFile>(&dir.join("period.json"))?
+                .ok_or_else(|| io::Error::other("missing open period"))?;
+            if self.open_dir(&meta.period_id) != dir {
+                return Err(io::Error::other("open period identity differs"));
+            }
+            protected.insert(meta.period_id);
+        }
+        for dir in list_dirs(&self.root.join("outbox"))? {
+            // Unknown or partially staged directories also defer the sweep.
+            protected.insert(self.outbox_metadata(&dir)?.period_id);
+        }
+        for dir in &self.active.as_ref().unwrap().reserved {
+            protected.insert(self.outbox_identity(dir)?.1.to_string());
+        }
+        Ok(protected)
+    }
+
+    // Each install sends only its oldest batch until answered. Protect its
+    // newest receipts even after a long absence. Cleanup is never part of
+    // the delivery acknowledgement or the owner's discard transaction.
+    fn prune_receipts(&mut self, now_ms: u64) {
+        let Some(active) = &self.active else { return };
+        if active.missing_receipt.is_some() || active.receipts.len() < 2 {
+            return;
+        }
+        let mut protected = match self.protected_periods() {
+            Ok(ids) => ids,
+            Err(error) => {
+                tracing::warn!(target: "browser", %error, "receipt cleanup deferred");
+                return;
+            }
+        };
+        protected.insert(active.open.id.clone());
+        let mut histories = HashMap::<&str, InstallHistory>::new();
+        for ((install, _), receipt) in &active.receipts {
+            if receipt.state == ReceiptState::Pending {
+                protected.insert(receipt.period_id.clone());
+            }
+            let history = histories.entry(install).or_default();
+            if let Some(order) = receipt.order {
+                history.orders.push(order);
+                if receipt.legacy.is_some() && receipt.legacy.as_ref() == active.legacy.get(install)
+                {
+                    history.witnesses += 1;
+                }
+            }
+        }
+        let keep = retained_per_install(histories.len());
+        let cutoffs: HashMap<_, _> = histories
+            .into_iter()
+            .filter_map(|(install, mut history)| {
+                history
+                    .cutoff(keep)
+                    .map(|order| (install, (order, history.witnesses >= keep)))
+            })
+            .collect();
+        let mut remove = Vec::new();
+        for (key, r) in &active.receipts {
+            let Some(&(cutoff, legacy_ready)) = cutoffs.get(key.0.as_str()) else {
+                continue;
+            };
+            if !protected.contains(&r.period_id)
+                && now_ms.saturating_sub(r.at_ms) > ACCEPTED_RETENTION_MS_MIN
+                && r.order.map_or(legacy_ready, |order| order < cutoff)
+            {
+                remove.push(key.clone());
+            }
+        }
+        // Use a single snapshot for the whole sweep, even if a member of
+        // an unordered group is removed before the others.
+        let mut changed_legacy = false;
+        for key in remove {
+            if let Err(error) = fs::remove_file(self.receipt_path(&key.0, &key.1)) {
+                tracing::warn!(target: "browser", %error, "receipt cleanup deferred");
+                continue;
+            }
+            let active = self.active.as_mut().unwrap();
+            changed_legacy |= active.receipts.remove(&key).unwrap().order.is_none();
+        }
+        if changed_legacy {
+            self.active.as_mut().unwrap().index_legacy();
+        }
     }
 
     pub fn spool_bytes(&self) -> u64 {
@@ -1093,18 +1234,12 @@ impl Store {
         let payload = dir_payload_bytes(&self.root.join("open"))
             .saturating_mul(2)
             .saturating_add(dir_payload_bytes(&self.root.join("outbox")));
-        let receipts = fs::read_dir(self.root.join("receipts"))
-            .map(|entries| {
-                entries.flatten().fold(0_u64, |bytes, entry| {
-                    bytes.saturating_add(
-                        entry
-                            .metadata()
-                            .map_or(0, |metadata| metadata.len())
-                            .max(RECEIPT_METADATA_BYTES),
-                    )
-                })
-            })
-            .unwrap_or(0);
+        // Loading reserves every listed file. Atomic receipt writes stay
+        // within a fixed slot, including a missing receipt awaiting repair.
+        let receipts = self.active.as_ref().map_or(u64::MAX, |active| {
+            (active.receipts.len() as u64 * RECEIPT_METADATA_BYTES)
+                .saturating_add(active.extra_receipt_bytes)
+        });
         let periods = [self.root.join("open"), self.root.join("outbox")]
             .iter()
             .flat_map(|root| list_dirs(root).unwrap_or_default())
@@ -1116,9 +1251,27 @@ impl Store {
         payload.saturating_add(receipts).saturating_add(periods)
     }
 
+    fn fits(&self, body_bytes: u64) -> bool {
+        let period_bytes = if self
+            .active
+            .as_ref()
+            .is_some_and(|active| active.open.has_dir)
+        {
+            0
+        } else {
+            PERIOD_METADATA_BYTES + TERMINAL_METADATA_BYTES
+        };
+        self.spool_bytes()
+            .saturating_add(body_bytes.saturating_mul(2))
+            .saturating_add(RECEIPT_METADATA_BYTES)
+            .saturating_add(period_bytes)
+            <= self.policy.spool_bytes
+    }
+
     fn refresh_full(&mut self) {
-        if self.spool_bytes() < self.policy.spool_bytes {
-            self.full = false;
+        // A few spare bytes don't mean the refused page can fit again.
+        if self.blocked_body.is_some_and(|body| self.fits(body)) {
+            self.blocked_body = None;
         }
     }
 
@@ -1176,6 +1329,10 @@ impl Store {
         fs::create_dir_all(&retired)?;
         let dest = retired.join(self.next_token("retire", 0));
         fs::rename(path, &dest)?;
+        #[cfg(test)]
+        if self.fail_purge {
+            return Ok(());
+        }
         if let Err(error) = fs::remove_dir_all(dest) {
             tracing::warn!(target: "browser", %error, "retired period cleanup deferred");
         }
@@ -1321,6 +1478,7 @@ fn commit(
     {
         let active = store.active.as_mut().unwrap();
         active.next_seq += 1;
+        active.last_order += 1;
         active.open.bytes += body.len() as u64;
     }
     // The batch filename is now durable. Keep its identity even if the
@@ -1542,6 +1700,292 @@ mod tests {
 
     const T0: u64 = 1_790_000_100_000; // inside a 5-minute window
 
+    const LATE: u64 = T0 + 9 * 86_400_000;
+
+    fn seed_newer(s: &Store, count: u32) {
+        let ih = inst_hash("inst-1");
+        let active = s.active.as_ref().unwrap();
+        for n in 1..=count {
+            let order = active.last_order + u64::from(n);
+            let r = ReceiptFile {
+                period_id: "1790000100-deadbeef".into(),
+                at_ms: T0,
+                state: ReceiptState::Delivered,
+                order: Some(order),
+                legacy: active.legacy.get(&ih).cloned(),
+            };
+            fs::write(
+                s.receipt_path(&ih, &id(10000 + order as u32)),
+                serde_json::to_vec(&r).unwrap(),
+            )
+            .unwrap();
+        }
+    }
+
+    #[test]
+    fn legacy_receipts_wait_for_their_own_newer_group_even_after_downgrade() {
+        // Both earlier versions stored only these three fields. The dates
+        // can tie on delivery and can be advanced together on discard.
+        let old =
+            br#"{"period_id":"1790000100-abcdef00","at_ms":1790000100000,"state":"discarded"}"#;
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = open(dir.path(), T0);
+        let ih = inst_hash("inst-1");
+        let a = s.receipt_path(&ih, &id(1));
+        let b = s.receipt_path(&ih, &id(2));
+        let c = s.receipt_path(&ih, &id(3));
+        fs::write(&a, old).unwrap();
+        fs::write(&b, old).unwrap();
+        s = open(dir.path(), LATE);
+        s.policy.spool_bytes = 3 * RECEIPT_METADATA_BYTES;
+        let page = [snapshot("c", "page")];
+        assert_eq!(
+            offer(&mut s, &id(4), &page, LATE),
+            BatchResult::Rejected {
+                reason: "queue_full"
+            }
+        );
+        assert_eq!(fs::read(&a).unwrap(), old);
+        assert!(s.tick(LATE + 300_000));
+        assert!(s.status(LATE + 300_000).full);
+        seed_newer(&s, 2048);
+        fs::rename(&b, &c).unwrap();
+        s = open(dir.path(), LATE);
+        assert_eq!(fs::read(&a).unwrap(), old);
+        assert_eq!(fs::read(&c).unwrap(), old);
+        seed_newer(&s, 2047);
+        s = open(dir.path(), LATE);
+        assert!(a.exists() && c.exists());
+        // Clock rollback does not reverse acceptance order.
+        assert!(matches!(
+            offer(&mut s, &id(4), &page, T0 - 1),
+            BatchResult::Accepted { .. }
+        ));
+        drop(s);
+        let mut s = open(dir.path(), LATE);
+        assert!(!a.exists() && !c.exists());
+        assert!(matches!(
+            offer(&mut s, &id(4), &page, LATE),
+            BatchResult::Duplicate { .. }
+        ));
+    }
+
+    #[test]
+    fn receipt_cutoff_shares_the_budget_and_protects_ties() {
+        assert_eq!(retained_per_install(1), 2048);
+        assert_eq!(retained_per_install(5), 1638);
+        assert_eq!(retained_per_install(10000), 1);
+        let mut history = InstallHistory {
+            orders: vec![9, 8, 8, 2],
+            witnesses: 0,
+        };
+        assert_eq!(history.cutoff(2), Some(8));
+        assert_eq!(history.cutoff(5), None);
+    }
+
+    #[test]
+    fn failed_purge_after_rename_protects_evidence_until_clean_restart() {
+        let d = tempfile::tempdir().unwrap();
+        let mut s = open(d.path(), T0);
+        let page = [snapshot("c", "a")];
+        offer(&mut s, &id(1), &page, T0);
+        assert!(s.finalize_now(T0 + 1));
+        seed_newer(&s, 2048);
+        s = open(d.path(), LATE);
+        let entry = s.outbox().pop().unwrap();
+        assert!(s.reserve(&entry));
+        let path = s.receipt_path(&inst_hash("inst-1"), &id(1));
+        assert!(path.exists());
+        s.fail_purge = true;
+        s.delivered(&entry, LATE).unwrap();
+        assert!(!entry.dir.exists());
+        assert!(!list_dirs(&d.path().join("retired")).unwrap().is_empty());
+        assert!(path.exists());
+        assert!(matches!(
+            offer(&mut s, &id(1), &page, LATE),
+            BatchResult::Duplicate { .. }
+        ));
+        s = open(d.path(), LATE);
+        assert!(!path.exists());
+        assert!(s.outbox().is_empty());
+    }
+
+    #[test]
+    fn volatile_receipt_cannot_displace_a_durable_one() {
+        let d = tempfile::tempdir().unwrap();
+        let mut s = open(d.path(), T0);
+        let page = [snapshot("c", "page")];
+        offer(&mut s, &id(1), &page, T0);
+        s.finalize_now(T0 + 1);
+        seed_newer(&s, 2047);
+        s = open(d.path(), LATE);
+        let entry = s.outbox().pop().unwrap();
+        let ih = inst_hash("inst-1");
+        let path = s.receipt_path(&ih, &id(1));
+        let block = s.receipt_path(&ih, &id(2)).with_extension("partial");
+        fs::create_dir(&block).unwrap();
+        assert!(matches!(
+            offer(&mut s, &id(2), &page, LATE),
+            BatchResult::Rejected {
+                reason: "resource_exhausted"
+            }
+        ));
+        s.delivered(&entry, LATE).unwrap();
+        assert!(path.exists());
+        fs::remove_dir(block).unwrap();
+        assert!(matches!(
+            offer(&mut s, &id(2), &page, LATE),
+            BatchResult::Duplicate { .. }
+        ));
+        s.prune_receipts(LATE);
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn terminal_cleanup_needs_both_copies_gone_and_a_successful_unlink() {
+        let d = tempfile::tempdir().unwrap();
+        let mut s = open(d.path(), T0);
+        let page = [snapshot("c", "a")];
+        offer(&mut s, &id(1), &page, T0);
+        s.finalize_now(T0 + 1);
+        seed_newer(&s, 2048);
+        s = open(d.path(), LATE);
+        let entry = s.outbox().pop().unwrap();
+        let path = s.receipt_path(&inst_hash("inst-1"), &id(1));
+        let open_copy = s.open_dir(&entry.period_id);
+        fs::create_dir(&open_copy).unwrap();
+        fs::write(
+            open_copy.join("period.json"),
+            json!({"period_id":entry.period_id,"start_ms":entry.start_secs*1000,"end_ms":T0+1})
+                .to_string(),
+        )
+        .unwrap();
+        fs::write(open_copy.join("000000000000-copy-batch.jsonl"), b"page").unwrap();
+        s.fail_next_payload_removes(1);
+        assert!(s.delivered(&entry, LATE).is_err());
+        s.prune_receipts(LATE);
+        assert!(path.exists());
+        s.remove_payload_dir(&entry.dir).unwrap();
+        s.prune_receipts(LATE);
+        assert!(path.exists());
+        s.remove_payload_dir(&open_copy).unwrap();
+        let outbox = d.path().join("outbox");
+        fs::remove_dir(&outbox).unwrap();
+        fs::write(&outbox, b"blocked").unwrap();
+        s.prune_receipts(LATE);
+        assert!(path.exists());
+        fs::remove_file(&outbox).unwrap();
+        fs::create_dir(outbox).unwrap();
+        let charge = s.spool_bytes();
+        let saved = d.path().join("receipt");
+        fs::rename(&path, &saved).unwrap();
+        fs::create_dir(&path).unwrap();
+        assert_eq!(s.discard_waiting(LATE), 0);
+        assert_eq!(s.spool_bytes(), charge);
+        assert!(matches!(
+            offer(&mut s, &id(1), &page, LATE),
+            BatchResult::Duplicate { .. }
+        ));
+        fs::remove_dir(&path).unwrap();
+        fs::rename(saved, &path).unwrap();
+        assert_eq!(s.discard_waiting(LATE), 0);
+        assert_eq!(s.spool_bytes(), charge - RECEIPT_METADATA_BYTES);
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn full_store_reclaims_only_proven_older_receipts() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = open(dir.path(), T0);
+        let ih = inst_hash("inst-1");
+        let quiet = s.receipt_path(&inst_hash("inst-2"), &id(1));
+        fs::write(
+            &quiet,
+            json!({"period_id":"1790000100-aabbccdd","state":"delivered","at_ms":T0,"order":1})
+                .to_string(),
+        )
+        .unwrap();
+        for n in 1..=2056 {
+            let path = s.receipt_path(&ih, &id(n));
+            fs::write(
+                path,
+                json!({"period_id":"1790000100-deadbeef","state":"discarded","at_ms":T0,"order":n})
+                    .to_string(),
+            )
+            .unwrap();
+        }
+        drop(s);
+        let now = T0 + ACCEPTED_RETENTION_MS_MIN;
+        let policy = Policy {
+            spool_bytes: 2057 * RECEIPT_METADATA_BYTES,
+            ..Policy::default()
+        };
+        let mut s = Store::open(dir.path(), policy.clone(), namer(), now);
+        let page = [snapshot("c", "next")];
+        assert_eq!(
+            offer(&mut s, &id(2057), &page, now),
+            BatchResult::Rejected {
+                reason: "queue_full"
+            }
+        );
+        assert!(s.status(now).full);
+        assert!(matches!(
+            offer(&mut s, &id(2057), &page, now + 1),
+            BatchResult::Accepted { .. }
+        ));
+        assert!(!s.status(now + 1).full);
+        assert!(matches!(
+            offer(&mut s, &id(2057), &page, now + 1),
+            BatchResult::Duplicate { .. }
+        ));
+        assert!(!s.receipt_path(&ih, &id(8)).exists());
+        assert!(s.receipt_path(&ih, &id(9)).exists());
+        drop(s);
+        let mut s = Store::open(dir.path(), policy, namer(), LATE);
+        assert!(!s.receipt_path(&ih, &id(9)).exists());
+        assert!(quiet.exists());
+        assert!(matches!(
+            offer(&mut s, &id(2056), &page, LATE),
+            BatchResult::Duplicate { .. }
+        ));
+    }
+
+    #[test]
+    fn another_install_cannot_supply_the_delta_baseline() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut store = open(dir.path(), T0);
+        let block = store
+            .receipt_path(&inst_hash("inst-1"), &id(1))
+            .with_extension("partial");
+        fs::create_dir(&block).unwrap();
+        assert!(matches!(
+            offer(&mut store, &id(1), &[snapshot("c", "hi")], T0),
+            BatchResult::Rejected {
+                reason: "resource_exhausted"
+            }
+        ));
+        fs::remove_dir(block).unwrap();
+        let result = store.offer(
+            &BatchInput {
+                generation: "connection-generation",
+                inst: "inst-2",
+                batch_id: &id(2),
+                queued_at_ms: T0,
+                records: &[delta("c", "new")],
+            },
+            T0,
+        );
+        assert!(
+            matches!(
+                result,
+                BatchResult::Rejected {
+                    reason: "snapshot_required"
+                }
+            ),
+            "{result:?}"
+        );
+    }
+
     #[test]
     fn receipt_retry_keeps_one_original_batch_and_its_context() {
         let d = tempfile::tempdir().unwrap();
@@ -1694,7 +2138,7 @@ mod tests {
                 serde_json::to_vec(&meta).unwrap(),
             )
             .unwrap();
-            assert!(store.delivered(&entry).is_err());
+            assert!(store.delivered(&entry, T0 + 300_000).is_err());
             assert_ne!(store.discard_waiting(T0 + 3), 0);
             assert!(!entry.dir.join("terminal.json").exists());
             assert!(store.outbox().is_empty());
@@ -1771,7 +2215,7 @@ mod tests {
         assert_eq!(store.discard_waiting(T0 + 2), 0);
         assert!(!entry.dir.join("terminal.json").exists());
         assert_ne!(store.period_id(), Some(entry.period_id.as_str()));
-        store.delivered(&entry).unwrap();
+        store.delivered(&entry, T0 + 300_000).unwrap();
         drop(store);
         assert!(open(d.path(), T0 + 4).outbox().is_empty());
     }
@@ -1891,6 +2335,8 @@ mod tests {
             period_id: store.period_id().unwrap().to_owned(),
             at_ms: T0,
             state: ReceiptState::Pending,
+            order: Some(1),
+            legacy: None,
         };
         store.policy.spool_bytes =
             body.len() as u64 + serde_json::to_vec(&receipt).unwrap().len() as u64 + 1;
@@ -2006,7 +2452,8 @@ mod tests {
     fn a_full_spool_refuses_with_queue_full_until_delivery_frees_room() {
         let dir = tempfile::tempdir().unwrap();
         let policy = Policy {
-            spool_bytes: 2000,
+            // Room for one payload plus both receipts after delivery.
+            spool_bytes: 2300,
             ..Policy::default()
         };
         let mut s = Store::open(dir.path(), policy, namer(), T0);
@@ -2024,10 +2471,14 @@ mod tests {
         assert!(s.status(T0).full);
         s.tick(T0 + 300_000);
         let entry = s.outbox().pop().unwrap();
-        s.delivered(&entry).unwrap();
+        s.delivered(&entry, T0 + 300_000).unwrap();
         let st = s.status(T0 + 300_000);
         assert!(!st.full);
         assert_eq!(st.held_bytes, 0);
+        assert!(matches!(
+            offer(&mut s, &id(2), &[snapshot("c2", &big)], T0 + 300_000),
+            BatchResult::Accepted { .. }
+        ));
     }
 
     #[test]
@@ -2145,7 +2596,7 @@ mod tests {
                 if terminal == ReceiptState::Discarded {
                     assert_eq!(s.discard_waiting(T0 + 300_000), 0);
                 } else {
-                    s.delivered(&entry).unwrap();
+                    s.delivered(&entry, T0 + 300_000).unwrap();
                 }
             }
             let mut s = open(dir.path(), T0 + 3_700_000);
@@ -2176,7 +2627,7 @@ mod tests {
                 let entry = s.outbox().pop().unwrap();
                 s.stop_after_durable_writes(1);
                 if delivered {
-                    assert!(s.delivered(&entry).is_err());
+                    assert!(s.delivered(&entry, T0 + 300_000).is_err());
                 } else {
                     assert_eq!(s.discard_waiting(T0 + 300_000), 1);
                 }
@@ -2237,7 +2688,7 @@ mod tests {
 
                 s.stop_after_durable_writes(1);
                 if delivered {
-                    assert!(s.delivered(&entry).is_err());
+                    assert!(s.delivered(&entry, T0 + 300_000).is_err());
                 } else {
                     assert_eq!(s.discard_waiting(T0 + 300_000), 1);
                 }
@@ -2424,7 +2875,7 @@ mod tests {
         assert_eq!(s.discard_waiting(T0 + 600_001), 0);
         assert_eq!(s.outbox().len(), 1);
         assert!(!s.status(T0 + 600_001).waiting);
-        s.delivered(&reserved).unwrap();
+        s.delivered(&reserved, T0 + 600_002).unwrap();
         assert!(s.outbox().is_empty());
         assert_eq!(s.status(T0 + 600_001).held_bytes, 0);
     }
@@ -2572,7 +3023,7 @@ mod tests {
         let p1 = s.outbox().into_iter().next().unwrap();
         assert!(s.reserve(&p1));
         s.fail_next_payload_removes(1);
-        let _ = s.delivered(&p1);
+        let _ = s.delivered(&p1, T0 + 900_001);
         assert!(
             p1.dir.join("terminal.json").exists(),
             "expected terminal.json tombstone"

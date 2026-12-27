@@ -88,22 +88,24 @@ impl<R: AsyncRead + Unpin> FrameReader<R> {
             if self.eof {
                 return Ok(None);
             }
-            let n = if self.assembler.retained() > 0 {
-                let since = *self
-                    .partial_since
-                    .get_or_insert_with(tokio::time::Instant::now);
-                match tokio::time::timeout_at(
-                    since + self.partial_lifetime,
-                    self.inner.read(&mut self.buf),
-                )
-                .await
-                {
-                    Ok(read) => read?,
-                    Err(_) => return Err(WireError::PartialFrameExpired),
+            let deadline = self
+                .partial_since
+                .map(|start| start + self.partial_lifetime);
+            let n = if let Some(end) = deadline {
+                if tokio::time::Instant::now() >= end {
+                    return Err(WireError::PartialFrameExpired);
                 }
+                tokio::time::timeout_at(end, self.inner.read(&mut self.buf))
+                    .await
+                    .map_err(|_| WireError::PartialFrameExpired)??
             } else {
                 self.inner.read(&mut self.buf).await?
             };
+            // A ready read can win timeout_at even after a delayed poll.
+            let received = tokio::time::Instant::now();
+            if deadline.is_some_and(|end| received >= end) {
+                return Err(WireError::PartialFrameExpired);
+            }
             let chunk = if n == 0 {
                 Chunk::Eof
             } else {
@@ -118,6 +120,10 @@ impl<R: AsyncRead + Unpin> FrameReader<R> {
                     Step::CleanEof => self.eof = true,
                     Step::EmptyRead | Step::NeedMore => {}
                 }
+            }
+            // This read may have completed a frame and started the next one.
+            if self.assembler.retained() > 0 {
+                self.partial_since.get_or_insert(received);
             }
         }
     }
@@ -139,6 +145,33 @@ pub async fn write_frame<W: AsyncWrite + Unpin>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn partial_tail_expires_behind_ready_frames_and_across_cancellation() {
+        for direction in [Direction::HostToExtension, Direction::ExtensionToHost] {
+            for cancel in [false, true] {
+                let (mut a, b) = tokio::io::duplex(128);
+                let prefix = 2u32.to_ne_bytes();
+                let bytes = [prefix.as_slice(), b"{}", prefix.as_slice(), b"{"].concat();
+                a.write_all(&bytes).await.unwrap();
+                let mut reader = FrameReader::new(b, direction);
+                assert_eq!(reader.next().await.unwrap().unwrap(), b"{}");
+                if cancel {
+                    assert!(
+                        tokio::time::timeout(Duration::from_millis(1), reader.next())
+                            .await
+                            .is_err()
+                    );
+                }
+                tokio::time::advance(reader.partial_lifetime).await;
+                a.write_all(b"}").await.unwrap();
+                assert!(matches!(
+                    reader.next().await,
+                    Err(WireError::PartialFrameExpired)
+                ));
+            }
+        }
+    }
 
     #[tokio::test]
     async fn round_trips_frames_split_across_reads() {
