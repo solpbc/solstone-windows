@@ -6772,6 +6772,7 @@ mod tests {
             coordinator.try_gate_delete(5, &ack.files).unwrap(),
             DeleteGate::Partial
         );
+        assert!(!coordinator.finish_new_ack(5, &ack, 0));
         assert!(seg5.exists());
 
         // 6. Extra file: covered media and the marker go, the extra file and .len stay (Partial)
@@ -6802,6 +6803,7 @@ mod tests {
             coordinator.try_gate_delete(7, &ack.files).unwrap(),
             DeleteGate::Stopped
         );
+        assert!(!coordinator.finish_new_ack(7, &ack, 0));
         assert!(seg7.exists());
 
         // 8. Foreign journal_identity retains
