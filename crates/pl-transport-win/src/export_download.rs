@@ -158,8 +158,7 @@ impl ExportStatusSnapshot {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum ControlSignal {
     Run,
-    PauseOwner,
-    PauseSleep,
+    Pause,
     Cancel,
 }
 
@@ -187,6 +186,17 @@ struct ExportState {
     saved_export_id: Option<String>,
     saved_destination: Option<PathBuf>,
     saved_display: Option<String>,
+}
+
+impl ExportState {
+    fn mark_paused(&mut self, reason: &str, bytes_written: Option<u64>) {
+        self.snapshot.phase = "paused".to_owned();
+        if let Some(written) = bytes_written {
+            self.snapshot.bytes_written = written;
+        }
+        self.snapshot.pause_reason = Some(reason.to_owned());
+        self.snapshot.error_code = None;
+    }
 }
 
 impl Default for ExportState {
@@ -348,7 +358,7 @@ impl ExportTransferManager {
             let reused_source = if let Some(prev) = state.active.take() {
                 if prev.export_id != req.export_id {
                     prev.cancel_flag.store(true, Ordering::Release);
-                    let _ = prev.control_tx.send(ControlSignal::Cancel);
+                    prev.control_tx.send_replace(ControlSignal::Cancel);
                     let _ = fs::remove_file(&prev.part_path);
                     discovered_part.map(|(p, _)| p)
                 } else {
@@ -436,10 +446,8 @@ impl ExportTransferManager {
             if export_id.is_none_or(|id| id == active.export_id)
                 && matches!(state.snapshot.phase.as_str(), "transferring" | "paused")
             {
-                let _ = active.control_tx.send(ControlSignal::PauseOwner);
-                state.snapshot.phase = "paused".to_owned();
-                state.snapshot.pause_reason = Some("owner".to_owned());
-                state.snapshot.error_code = None;
+                active.control_tx.send_replace(ControlSignal::Pause);
+                state.mark_paused("owner", None);
             }
         }
         state.snapshot.with_id(Some(request_id.to_owned()))
@@ -449,10 +457,8 @@ impl ExportTransferManager {
         let mut state = self.lock_state();
         if let Some(active) = &state.active {
             if state.snapshot.phase == "transferring" {
-                let _ = active.control_tx.send(ControlSignal::PauseSleep);
-                state.snapshot.phase = "paused".to_owned();
-                state.snapshot.pause_reason = Some("sleep".to_owned());
-                state.snapshot.error_code = None;
+                active.control_tx.send_replace(ControlSignal::Pause);
+                state.mark_paused("sleep", None);
             }
         }
     }
@@ -518,7 +524,7 @@ impl ExportTransferManager {
             if matches_active {
                 let active = state.active.take().expect("active checked");
                 active.cancel_flag.store(true, Ordering::Release);
-                let _ = active.control_tx.send(ControlSignal::Cancel);
+                active.control_tx.send_replace(ControlSignal::Cancel);
                 state.snapshot = ExportStatusSnapshot {
                     id: None,
                     export_id: Some(active.export_id),
@@ -557,7 +563,7 @@ impl ExportTransferManager {
             state.saved_display = None;
             if let Some(active) = state.active.take() {
                 active.cancel_flag.store(true, Ordering::Release);
-                let _ = active.control_tx.send(ControlSignal::Cancel);
+                active.control_tx.send_replace(ControlSignal::Cancel);
                 state.snapshot = ExportStatusSnapshot {
                     id: None,
                     export_id: Some(active.export_id),
@@ -635,21 +641,10 @@ impl ExportTransferManager {
             if self.check_pairing_lost(generation, &params.binding).await {
                 return;
             }
-            let control_now = *control_rx.borrow();
-            match control_now {
-                ControlSignal::Cancel => {
-                    let _ = fs::remove_file(&params.part_path);
-                    return;
-                }
-                ControlSignal::PauseOwner => {
-                    self.mark_paused_if_current(generation, "owner", None);
-                    return;
-                }
-                ControlSignal::PauseSleep => {
-                    self.mark_paused_if_current(generation, "sleep", None);
-                    return;
-                }
-                ControlSignal::Run => {}
+            // Pause already committed the reason. A late subscriber must
+            // stop before even constructing the next open request.
+            if *control_rx.borrow() != ControlSignal::Run {
+                return;
             }
 
             let part_len = fs::symlink_metadata(&params.part_path)
@@ -670,28 +665,14 @@ impl ExportTransferManager {
             let if_range_header = range_header.as_ref().map(|_| params.etag.clone());
 
             let opened = tokio::select! {
+                biased;
+                _ = wait_control_stop(&mut control_rx) => return,
                 res = self.inner.opener.open(
                     &params.binding,
                     &params.download_path,
                     range_header,
                     if_range_header,
                 ) => res,
-                _ = wait_control_stop(&mut control_rx) => {
-                    let signal = *control_rx.borrow();
-                    match signal {
-                        ControlSignal::Cancel => {
-                            let _ = fs::remove_file(&params.part_path);
-                        }
-                        ControlSignal::PauseOwner => {
-                            self.mark_paused_if_current(generation, "owner", None);
-                        }
-                        ControlSignal::PauseSleep => {
-                            self.mark_paused_if_current(generation, "sleep", None);
-                        }
-                        ControlSignal::Run => {}
-                    }
-                    return;
-                }
             };
 
             let mut stream = match opened {
@@ -710,8 +691,7 @@ impl ExportTransferManager {
                 }
             };
 
-            if self.record_transport_and_check_relay_pause(generation, stream.transport) {
-                self.mark_paused_if_current(generation, "relay_switched", Some(part_len));
+            if !self.accept_transport(generation, stream.transport, part_len) {
                 return;
             }
 
@@ -736,22 +716,7 @@ impl ExportTransferManager {
                     loop {
                         let next = tokio::select! {
                             biased;
-                            _ = wait_control_stop(&mut control_rx) => {
-                                drop(stream);
-                                match *control_rx.borrow() {
-                                    ControlSignal::Cancel => {
-                                        let _ = fs::remove_file(&params.part_path);
-                                    }
-                                    ControlSignal::PauseOwner => {
-                                        self.mark_paused_if_current(generation, "owner", Some(part_len));
-                                    }
-                                    ControlSignal::PauseSleep => {
-                                        self.mark_paused_if_current(generation, "sleep", Some(part_len));
-                                    }
-                                    ControlSignal::Run => {}
-                                }
-                                return;
-                            }
+                            _ = wait_control_stop(&mut control_rx) => return,
                             chunk = stream.body.next_chunk() => chunk,
                         };
                         match next {
@@ -808,18 +773,21 @@ impl ExportTransferManager {
                     return;
                 }
                 Action::OtherStatus => match stream.status {
-                    410 => {
-                        let body = stream.body.read_bounded(MAX_ERROR_BODY_BYTES).await;
-                        let code = parse_error_code(&body)
-                            .unwrap_or_else(|| "export_invalidated_by_erasure".to_owned());
-                        self.fail_and_cleanup(generation, &code);
-                        return;
-                    }
-                    404 => {
-                        let body = stream.body.read_bounded(MAX_ERROR_BODY_BYTES).await;
-                        let code = parse_error_code(&body)
-                            .unwrap_or_else(|| "export_not_found".to_owned());
-                        self.fail_and_cleanup(generation, &code);
+                    404 | 410 => {
+                        let body = tokio::select! {
+                            biased;
+                            _ = wait_control_stop(&mut control_rx) => return,
+                            body = stream.body.read_bounded(MAX_ERROR_BODY_BYTES) => body,
+                        };
+                        let fallback = if stream.status == 410 {
+                            "export_invalidated_by_erasure"
+                        } else {
+                            "export_not_found"
+                        };
+                        self.fail_and_cleanup(
+                            generation,
+                            parse_error_code(&body).as_deref().unwrap_or(fallback),
+                        );
                         return;
                     }
                     401 | 403 => {
@@ -832,46 +800,37 @@ impl ExportTransferManager {
                     }
                 },
             };
-            if params.cancel_flag.load(Ordering::Acquire)
-                || self.snapshot_active_params(generation).is_none()
-            {
-                return;
-            }
-
-            let mut file = match open_part_file(&params.part_path, start_offset) {
-                Ok(file) => file,
-                Err(error) => {
-                    let code = if is_disk_space_io_error(&error) {
-                        "insufficient_device_space"
-                    } else {
-                        "dest_write_failed"
-                    };
-                    self.fail_and_cleanup(generation, code);
+            let mut file = {
+                let Some(mut state) = self.lock_transferring(generation) else {
                     return;
+                };
+                match open_part_file(&params.part_path, start_offset) {
+                    Ok(file) => {
+                        state.snapshot.bytes_written = start_offset;
+                        file
+                    }
+                    Err(error) => {
+                        drop(state);
+                        let code = if is_disk_space_io_error(&error) {
+                            "insufficient_device_space"
+                        } else {
+                            "dest_write_failed"
+                        };
+                        self.fail_and_cleanup(generation, code);
+                        return;
+                    }
                 }
             };
 
             let mut written = start_offset;
-            self.update_progress(generation, written);
-
             loop {
                 let next = tokio::select! {
                     biased;
                     _ = wait_control_stop(&mut control_rx) => {
                         let _ = file.flush();
                         drop(file);
-                        let signal = *control_rx.borrow();
-                        match signal {
-                            ControlSignal::Cancel => {
-                                let _ = fs::remove_file(&params.part_path);
-                            }
-                            ControlSignal::PauseOwner => {
-                                self.mark_paused_if_current(generation, "owner", Some(written));
-                            }
-                            ControlSignal::PauseSleep => {
-                                self.mark_paused_if_current(generation, "sleep", Some(written));
-                            }
-                            ControlSignal::Run => {}
+                        if params.cancel_flag.load(Ordering::Acquire) {
+                            let _ = fs::remove_file(&params.part_path);
                         }
                         return;
                     }
@@ -888,7 +847,11 @@ impl ExportTransferManager {
                             self.fail_and_cleanup(generation, "export_size_mismatch");
                             return;
                         }
+                        let Some(mut state) = self.lock_transferring(generation) else {
+                            return;
+                        };
                         if let Err(error) = file.write_all(&bytes) {
+                            drop(state);
                             drop(file);
                             let code = if is_disk_space_io_error(&error) {
                                 "insufficient_device_space"
@@ -899,7 +862,7 @@ impl ExportTransferManager {
                             return;
                         }
                         written += bytes.len() as u64;
-                        self.update_progress(generation, written);
+                        state.snapshot.bytes_written = written;
                     }
                     Ok(None) => {
                         let _ = file.flush();
@@ -937,14 +900,9 @@ impl ExportTransferManager {
 
     async fn verify_and_finalize(&self, generation: u64, params: &RunParams) {
         {
-            let mut state = self.lock_state();
-            if !state
-                .active
-                .as_ref()
-                .is_some_and(|a| a.generation == generation)
-            {
+            let Some(mut state) = self.lock_transferring(generation) else {
                 return;
-            }
+            };
             state.snapshot.phase = "verifying".to_owned();
             state.snapshot.bytes_written = params.size_bytes;
             state.snapshot.pause_reason = None;
@@ -1122,23 +1080,17 @@ impl ExportTransferManager {
         })
     }
 
-    fn record_transport_and_check_relay_pause(
-        &self,
-        generation: u64,
-        transport: &'static str,
-    ) -> bool {
-        let mut state = self.lock_state();
-        let Some(active) = state.active.as_mut() else {
+    fn accept_transport(&self, generation: u64, transport: &'static str, part_len: u64) -> bool {
+        let Some(mut state) = self.lock_transferring(generation) else {
             return false;
         };
-        if active.generation != generation {
+        let active = state.active.as_mut().expect("transferring");
+        let initial = *active.initial_transport.get_or_insert(transport);
+        if initial == "local" && transport == "relay" && !active.allow_relay {
+            state.mark_paused("relay_switched", Some(part_len));
             return false;
         }
-        if active.initial_transport.is_none() {
-            active.initial_transport = Some(transport);
-            return false;
-        }
-        active.initial_transport == Some("local") && transport == "relay" && !active.allow_relay
+        true
     }
 
     async fn check_pairing_lost(&self, generation: u64, expected_binding: &str) -> bool {
@@ -1162,7 +1114,7 @@ impl ExportTransferManager {
             }
             let active = state.active.take().expect("active checked");
             active.cancel_flag.store(true, Ordering::Release);
-            let _ = active.control_tx.send(ControlSignal::Cancel);
+            active.control_tx.send_replace(ControlSignal::Cancel);
             state.snapshot = ExportStatusSnapshot {
                 id: None,
                 export_id: Some(active.export_id),
@@ -1186,48 +1138,33 @@ impl ExportTransferManager {
         true
     }
 
-    fn update_progress(&self, generation: u64, bytes_written: u64) {
-        let mut state = self.lock_state();
-        if state
-            .active
-            .as_ref()
-            .is_some_and(|a| a.generation == generation)
-            && state.snapshot.phase == "transferring"
-        {
-            state.snapshot.bytes_written = bytes_written;
-        }
+    // The same lock orders Pause and each change to the part file or
+    // transfer phase. Never hold it across a network read or an await.
+    fn lock_transferring(&self, generation: u64) -> Option<std::sync::MutexGuard<'_, ExportState>> {
+        let state = self.lock_state();
+        (state.snapshot.phase == "transferring"
+            && state
+                .active
+                .as_ref()
+                .is_some_and(|a| a.generation == generation))
+        .then_some(state)
     }
 
     fn mark_paused_if_current(&self, generation: u64, reason: &str, bytes_written: Option<u64>) {
-        let mut state = self.lock_state();
-        if !state
-            .active
-            .as_ref()
-            .is_some_and(|a| a.generation == generation)
-        {
+        let Some(mut state) = self.lock_transferring(generation) else {
             return;
-        }
-        if matches!(
-            state.snapshot.phase.as_str(),
-            "saved" | "error" | "cancelled"
-        ) {
-            return;
-        }
-        state.snapshot.phase = "paused".to_owned();
-        if let Some(written) = bytes_written {
-            state.snapshot.bytes_written = written;
-        }
-        state.snapshot.pause_reason = Some(reason.to_owned());
-        state.snapshot.error_code = None;
+        };
+        state.mark_paused(reason, bytes_written);
     }
 
     fn fail_and_cleanup(&self, generation: u64, error_code: &str) {
         let part_to_remove = {
             let mut state = self.lock_state();
-            if !state
-                .active
-                .as_ref()
-                .is_some_and(|a| a.generation == generation)
+            if state.snapshot.phase == "paused"
+                || !state
+                    .active
+                    .as_ref()
+                    .is_some_and(|a| a.generation == generation)
             {
                 return;
             }
@@ -2018,6 +1955,7 @@ mod tests {
     }
 
     struct ScriptedOpener {
+        on_open: Mutex<Option<Box<dyn FnOnce() + Send>>>,
         binding: Mutex<Option<String>>,
         seen_ranges: Mutex<Vec<(Option<String>, Option<String>)>>,
         responses: Mutex<VecDeque<Result<OpenedExportStream, ExportOpenError>>>,
@@ -2026,6 +1964,7 @@ mod tests {
     impl ScriptedOpener {
         fn new(responses: Vec<Result<OpenedExportStream, ExportOpenError>>) -> Self {
             Self {
+                on_open: Mutex::new(None),
                 binding: Mutex::new(Some("binding-1".to_owned())),
                 seen_ranges: Mutex::new(Vec::new()),
                 responses: Mutex::new(VecDeque::from(responses)),
@@ -2063,7 +2002,12 @@ mod tests {
                     .pop_front()
                     .unwrap_or(Err(ExportOpenError::TransportUnavailable))
             };
-            Box::pin(async move { resp })
+            Box::pin(async move {
+                if let Some(hook) = self.on_open.lock().unwrap().take() {
+                    hook();
+                }
+                resp
+            })
         }
     }
 
@@ -2154,6 +2098,333 @@ mod tests {
         assert_eq!(hold_acquired.load(Ordering::Acquire), 1);
         tokio::time::sleep(Duration::from_millis(20)).await;
         assert_eq!(hold_active.load(Ordering::Acquire), 0);
+    }
+
+    struct NotifyOnDrop(Arc<tokio::sync::Semaphore>);
+
+    impl Drop for NotifyOnDrop {
+        fn drop(&mut self) {
+            self.0.add_permits(1);
+        }
+    }
+
+    async fn notified(event: &tokio::sync::Semaphore) {
+        tokio::time::timeout(Duration::from_secs(10), event.acquire())
+            .await
+            .expect("worker did not reach the expected event")
+            .unwrap()
+            .forget();
+    }
+
+    const PAYLOAD: &[u8] = b"prefix-tail";
+    const PREFIX: &[u8] = b"prefix";
+
+    struct PauseCase {
+        _dir: tempfile::TempDir,
+        manager: ExportTransferManager,
+        opener: Arc<ScriptedOpener>,
+        finished: Arc<tokio::sync::Semaphore>,
+        request: StartExportParams,
+        part: PathBuf,
+    }
+
+    impl PauseCase {
+        fn new() -> Self {
+            let dir = tempfile::tempdir().unwrap();
+            let destination_path = dir.path().join("existing.zip");
+            fs::write(&destination_path, b"keep-safe").unwrap();
+            let part = sibling_part_path_for_generation(dir.path(), "exp_pause", 1);
+            fs::write(&part, PREFIX).unwrap();
+            let sha256 = observer_log::sha256_hex(PAYLOAD);
+            let request = StartExportParams {
+                request_id: "start".into(),
+                export_id: "exp_pause".into(),
+                download_path: "/app/export/api/ready/exp_pause/download".into(),
+                filename: "existing.zip".into(),
+                size_bytes: PAYLOAD.len() as u64,
+                etag: format!("\"sha256-{sha256}\""),
+                sha256,
+                destination_path,
+            };
+            let opener = Arc::new(ScriptedOpener::new(vec![]));
+            let finished = Arc::new(tokio::sync::Semaphore::new(0));
+            let done = finished.clone();
+            let manager = ExportTransferManager::new(
+                opener.clone(),
+                Arc::new(|_| None),
+                Arc::new(|from, to| fs::rename(from, to)),
+                Arc::new(move || Some(Box::new(NotifyOnDrop(done.clone())))),
+            );
+            Self {
+                _dir: dir,
+                manager,
+                opener,
+                finished,
+                request,
+                part,
+            }
+        }
+
+        fn response(
+            &self,
+            transport: &'static str,
+            status: u16,
+            body: impl ExportByteStream + 'static,
+        ) {
+            self.opener
+                .responses
+                .lock()
+                .unwrap()
+                .push_back(Ok(OpenedExportStream {
+                    status,
+                    content_length: None,
+                    content_range: (status == 206).then(|| "bytes 6-10/11".into()),
+                    etag: Some(self.request.etag.clone()),
+                    transport,
+                    body: Box::new(body),
+                }));
+        }
+
+        async fn start(&self) {
+            assert_eq!(
+                self.manager.start(self.request.clone()).await.phase,
+                "transferring"
+            );
+        }
+
+        async fn assert_paused(&self, reason: &str, expected: &[u8]) {
+            notified(&self.finished).await;
+            let status = self.manager.status("check", None);
+            assert_eq!(status.phase, "paused");
+            assert_eq!(status.pause_reason.as_deref(), Some(reason));
+            assert_eq!(status.bytes_written, expected.len() as u64);
+            assert_eq!(fs::read(&self.part).unwrap(), expected);
+            assert_eq!(
+                fs::read(&self.request.destination_path).unwrap(),
+                b"keep-safe"
+            );
+            assert!(self.manager.saved_destination(None).is_none());
+        }
+
+        async fn finish(&self, complete: bool) {
+            // A complete partial needs only a live validator response.
+            self.response(
+                "local",
+                if complete { 200 } else { 206 },
+                ScriptedStream {
+                    chunks: VecDeque::from([Ok(PAYLOAD[PREFIX.len()..].to_vec())]),
+                },
+            );
+            assert_eq!(self.manager.resume("resume", None).phase, "transferring");
+            notified(&self.finished).await;
+            let status = self.manager.status("check", None);
+            assert_eq!(status.phase, "saved");
+            assert!(status.verified);
+            assert_eq!(fs::read(&self.request.destination_path).unwrap(), PAYLOAD);
+            let range = if complete { "bytes=10-10" } else { "bytes=6-" };
+            assert_eq!(
+                self.opener.seen_ranges.lock().unwrap().last(),
+                Some(&(Some(range.into()), Some(self.request.etag.clone())))
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn pause_before_first_poll_stops_start_and_resume() {
+        for reason in ["owner", "sleep"] {
+            let case = PauseCase::new();
+            case.start().await;
+            for attempt in 0..2 {
+                if attempt == 1 {
+                    assert_eq!(case.manager.resume("resume", None).phase, "transferring");
+                }
+                // No yield between scheduling the attempt and pausing it.
+                if reason == "owner" {
+                    assert_eq!(case.manager.pause("pause", None).phase, "paused");
+                }
+                case.manager.pause_for_sleep();
+                case.assert_paused(reason, PREFIX).await;
+                assert!(case.opener.seen_ranges.lock().unwrap().is_empty());
+            }
+            case.finish(false).await;
+        }
+
+        for unpair in [false, true] {
+            let case = PauseCase::new();
+            case.start().await;
+            case.manager.pause("pause", None);
+            case.assert_paused("owner", PREFIX).await;
+            if unpair {
+                case.manager.cancel_for_unpair();
+            } else {
+                case.manager.cancel("cancel", None);
+            }
+            assert_eq!(case.manager.resume("resume", None).phase, "cancelled");
+            assert!(!case.part.exists());
+            assert_eq!(
+                fs::read(&case.request.destination_path).unwrap(),
+                b"keep-safe"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn pause_during_open_preserves_prefix_on_full_response() {
+        let case = PauseCase::new();
+        let manager = case.manager.clone();
+        *case.opener.on_open.lock().unwrap() = Some(Box::new(move || {
+            assert_eq!(manager.pause("pause", None).phase, "paused");
+        }));
+        case.response(
+            "relay",
+            200,
+            ScriptedStream {
+                chunks: VecDeque::from([Ok(PAYLOAD.to_vec())]),
+            },
+        );
+        case.start().await;
+        case.assert_paused("owner", PREFIX).await;
+        // The discarded relay response must not count as the first route.
+        case.response(
+            "local",
+            200,
+            ScriptedStream {
+                chunks: VecDeque::from([Ok(PREFIX.to_vec()), Err(())]),
+            },
+        );
+        case.manager.resume("local", None);
+        case.assert_paused("disconnected", PREFIX).await;
+        case.response(
+            "relay",
+            206,
+            ScriptedStream {
+                chunks: VecDeque::from([Ok(PAYLOAD[PREFIX.len()..].to_vec())]),
+            },
+        );
+        case.manager.resume("relay", None);
+        case.assert_paused("relay_switched", PREFIX).await;
+        case.finish(false).await;
+    }
+
+    #[tokio::test]
+    async fn pause_during_open_survives_disconnect_and_refusal() {
+        for error in [
+            ExportOpenError::TransportUnavailable,
+            ExportOpenError::Forbidden,
+        ] {
+            let case = PauseCase::new();
+            let manager = case.manager.clone();
+            *case.opener.on_open.lock().unwrap() =
+                Some(Box::new(move || manager.pause_for_sleep()));
+            case.opener.responses.lock().unwrap().push_back(Err(error));
+            case.start().await;
+            case.assert_paused("sleep", PREFIX).await;
+            case.finish(false).await;
+        }
+    }
+
+    struct PauseOnRead {
+        manager: ExportTransferManager,
+        at_eof: bool,
+        resume_immediately: bool,
+        chunk: Option<Vec<u8>>,
+    }
+
+    impl ExportByteStream for PauseOnRead {
+        fn next_chunk(&mut self) -> BoxFuture<'_, Result<Option<Vec<u8>>, ()>> {
+            Box::pin(async move {
+                let next = self.chunk.take();
+                if self.at_eof == next.is_none() {
+                    assert_eq!(self.manager.pause("pause", None).phase, "paused");
+                    if self.resume_immediately {
+                        assert_eq!(self.manager.resume("resume", None).phase, "transferring");
+                    }
+                }
+                Ok(next)
+            })
+        }
+
+        fn read_bounded(&mut self, _: usize) -> BoxFuture<'_, Vec<u8>> {
+            unreachable!()
+        }
+    }
+
+    #[tokio::test]
+    async fn pause_on_chunk_prevents_write() {
+        pause_during_read(false, false).await;
+        // The first worker returns its chunk after the next attempt owns the part.
+        pause_during_read(false, true).await;
+    }
+
+    #[tokio::test]
+    async fn pause_on_eof_prevents_publication() {
+        pause_during_read(true, false).await;
+    }
+
+    async fn pause_during_read(at_eof: bool, resume_immediately: bool) {
+        let case = PauseCase::new();
+        case.response(
+            "local",
+            206,
+            PauseOnRead {
+                manager: case.manager.clone(),
+                at_eof,
+                resume_immediately,
+                chunk: Some(PAYLOAD[PREFIX.len()..].to_vec()),
+            },
+        );
+        case.start().await;
+        let reason = if resume_immediately {
+            notified(&case.finished).await;
+            // No response is queued for the second attempt.
+            "disconnected"
+        } else {
+            "owner"
+        };
+        case.assert_paused(reason, if at_eof { PAYLOAD } else { PREFIX })
+            .await;
+        case.finish(at_eof).await;
+    }
+
+    #[tokio::test]
+    async fn pause_drops_stalled_error_response() {
+        struct StalledBody {
+            reading: Arc<tokio::sync::Semaphore>,
+            _dropped: NotifyOnDrop,
+        }
+
+        impl ExportByteStream for StalledBody {
+            fn next_chunk(&mut self) -> BoxFuture<'_, Result<Option<Vec<u8>>, ()>> {
+                unreachable!()
+            }
+
+            fn read_bounded(&mut self, _: usize) -> BoxFuture<'_, Vec<u8>> {
+                Box::pin(async move {
+                    self.reading.add_permits(1);
+                    std::future::pending().await
+                })
+            }
+        }
+
+        for status in [404, 410] {
+            let case = PauseCase::new();
+            let reading = Arc::new(tokio::sync::Semaphore::new(0));
+            let dropped = Arc::new(tokio::sync::Semaphore::new(0));
+            case.response(
+                "local",
+                status,
+                StalledBody {
+                    reading: reading.clone(),
+                    _dropped: NotifyOnDrop(dropped.clone()),
+                },
+            );
+            case.start().await;
+            notified(&reading).await;
+            case.manager.pause("pause", None);
+            case.assert_paused("owner", PREFIX).await;
+            notified(&dropped).await;
+            case.finish(false).await;
+        }
     }
 
     #[tokio::test]
