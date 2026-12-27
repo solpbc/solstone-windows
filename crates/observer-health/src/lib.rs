@@ -139,6 +139,7 @@ mod tests {
             pump_degraded: false,
             listener_faults: observer_model::ListenerFaults::default(),
             setup: Default::default(),
+            pause_save_error: None,
             screenshots_state: None,
         }
     }

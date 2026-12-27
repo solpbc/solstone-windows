@@ -613,16 +613,33 @@ fn fresh_all_off_start_creates_no_segment() {
 }
 
 #[test]
-fn all_off_restart_seals_existing_current_window_audio() {
+fn all_off_restart_seals_current_audio_and_activity_without_dead_video() {
+    use observer_recovery::{RecoveryFs, StaleSegment};
     use observer_segment::SegmentFs;
+    // Only the current interval exists. Keep the scan on the engine's
+    // clock even if a real boundary passes while writing the fixture.
+    struct NoStaleSegments;
+    impl RecoveryFs for NoStaleSegments {
+        type Error = std::convert::Infallible;
+        fn scan_incomplete(&mut self) -> Result<Vec<StaleSegment>, Self::Error> {
+            Ok(Vec::new())
+        }
+        fn finalize(&mut self, _: &StaleSegment) -> Result<(), Self::Error> {
+            unreachable!()
+        }
+        fn quarantine(&mut self, _: &StaleSegment) -> Result<(), Self::Error> {
+            unreachable!()
+        }
+    }
     let root = temp_root();
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs();
+    let now = 601;
     let key = observer_segment::segment_for(now, DEFAULT_SEGMENT_SECS);
     let mut previous = platform_win::LocalSegmentFs::new(root.clone());
-    previous.open_incomplete(key).unwrap();
+    let dir = std::path::PathBuf::from(previous.open_incomplete(key).unwrap());
+    let partial = dir.join(format!("{}.partial", observer_model::SCREEN_FILE_NAME));
+    let activity = "1_desktop_activity.jsonl";
+    std::fs::write(&partial, vec![1; 177_379]).unwrap();
+    std::fs::write(dir.join(activity), b"{}\n").unwrap();
     previous
         .write_chunk(
             key,
@@ -637,8 +654,8 @@ fn all_off_restart_seals_existing_current_window_audio() {
         .unwrap();
     drop(previous); // process ends without finalize
     let clock = FakeClock::new(now);
-    let mut recovery = platform_win::LocalRecoveryFs::new(root.clone(), DEFAULT_SEGMENT_SECS);
-    let (mut engine, _) = CaptureEngine::new(
+    let mut recovery = NoStaleSegments;
+    let (mut engine, recovered) = CaptureEngine::new(
         active_mic_sources(),
         EngineConfig::default(),
         &mut recovery,
@@ -648,12 +665,19 @@ fn all_off_restart_seals_existing_current_window_audio() {
     .unwrap();
     engine.set_source_choices(observer_model::setup::SetupSnapshot::default());
     engine.start();
+    assert!(recovered.is_empty());
+    assert!(
+        partial.is_file(),
+        "the current interval is untouched until rotation"
+    );
     clock.set(key.boundary_epoch_secs + DEFAULT_SEGMENT_SECS);
     engine.pump();
     let store = LocalSealedStore::new(&root, DEFAULT_SEGMENT_SECS);
     let sealed = store.scan().unwrap();
     assert_eq!(sealed.len(), 1);
     assert_eq!(sealed[0].boundary_epoch_secs, key.boundary_epoch_secs);
+    assert_eq!(sealed[0].files, [activity, AUDIO_FILE_NAME]);
+    assert_eq!(store.read_file(key.index, activity).unwrap(), b"{}\n");
     let samples =
         decode_flac_stereo_mic(&store.read_file(sealed[0].index, AUDIO_FILE_NAME).unwrap());
     assert_eq!(

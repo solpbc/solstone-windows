@@ -30,6 +30,8 @@ pub enum AudioError {
     },
     #[error("invalid audio format: sample_rate_hz={sample_rate_hz}, channels={channels}")]
     InvalidFormat { sample_rate_hz: u32, channels: u16 },
+    #[error("invalid previous audio mix")]
+    InvalidMix,
     #[error("FLAC encode failed: {0}")]
     Encode(String),
     #[error("audio resample failed: {0}")]
@@ -68,29 +70,71 @@ pub fn combine_timed_to_flac(
     mic: Option<TimedSourceInput<'_>>,
     sys: Option<TimedSourceInput<'_>>,
 ) -> Result<Option<Vec<u8>>, AudioError> {
-    if mic.is_none() && sys.is_none() {
+    extend_mix(None, mic, sys)
+}
+
+fn decode_mix(bytes: &[u8]) -> Result<Vec<i32>, AudioError> {
+    let mut reader = claxon::FlacReader::new(bytes).map_err(|_| AudioError::InvalidMix)?;
+    let info = reader.streaminfo();
+    if info.channels != 2 || info.sample_rate != TARGET_RATE_HZ || info.bits_per_sample != 16 {
+        return Err(AudioError::InvalidMix);
+    }
+    let samples = reader
+        .samples()
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| AudioError::InvalidMix)?;
+    if samples.is_empty() || info.samples != Some(samples.len() as u64 / 2) {
+        return Err(AudioError::InvalidMix);
+    }
+    Ok(samples)
+}
+
+/// Older writers removed microphone PCM first. Verify the remaining track
+/// against the entire right channel, including silence after its last sample.
+pub fn contains_computer_track(
+    bytes: &[u8],
+    sys: TimedSourceInput<'_>,
+) -> Result<bool, AudioError> {
+    let samples = decode_mix(bytes)?;
+    let computer = decode_source_timed(sys.0, sys.1, sys.2)?;
+    Ok(!computer.is_empty()
+        && computer.len() <= samples.len() / 2
+        && samples.chunks_exact(2).enumerate().all(|(i, pair)| {
+            pair[1] == i32::from(f32_to_i16(computer.get(i).copied().unwrap_or_default()))
+        }))
+}
+
+/// Continue a previously closed mix when the same aligned window reopens.
+/// Already encoded samples retain their exact values. New timestamps are
+/// relative to the window, so skip their leading silence and keep real gaps.
+pub fn extend_mix(
+    previous: Option<&[u8]>,
+    mic: Option<TimedSourceInput<'_>>,
+    sys: Option<TimedSourceInput<'_>>,
+) -> Result<Option<Vec<u8>>, AudioError> {
+    let mut samples = previous.map(decode_mix).transpose()?.unwrap_or_default();
+    let previous_frames = samples.len() / 2;
+    for (channel, input) in [mic, sys].into_iter().enumerate() {
+        let Some((bytes, format, timeline)) = input else {
+            continue;
+        };
+        let mono = decode_source_timed(bytes, format, timeline)?;
+        let start = timeline
+            .and_then(|t| parse_timeline(t).first().copied())
+            .map(|(us, _)| (u128::from(us) * u128::from(TARGET_RATE_HZ) / 1_000_000) as usize)
+            .unwrap_or_default()
+            .min(mono.len());
+        let start = if previous_frames == 0 { 0 } else { start };
+        let at = start.max(previous_frames);
+        let frames = at + mono.len() - start;
+        samples.resize(samples.len().max(frames * 2), 0);
+        for (i, sample) in mono[start..].iter().enumerate() {
+            samples[(at + i) * 2 + channel] = i32::from(f32_to_i16(*sample));
+        }
+    }
+    if samples.is_empty() {
         return Ok(None);
     }
-
-    let mic = match mic {
-        Some((bytes, format, timeline)) => decode_source_timed(bytes, format, timeline)?,
-        None => Vec::new(),
-    };
-    let sys = match sys {
-        Some((bytes, format, timeline)) => decode_source_timed(bytes, format, timeline)?,
-        None => Vec::new(),
-    };
-
-    let frames = mic.len().max(sys.len());
-    if frames == 0 {
-        return Ok(None);
-    }
-    let mut samples = Vec::with_capacity(frames * OUTPUT_CHANNELS);
-    for i in 0..frames {
-        samples.push(f32_to_i16(mic.get(i).copied().unwrap_or(0.0)) as i32);
-        samples.push(f32_to_i16(sys.get(i).copied().unwrap_or(0.0)) as i32);
-    }
-
     encode_flac(&samples).map(Some)
 }
 

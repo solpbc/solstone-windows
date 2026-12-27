@@ -711,9 +711,12 @@ impl Hub {
             };
             let mut store = self.store();
             let before = store.period_id().map(str::to_string);
-            let result = store.offer(&input, now);
+            let (result, committed) = store.offer_with_commit(&input, now);
             let after = store.period_id().map(str::to_string);
             drop(store);
+            if committed {
+                self.count_accepted_pages(inst, batch_id, batch);
+            }
             let rotated = before != after;
             if rotated || !matches!(&result, BatchResult::Duplicate { .. }) {
                 self.bump_status_epoch();
@@ -737,7 +740,6 @@ impl Hub {
         m.insert("type".into(), json!("accepted"));
         match &result {
             BatchResult::Accepted { period_id } => {
-                self.count_accepted_pages(inst, batch_id, batch);
                 m.insert("result".into(), json!("accepted"));
                 m.insert("period_id".into(), json!(period_id));
             }
@@ -993,6 +995,51 @@ mod status_epoch_tests {
         };
         let hub = Hub::new(cfg, store, Box::new(move || now_ms.load(Ordering::SeqCst)));
         (dir, hub)
+    }
+
+    #[test]
+    fn failed_receipt_counts_the_original_visit_once_before_discard() {
+        let now = 1_700_000_100_000;
+        let (d, hub) = make_hub(Arc::new(AtomicU64::new(now)));
+        hub.update_gates(Gates {
+            pairing: Pairing::Paired {
+                identity: Some("dest".into()),
+            },
+            paused: false,
+            away: false,
+        });
+        let counts = d.path().join("counts");
+        std::fs::create_dir_all(&counts).unwrap();
+        let counters = source_counters::SharedCounters::open(&counts, "2026-12-22").unwrap();
+        hub.set_counters(counters.clone());
+        let mut batch = json!({"batch_id":"first","queued_at_ms":now,"records":[
+            {"t":"segment_start","ts":now,"ctx":"tab","url":"https://example.test/first"}]});
+        let block = d.path().join("receipts").join(format!(
+            "{}-first.partial",
+            crate::custody::inst_hash("inst")
+        ));
+        std::fs::create_dir(&block).unwrap();
+        assert_eq!(hub.offer(&batch, "inst")["result"], "rejected");
+        std::fs::remove_dir(block).unwrap();
+        batch["records"][0]["url"] = json!("https://example.test/other");
+        assert_eq!(hub.offer(&batch, "inst")["result"], "duplicate");
+        assert_eq!(counters.page_count(), 1);
+        assert_eq!(hub.discard_waiting(), 0);
+        drop(hub);
+        drop(counters);
+        let store = Store::open(
+            d.path(),
+            Policy::default(),
+            Box::new(|_, _| unreachable!()),
+            now + 1,
+        );
+        assert!(store.outbox().is_empty());
+        assert_eq!(
+            source_counters::SharedCounters::open(&counts, "2026-12-22")
+                .unwrap()
+                .page_count(),
+            1
+        );
     }
 
     #[tokio::test]

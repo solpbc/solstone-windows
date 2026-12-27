@@ -67,6 +67,7 @@ pub fn not_running_snapshot() -> HealthDump {
         pump_degraded: false,
         listener_faults: observer_model::ListenerFaults::default(),
         setup,
+        pause_save_error: None,
         screenshots_state: None,
     }
 }

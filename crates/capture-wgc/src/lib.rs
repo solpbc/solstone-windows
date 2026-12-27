@@ -72,6 +72,38 @@ fn resolve_rules_or_drop(
     }
 }
 
+/// Never pass a prefix as the title: a private marker is at the end.
+/// A zero-length read with no error is a real untitled window.
+#[cfg(any(windows, test))]
+fn complete_title(mut read: impl FnMut(&mut [u16]) -> (usize, u32)) -> Option<String> {
+    for size in [512, 2048, 32769] {
+        let mut buf = vec![0; size];
+        let (copied, error) = read(&mut buf);
+        if copied == 0 && error != 0 {
+            return None;
+        }
+        if copied < size - 1 {
+            return String::from_utf16(&buf[..copied]).ok();
+        }
+    }
+    None
+}
+
+#[cfg(any(windows, test))]
+fn described_window(
+    exe_name: String,
+    identity_uncertain: bool,
+    title: Option<String>,
+    bounds: Option<observer_exclusion::Rect>,
+) -> WindowInfo {
+    WindowInfo {
+        exe_name,
+        identity_uncertain: identity_uncertain || title.is_none(),
+        title: title.unwrap_or_default(),
+        bounds,
+    }
+}
+
 /// Core WGC admission, pre-readback exclusion evaluation, single-copy `Pass`,
 /// and `redact_buf`-backed `Redact` flow. Shared directly by
 /// `WgcHandler::on_frame_arrived` on Windows and host unit tests on all targets.
@@ -166,6 +198,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_growing_title_never_passes_as_an_ordinary_prefix() {
+        assert_eq!(complete_title(|_| (0, 0)), Some(String::new()));
+        assert!(complete_title(|_| (0, 5)).is_none());
+        assert!(complete_title(|b| (b.len() - 1, 0)).is_none());
+        let private = format!("{} Mozilla Firefox Private Browsing", "x".repeat(512));
+        let units: Vec<_> = private.encode_utf16().collect();
+        let title = complete_title(|buf| {
+            let n = units.len().min(buf.len() - 1);
+            buf[..n].copy_from_slice(&units[..n]);
+            (n, 0)
+        })
+        .unwrap();
+        assert!(observer_exclusion::is_private_window("firefox.exe", &title));
+    }
+
+    #[test]
     fn unavailable_policy_drops_before_rules_read_and_explicit_repair_restores_frames() {
         let mut configured = ExclusionRules::default();
         configured.excluded_exes.push("private-app.exe".into());
@@ -222,6 +270,46 @@ mod tests {
         fn note_screen_held(&self) {
             self.held_calls.fetch_add(1, Ordering::SeqCst);
         }
+    }
+
+    #[test]
+    fn uncertain_title_holds_before_readback_but_an_empty_title_passes() {
+        let sink = RecordingSink::new();
+        let stats = ExclusionStats::default();
+        let seq = AtomicU64::new(0);
+        for error in [5, 0] {
+            let title = complete_title(|_| (0, error));
+            process_wgc_frame::<(), _, _>(
+                &RwLock::new(ExclusionRules::default()),
+                &AtomicBool::new(true),
+                &stats,
+                &sink,
+                &Mutex::new(SourceState::Active),
+                &seq,
+                2,
+                2,
+                0,
+                ScreenPixelFormat::Rgba8,
+                &mut Vec::new(),
+                &mut Vec::new(),
+                |_, _| {
+                    Ok(vec![described_window(
+                        "firefox.exe".into(),
+                        false,
+                        title,
+                        None,
+                    )])
+                },
+                |_, consume| {
+                    assert_eq!(error, 0);
+                    consume(&[1; 16]);
+                    Ok(())
+                },
+            )
+            .unwrap();
+        }
+        assert_eq!(sink.held_calls.load(Ordering::SeqCst), 1);
+        assert_eq!(sink.frames.lock().unwrap().len(), 1);
     }
 
     #[test]

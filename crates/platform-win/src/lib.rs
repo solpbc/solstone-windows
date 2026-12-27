@@ -187,10 +187,14 @@ fn has_sealable_media(dir: &Path) -> io::Result<bool> {
         source_file_name(SourceKind::SystemAudio),
         source_file_name(SourceKind::Mic),
         AUDIO_FILE_NAME,
+        PRIOR_AUDIO,
     ] {
-        let path = dir.join(name);
-        if path.is_file() && path.metadata()?.len() > 0 {
-            return Ok(true);
+        // Only a known absence or empty file can justify quarantine.
+        // An uncertain input must reach finalize, which can defer it.
+        match fs::metadata(dir.join(name)) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+            Ok(meta) if meta.is_file() && meta.len() == 0 => continue,
+            _ => return Ok(true),
         }
     }
     has_retained_activity(dir)
@@ -226,8 +230,12 @@ impl SealAudioSource {
 
 fn read_seal_audio_source(dir: &Path, source: SourceKind) -> io::Result<SealAudioSource> {
     let pcm_path = dir.join(source_file_name(source));
-    if !pcm_path.is_file() || pcm_path.metadata()?.len() == 0 {
-        return Ok(SealAudioSource::Absent);
+    match fs::metadata(&pcm_path) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(SealAudioSource::Absent),
+        Err(e) => return Err(e),
+        Ok(meta) if !meta.is_file() => return Err(io::Error::other("invalid audio input")),
+        Ok(meta) if meta.len() == 0 => return Ok(SealAudioSource::Absent),
+        Ok(_) => {}
     }
 
     let fmt_path = dir.join(source_fmt_file_name(source));
@@ -291,15 +299,132 @@ fn remove_present_audio_sources(sources: [&SealAudioSource; 2]) -> io::Result<()
     Ok(())
 }
 
+const MIX_COMPLETE: &str = ".mix-complete";
+const PRIOR_AUDIO: &str = ".prior.flac";
+const PRIOR_SOURCES: &str = ".prior-sources";
+
+fn write_synced(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut file = File::create(path)?;
+    file.write_all(bytes)?;
+    file.sync_all()
+}
+
+fn audio_sources(path: &Path) -> io::Result<Vec<String>> {
+    serde_json::from_slice(&fs::read(path)?)
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+}
+
+// Only a synced pair can retire its inputs. Leave the marker in place
+// through every unlink, including a prior mix used by a reopened window.
+fn finish_mix(dir: &Path) -> io::Result<()> {
+    let marker = dir.join(MIX_COMPLETE);
+    if marker.try_exists()? {
+        // A directory blocking marker creation is not a commit.
+        if !fs::metadata(&marker)?.is_file()
+            || fs::metadata(dir.join(AUDIO_FILE_NAME))?.len() == 0
+            || audio_sources(&dir.join(AUDIO_SOURCES_FILE_NAME))?.is_empty()
+        {
+            return Err(io::Error::other("incomplete mix commit"));
+        }
+    } else {
+        // An older writer could stop after removing mic.pcm. Mere presence
+        // of audio.flac is insufficient: full raw inputs always win.
+        if dir.join(PRIOR_AUDIO).try_exists()?
+            || !dir.join(AUDIO_FILE_NAME).try_exists()?
+            || dir.join(source_file_name(SourceKind::Mic)).try_exists()?
+            || !dir.join(AUDIO_SOURCES_FILE_NAME).try_exists()?
+        {
+            return Ok(());
+        }
+        let sys = read_seal_audio_source(dir, SourceKind::SystemAudio)?;
+        let Some(input) = sys.combine_input() else {
+            return Ok(());
+        };
+        let origins = match audio_sources(&dir.join(AUDIO_SOURCES_FILE_NAME)) {
+            Ok(origins) => origins,
+            Err(e) if e.kind() == io::ErrorKind::InvalidData => return Ok(()),
+            Err(e) => return Err(e),
+        };
+        if origins != ["microphone", "computer"]
+            || !observer_audio::contains_computer_track(
+                &fs::read(dir.join(AUDIO_FILE_NAME))?,
+                input,
+            )
+            .map_err(io::Error::other)?
+        {
+            return Ok(());
+        }
+        write_synced(&marker, b"")?;
+    }
+    for source in [SourceKind::Mic, SourceKind::SystemAudio] {
+        remove_audio_source_files(
+            &dir.join(source_file_name(source)),
+            &dir.join(source_fmt_file_name(source)),
+            &dir.join(source_timeline_file_name(source)),
+        )?;
+    }
+    remove_marker_if_exists(&dir.join(PRIOR_AUDIO))?;
+    remove_marker_if_exists(&dir.join(PRIOR_SOURCES))?;
+    remove_marker_if_exists(&marker)
+}
+
+// Before opening the first new writer, put any completed prefix beyond
+// reach of the next encode. The rename commits this step before any append.
+fn prepare_audio_append(dir: &Path) -> io::Result<()> {
+    finish_mix(dir)?;
+    if !dir.join(PRIOR_AUDIO).try_exists()?
+        && dir.join(AUDIO_FILE_NAME).try_exists()?
+        && dir.join(AUDIO_SOURCES_FILE_NAME).try_exists()?
+        && !dir.join(source_file_name(SourceKind::Mic)).try_exists()?
+        && !dir
+            .join(source_file_name(SourceKind::SystemAudio))
+            .try_exists()?
+    {
+        write_synced(
+            &dir.join(PRIOR_SOURCES),
+            &fs::read(dir.join(AUDIO_SOURCES_FILE_NAME))?,
+        )?;
+        fs::rename(dir.join(AUDIO_FILE_NAME), dir.join(PRIOR_AUDIO))?;
+    }
+    Ok(())
+}
+
 fn seal_audio_flac(dir: &Path) -> io::Result<()> {
+    finish_mix(dir)?;
     let mic = read_seal_audio_source(dir, SourceKind::Mic)?;
     let sys = read_seal_audio_source(dir, SourceKind::SystemAudio)?;
+    let prior = dir.join(PRIOR_AUDIO);
+    if !prior.try_exists()? {
+        // The previous process may have stopped before the prefix rename.
+        remove_marker_if_exists(&dir.join(PRIOR_SOURCES))?;
+    }
     if matches!(mic, SealAudioSource::Orphan) || matches!(sys, SealAudioSource::Orphan) {
+        // Preserve untyped bytes as usual alongside the last good mix.
+        // Leave the prefix intact until both canonical files are durable.
+        if prior.try_exists()? {
+            write_synced(&dir.join(AUDIO_FILE_NAME), &fs::read(&prior)?)?;
+            write_synced(
+                &dir.join(AUDIO_SOURCES_FILE_NAME),
+                &fs::read(dir.join(PRIOR_SOURCES))?,
+            )?;
+            fs::remove_file(prior)?;
+            remove_marker_if_exists(&dir.join(PRIOR_SOURCES))?;
+        }
         return Ok(());
     }
 
-    let flac = observer_audio::combine_timed_to_flac(mic.combine_input(), sys.combine_input())
-        .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
+    let previous = prior.try_exists()?.then(|| fs::read(prior)).transpose()?;
+    let mut heard = if previous.is_some() {
+        audio_sources(&dir.join(PRIOR_SOURCES))?
+    } else {
+        Vec::new()
+    };
+    let flac = observer_audio::extend_mix(
+        previous.as_deref(),
+        mic.combine_input(),
+        sys.combine_input(),
+    )
+    .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
 
     let Some(bytes) = flac else {
         remove_present_audio_sources([&mic, &sys])?;
@@ -307,27 +432,18 @@ fn seal_audio_flac(dir: &Path) -> io::Result<()> {
         return Ok(());
     };
 
-    let path = dir.join(AUDIO_FILE_NAME);
-    let mut file = File::create(&path)?;
-    file.write_all(&bytes)?;
-    file.sync_all()?;
-
-    // Which sources the FLAC holds is known only here, before their files go.
-    let heard: Vec<&str> = [(&mic, "microphone"), (&sys, "computer")]
-        .into_iter()
-        .filter(|(source, _)| matches!(source, SealAudioSource::Present(_)))
-        .map(|(_, kind)| kind)
-        .collect();
-    let heard = serde_json::to_vec(&heard)
-        .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
-    let mut file = File::create(dir.join(AUDIO_SOURCES_FILE_NAME))?;
-    file.write_all(&heard)?;
-    file.sync_all()?;
-
-    remove_present_audio_sources([&mic, &sys])?;
-    remove_zero_byte_audio_sources(dir)?;
-
-    Ok(())
+    for (source, kind) in [(&mic, "microphone"), (&sys, "computer")] {
+        if matches!(source, SealAudioSource::Present(_)) && !heard.iter().any(|s| s == kind) {
+            heard.push(kind.to_owned());
+        }
+    }
+    write_synced(&dir.join(AUDIO_FILE_NAME), &bytes)?;
+    write_synced(
+        &dir.join(AUDIO_SOURCES_FILE_NAME),
+        &serde_json::to_vec(&heard)?,
+    )?;
+    write_synced(&dir.join(MIX_COMPLETE), b"")?;
+    finish_mix(dir)
 }
 
 /// Read only the 42-byte FLAC magic + STREAMINFO header to compute duration
@@ -485,9 +601,6 @@ fn seal_or_merge(incomplete: &Path, sealed: &Path, period_secs: u64) -> io::Resu
 fn remove_partial_media(dir: &Path) -> io::Result<()> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
-        if !entry.file_type()?.is_file() {
-            continue;
-        }
         let path = entry.path();
         let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
             continue;
@@ -1828,6 +1941,11 @@ impl SegmentFs for LocalSegmentFs {
         absolute_string(&dir)
     }
 
+    fn has_sealable_media(&self, key: SegmentKey) -> bool {
+        self.handles.keys().any(|(k, _)| *k == key)
+            || has_sealable_media(&incomplete_dir(&self.root, key)).unwrap_or(true)
+    }
+
     fn write_chunk(&mut self, key: SegmentKey, chunk: &CaptureChunk) -> Result<(), Self::Error> {
         if chunk.source == SourceKind::Screen || chunk.source == SourceKind::DesktopActivity {
             return Err(io::Error::new(
@@ -1839,6 +1957,7 @@ impl SegmentFs for LocalSegmentFs {
         let handle_key = (key, chunk.source);
         if let std::collections::btree_map::Entry::Vacant(entry) = self.handles.entry(handle_key) {
             fs::create_dir_all(&dir)?;
+            prepare_audio_append(&dir)?;
             if let Some(format) = chunk.format {
                 let sidecar_path = dir.join(source_fmt_file_name(chunk.source));
                 if !sidecar_path.exists() {
@@ -1991,6 +2110,7 @@ impl SegmentFs for LocalSegmentFs {
             self.handles.remove(&handle_key);
         }
         let dir = incomplete_dir(&self.root, key);
+        remove_partial_media(&dir)?;
         forget_sealed(self.counters.as_ref(), &self.root, key);
         seal_audio_counters(self.counters.as_ref(), key, &dir, true)?;
         seal_audio_flac(&dir)?;
@@ -2252,6 +2372,194 @@ mod tests {
             serde_json::to_vec(&audio_format()).unwrap(),
         )
         .unwrap();
+    }
+
+    #[test]
+    fn startup_defers_an_unreadable_only_track_instead_of_quarantining() {
+        let root = temp_root("blocked-sole-track");
+        let k = key(7);
+        let dir = incomplete_dir(&root, k);
+        fs::create_dir_all(&dir).unwrap();
+        write_audio_file(&dir, SourceKind::Mic, &[123; 16000]);
+        let blocked = dir.join("mic.pcm");
+        let saved = root.join("saved");
+        fs::rename(&blocked, &saved).unwrap();
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink("mic.pcm", &blocked).unwrap();
+            assert_ne!(
+                fs::metadata(&blocked).unwrap_err().kind(),
+                io::ErrorKind::NotFound
+            );
+        }
+        #[cfg(not(unix))]
+        fs::create_dir(&blocked).unwrap();
+        let mut recovery = LocalRecoveryFs::new(root.clone(), DEFAULT_SEGMENT_SECS);
+        assert_eq!(
+            observer_recovery::recover_all(&mut recovery).unwrap(),
+            [observer_recovery::RecoveryOutcome::Deferred(k)]
+        );
+        assert!(!root.join("quarantine").exists());
+        #[cfg(unix)]
+        fs::remove_file(&blocked).unwrap();
+        #[cfg(not(unix))]
+        fs::remove_dir(&blocked).unwrap();
+        fs::rename(saved, blocked).unwrap();
+        LocalSegmentFs::new(root.clone()).finalize(k, None).unwrap();
+        assert_eq!(len_sidecar(&root, k.index), "1");
+        assert!(sealed_dir(&root, k).join(AUDIO_FILE_NAME).is_file());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn unreadable_input_defers_the_pair_before_any_retirement() {
+        let root = temp_root("blocked-track");
+        let k = key(7);
+        let dir = incomplete_dir(&root, k);
+        fs::create_dir_all(&dir).unwrap();
+        write_audio_file(&dir, SourceKind::Mic, &[100; 16000]);
+        write_audio_file(&dir, SourceKind::SystemAudio, &[200; 16000]);
+        let blocked = dir.join("system-audio.pcm");
+        let saved = root.join("saved");
+        fs::rename(&blocked, &saved).unwrap();
+        fs::create_dir(&blocked).unwrap();
+        let mut writer = LocalSegmentFs::new(root.clone());
+        assert!(writer.finalize(k, None).is_err());
+        assert!(dir.join("mic.pcm").exists());
+        assert!(!dir.join(MIX_COMPLETE).exists());
+        fs::remove_dir(&blocked).unwrap();
+        fs::rename(saved, blocked).unwrap();
+        writer.finalize(k, None).unwrap();
+        assert_eq!(
+            audio_sources(&sealed_dir(&root, k).join(AUDIO_SOURCES_FILE_NAME)).unwrap(),
+            ["microphone", "computer"]
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn legacy_interrupted_mix_keeps_both_tracks_on_recovery() {
+        let root = temp_root("mix");
+        let k = key(11);
+        let dir = incomplete_dir(&root, k);
+        fs::create_dir_all(&dir).unwrap();
+        let sys = vec![115i16; 16000];
+        let mic = vec![1821i16; 32000];
+        write_audio_file(&dir, SourceKind::SystemAudio, &sys);
+        write_audio_file(&dir, SourceKind::Mic, &mic);
+        seal_audio_flac(&dir).unwrap();
+        let before = fs::read(dir.join(AUDIO_FILE_NAME)).unwrap();
+        // Recreate the bytes at interruption after the first raw source is removed.
+        write_audio_file(&dir, SourceKind::SystemAudio, &sys);
+        let mut recovery = LocalRecoveryFs::new(root.clone(), DEFAULT_SEGMENT_SECS);
+        let stale = recovery.scan_incomplete().unwrap();
+        recovery.finalize(&stale[0]).unwrap();
+        let sealed = sealed_dir(&root, k);
+        let after = fs::read(sealed.join(AUDIO_FILE_NAME)).unwrap();
+        assert_eq!(
+            audio_sources(&sealed.join(AUDIO_SOURCES_FILE_NAME)).unwrap(),
+            ["microphone", "computer"]
+        );
+        assert_eq!(len_sidecar(&root, 11), "2");
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(before, after);
+    }
+
+    #[test]
+    fn retry_and_reopen_at_each_mix_cleanup_step_keep_the_full_window() {
+        let mic = vec![1800i16; 32000];
+        let sys = vec![115i16; 16000];
+        let fresh = vec![500i16; 16000];
+        let k = key(11);
+        for step in 0..=6 {
+            let root = temp_root("mix-reopen");
+            let dir = incomplete_dir(&root, k);
+            fs::create_dir_all(&dir).unwrap();
+            let counts = root.join("counts");
+            fs::create_dir_all(&counts).unwrap();
+            let counters = source_counters::SharedCounters::open(&counts, "2026-12-22").unwrap();
+            write_audio_file(&dir, SourceKind::Mic, &mic);
+            write_audio_file(&dir, SourceKind::SystemAudio, &sys);
+            fs::write(dir.join("mic.timeline"), b"0 64000\n").unwrap();
+            fs::write(dir.join("system-audio.timeline"), b"0 32000\n").unwrap();
+            seal_audio_counters(Some(&counters), k, &dir, true).unwrap();
+            assert_eq!(counters.audio_seconds(), 2);
+            let before = observer_audio::combine_to_flac(
+                Some((&pcm_i16(&mic), audio_format())),
+                Some((&pcm_i16(&sys), audio_format())),
+            )
+            .unwrap()
+            .unwrap();
+            fs::write(dir.join(AUDIO_FILE_NAME), &before).unwrap();
+            fs::write(
+                dir.join(AUDIO_SOURCES_FILE_NAME),
+                br#"["microphone","computer"]"#,
+            )
+            .unwrap();
+            // Also exercise an older writer with no cleanup marker.
+            if step != 1 {
+                fs::write(dir.join(MIX_COMPLETE), b"").unwrap();
+            }
+            for name in [
+                "mic.pcm",
+                "mic.fmt.json",
+                "mic.timeline",
+                "system-audio.pcm",
+                "system-audio.fmt.json",
+                "system-audio.timeline",
+            ]
+            .into_iter()
+            .take(step)
+            {
+                fs::remove_file(dir.join(name)).unwrap();
+            }
+            let mut writer = LocalSegmentFs::new(root.clone());
+            writer.set_counters(counters.clone());
+            if step % 2 == 0 {
+                writer.finalize(k, None).unwrap();
+                assert_eq!(
+                    fs::read(sealed_dir(&root, k).join(AUDIO_FILE_NAME)).unwrap(),
+                    before
+                );
+                assert_eq!(counters.audio_seconds(), 2);
+            } else {
+                writer.existing_incomplete(k).unwrap().unwrap();
+                writer.open_incomplete(k).unwrap();
+                let mut chunk = audio_chunk(SourceKind::Mic, &fresh);
+                chunk.at_us = Some(3_000_000);
+                writer.write_chunk(k, &chunk).unwrap();
+                // Block completion before raw retirement, then recover.
+                fs::remove_file(dir.join(AUDIO_SOURCES_FILE_NAME)).unwrap();
+                fs::create_dir(dir.join(AUDIO_SOURCES_FILE_NAME)).unwrap();
+                assert!(writer.finalize(k, None).is_err());
+                fs::remove_dir(dir.join(AUDIO_SOURCES_FILE_NAME)).unwrap();
+                let mut recovery = LocalRecoveryFs::new(root.clone(), DEFAULT_SEGMENT_SECS);
+                recovery.set_counters(counters.clone());
+                let stale = recovery.scan_incomplete().unwrap();
+                recovery.finalize(&stale[0]).unwrap();
+                let sealed = sealed_dir(&root, k);
+                let mut all = mic.clone();
+                all.resize(48000, 0);
+                all.extend_from_slice(&fresh);
+                let expected = observer_audio::combine_to_flac(
+                    Some((&pcm_i16(&all), audio_format())),
+                    Some((&pcm_i16(&sys), audio_format())),
+                )
+                .unwrap()
+                .unwrap();
+                assert_eq!(fs::read(sealed.join(AUDIO_FILE_NAME)).unwrap(), expected);
+                assert_eq!(len_sidecar(&root, 11), "4");
+                assert_eq!(counters.audio_seconds(), 3);
+                assert_eq!(
+                    audio_sources(&sealed.join(AUDIO_SOURCES_FILE_NAME)).unwrap(),
+                    ["microphone", "computer"]
+                );
+                for name in [PRIOR_SOURCES, PRIOR_AUDIO, MIX_COMPLETE] {
+                    assert!(!sealed.join(name).exists());
+                }
+            }
+            fs::remove_dir_all(root).unwrap();
+        }
     }
 
     fn len_sidecar(root: &Path, index: u64) -> String {

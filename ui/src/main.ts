@@ -507,6 +507,7 @@ interface HealthDump {
   screen_encoder: EncoderHealth | null;
   exclusions: ExclusionHealth | null;
   storage?: { detail: string } | null;
+  pause_save_error?: string | null;
   pause: PauseSnapshot | null;
   views?: Record<string, string>;
   pump_degraded?: boolean;
@@ -1198,7 +1199,7 @@ type ObsidianDocument = {
   choice_unsaved?: boolean;
 };
 type ObsidianVault = { name: string; path: string };
-type UnsavedSource = "folders" | "obsidian" | "screenshots";
+type UnsavedSource = "pause" | "folders" | "obsidian" | "screenshots";
 let latestObsidian: ObsidianStatus | null = null;
 type ScreenshotsSpan = "thirty_days" | "six_months" | "year" | "all" | "nothing";
 type ScreenshotsStatus = {
@@ -4563,7 +4564,7 @@ const BROWSER_COPY = {
   discardConfirmButton: t("windows.desktop.shared.copy.sourcesbrowserdiscardcommit"),
   cancel: t("windows.desktop.shared.setup.cancel"),
   discarded: t("windows.browser.discarded"),
-  discardFailed: t("windows.ui.couldntfinishdiscardingwhatsleft"),
+  discardFailed: t("windows.ui.thisstepcouldntfinishtryagain"),
 } as const;
 
 const BROWSER_NAMES: Record<string, string> = { chrome: "Chrome", edge: "Edge", firefox: "Firefox" };
@@ -4669,9 +4670,12 @@ function appendBrowserStores(container: HTMLElement, status: BrowserStatus, butt
 
 function renderBrowserRows(status: BrowserStatus): HTMLElement[] {
   const failed = browserStorageFailed(status);
-  const state = text("div", failed ? t("windows.browser.storagefailed") : browserStateText(status));
+  if (browserDiscard === "done" && (failed || status.custody.waiting || status.custody.full)) browserDiscard = "idle";
+  const state = text("div", failed
+    ? (browserDiscard === "idle" ? t("windows.browser.storagefailed") : "")
+    : browserStateText(status));
   const rows: HTMLElement[] = [valueRow(t("windows.desktop.shared.copy.sourcesbrowserpages"), selectable(state))];
-  if (failed) {
+  if (failed && browserDiscard === "idle") {
     rows.push(valueRow("", browserRetryButton()));
     if (browserReopenFailed) {
       const err = text("div", t("windows.browser.reopenfailed"));
@@ -4681,7 +4685,7 @@ function renderBrowserRows(status: BrowserStatus): HTMLElement[] {
   } else {
     browserReopenFailed = false;
   }
-  if (status.connected.length || status.capture === "not_paired") {
+  if (failed || status.connected.length || status.capture === "not_paired") {
     browserStoreFailure = null;
   } else {
     const block = document.createElement("div");
@@ -4694,7 +4698,7 @@ function renderBrowserRows(status: BrowserStatus): HTMLElement[] {
     rows.push(valueRow("", block));
   }
   const waiting = status.custody.waiting;
-  if (!waiting && browserDiscard !== "done" && browserDiscard !== "failed") {
+  if (!waiting && browserDiscard === "idle") {
     return rows;
   }
   const box = document.createElement("div");
@@ -4713,7 +4717,7 @@ function renderBrowserRows(status: BrowserStatus): HTMLElement[] {
     busy.disabled = true;
     busy.setAttribute("aria-busy", "true");
     actions.append(busy);
-  } else if (waiting) {
+  } else if (waiting || browserDiscard === "failed") {
     actions.append(
       quietButton(BROWSER_COPY.discard, () => {
         browserDiscard = "confirm";
@@ -4726,7 +4730,7 @@ function renderBrowserRows(status: BrowserStatus): HTMLElement[] {
   } else if (browserDiscard === "failed") {
     const failed = text("div", BROWSER_COPY.discardFailed);
     failed.style.color = "var(--danger)";
-    box.append(failed);
+    box.append(text("strong", BROWSER_COPY.discard), failed);
   }
   box.append(actions);
   rows.push(valueRow("", box));
@@ -5543,7 +5547,10 @@ function renderPauseCard(dump: HealthDump): HTMLElement {
   const statePill = pill(statusStateLabel(dump), statusSeverity(dump.app_state));
   trackPausePill(dump, statePill);
 
-  return homeCard(t("windows.ui.pauseresume"), statePill, action);
+  const card = homeCard(t("windows.ui.pauseresume"), statePill, action);
+  const warning = pauseSaveFailure(dump, false);
+  if (warning) card.append(warning);
+  return card;
 }
 
 function renderJournalCard(dump: HealthDump): HTMLElement {
@@ -6639,6 +6646,8 @@ function renderWizard(dump: HealthDump, preview: PreviewSnapshot): HTMLElement {
       pauseFailureEl.classList.add("save-failure");
       card.append(pauseFailureEl);
     }
+    const warning = pauseSaveFailure(dump);
+    if (warning) card.append(warning);
 
     if (dump.setup?.wizard_save_failed) {
       const failEl = text("div", t("windows.ui.couldnotsaveyoursetupprogresstry"));
@@ -7453,6 +7462,18 @@ function sourceFaulted(dump: HealthDump, kind: SourceKind): boolean {
   );
 }
 
+function pauseSaveFailure(dump: HealthDump, heading = true): HTMLElement | null {
+  const error = dump.pause_save_error;
+  if (!error) return null;
+  const warning = document.createElement("div");
+  warning.dataset.pauseSaveError = error;
+  const details = document.createElement("details");
+  details.append(text("summary", t("windows.desktop.shared.copy.technicaldetails")), text("p", error));
+  if (heading) warning.append(text("strong", t("windows.ui.pauseresume")));
+  warning.append(unsavedChoice("pause"), details);
+  return warning;
+}
+
 function deskPausedLine(dump: HealthDump): string | null {
   if (!globalPauseActive(dump)) return null;
   const secs = dump.pause?.seconds_remaining;
@@ -7675,7 +7696,7 @@ function openDeskSource(id: string): void {
   }
   deskRow = "home";
   deskPane = id === "addMore" ? "addMore" : (id as Pane);
-  if (deskPane !== "browsers" && browserDiscard !== "busy") {
+  if (deskPane !== "browsers" && browserDiscard !== "busy" && browserDiscard !== "failed") {
     browserDiscard = "idle";
   }
   deskPhonePane = true;
@@ -7967,7 +7988,9 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
           ? screenTileAttention(dump)
           : id === "browsers"
             ? browsers.word === "needs attention"
-              ? storageFailed
+              ? browserDiscard === "failed"
+                ? BROWSER_COPY.discardFailed
+                : storageFailed
                 ? t("windows.browser.storagefailed")
                 : BROWSER_COPY.full
               : ""
@@ -8260,6 +8283,7 @@ function unsavedChoice(source: UnsavedSource): HTMLElement {
 
 function forgetSavedChoices(): void {
   const unsaved: Record<UnsavedSource, boolean | undefined> = {
+    pause: !!latestHealth?.pause_save_error,
     folders: latestFolders?.choice_unsaved,
     obsidian: obsidianUnsaved,
     screenshots: latestScreenshots?.choice_unsaved,
@@ -10219,16 +10243,19 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
     const offer = !failed && !full && setup && isPairedAndConfirmed(dump) && latestBrowser?.stores.length;
     if (!offer) browserStoreFailure = null;
     if (!failed) browserReopenFailed = false;
-    if (failed) {
+    const browserWaiting = latestBrowser?.custody.waiting === true;
+    const browserFull = latestBrowser?.custody.full === true;
+    if (browserDiscard === "done" && (failed || browserWaiting || browserFull)) browserDiscard = "idle";
+    if (failed && browserDiscard === "idle") {
       body.append(deskReason(t("windows.browser.storagefailed")), browserRetryButton());
       if (browserReopenFailed) {
         const err = deskReason(t("windows.browser.reopenfailed"));
         err.style.color = "var(--danger)";
         body.append(err);
       }
-    } else if (full) {
+    } else if (!failed && full) {
       body.append(deskReason(BROWSER_COPY.full));
-    } else if (setup) {
+    } else if (!failed && setup) {
       if (!isPairedAndConfirmed(dump)) {
         body.append(deskReason(t("windows.local.dependency")));
         if (localMode(dump)) body.append(journalChoices(openConnect));
@@ -10240,18 +10267,7 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
         body.append(stores);
       }
     }
-    const browserWaiting = latestBrowser?.custody.waiting === true;
-    const browserFull = latestBrowser?.custody.full === true;
-    if (browserWaiting && browserDiscard === "done") {
-      browserDiscard = "idle";
-    }
-    if (!browserWaiting && !browserFull && browserDiscard === "failed") {
-      browserDiscard = "idle";
-    }
-    if (browserDiscard === "done" && browserFull) {
-      browserDiscard = "idle";
-    }
-    if (browserWaiting || browserDiscard === "done" || browserDiscard === "failed") {
+    if (browserWaiting || browserDiscard !== "idle") {
       const discardBox = document.createElement("div");
       const discardActions = document.createElement("div");
       discardActions.className = "desk-actions";
@@ -10269,7 +10285,7 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
         busyBtn.disabled = true;
         busyBtn.setAttribute("aria-busy", "true");
         discardActions.append(busyBtn);
-      } else if (browserWaiting) {
+      } else if (browserWaiting || browserDiscard === "failed") {
         discardActions.append(
           deskAction(BROWSER_COPY.discard, () => {
             browserDiscard = "confirm";
@@ -10284,7 +10300,7 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
       } else if (browserDiscard === "failed") {
         const failedNote = deskReason(BROWSER_COPY.discardFailed);
         failedNote.dataset.browserDiscard = "failed";
-        discardBox.append(failedNote);
+        discardBox.append(text("strong", BROWSER_COPY.discard), failedNote);
       }
       if (discardActions.childElementCount > 0) discardBox.append(discardActions);
       body.append(discardBox);
@@ -11533,6 +11549,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       notice: dump.setup?.notice_dismissed ? null : renderSourcesNotice(dump),
       unread,
       saveRetry: retry,
+      pauseFailure: pauseSaveFailure(dump),
       discoveryCard: deskRow === "home" ? renderObsidianDiscoveryCard(dump) : null,
       remoteCard: deskRow === "home" && deskPane === "obsidian" && remoteAtRest() && visibleRemotes(dump).length
         ? remoteCard(visibleRemotes(dump)) : null,
@@ -11681,6 +11698,8 @@ function canPatchHomeDeskStructure(shell: HTMLElement, dump: HealthDump): boolea
   ) {
     return false;
   }
+  if ((shell.querySelector<HTMLElement>("[data-pause-save-error]")?.dataset.pauseSaveError ?? null)
+      !== (dump.pause_save_error ?? null)) return false;
   const wantsPaused = deskPausedLine(dump) !== null;
   if (wantsPaused !== (shell.querySelector(".desk-paused") !== null)) return false;
   const wantsNotice = !dump.setup?.notice_dismissed;

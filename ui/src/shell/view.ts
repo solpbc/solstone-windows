@@ -125,6 +125,7 @@ export interface DeskParts {
   notice: HTMLElement | null;
   unread: HTMLElement | null;
   saveRetry: HTMLElement | null;
+  pauseFailure?: HTMLElement | null;
   paneExtra: HTMLElement | null;
   shelfBody: HTMLElement | null;
 }
@@ -304,6 +305,7 @@ function renderDeck(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
   }
 
   if (parts.notice) deck.append(parts.notice);
+  if (parts.pauseFailure) deck.append(parts.pauseFailure);
   if (parts.saveRetry) deck.append(parts.saveRetry);
   if (parts.discoveryCard) deck.append(parts.discoveryCard);
 

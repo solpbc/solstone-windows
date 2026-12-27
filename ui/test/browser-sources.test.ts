@@ -61,6 +61,29 @@ describe("browser extension sources offer", () => {
     resetRoot();
   });
 
+  it("keeps the sources discard action after an uncertain refresh", async () => {
+    let attempts = 0;
+    invokeMock.mockImplementation(async (cmd) => {
+      if (cmd === "browser_discard_waiting") return { left: ++attempts === 1 ? 1 : 0 };
+      if (cmd === "browser_status") return browserStatus();
+      return null;
+    });
+    renderSources(browserStatus({ custody: { held_bytes: 1, waiting: true, full: false } }));
+    const click = (label: string) => Array.from(document.querySelectorAll("button"))
+      .find((button) => button.textContent === label)!.click();
+    const discard = () => {
+      click(t("windows.desktop.shared.copy.sourcesbrowserdiscard"));
+      click(t("windows.desktop.shared.copy.sourcesbrowserdiscardcommit"));
+    };
+    discard();
+    const warning = t("windows.ui.thisstepcouldntfinishtryagain");
+    await vi.waitFor(() => expect(document.body.textContent).toContain(warning));
+    discard();
+    await vi.waitFor(() => expect(attempts).toBe(2));
+    await vi.waitFor(() => expect(document.body.textContent).not.toContain(warning));
+    expect(invokeMock).not.toHaveBeenCalledWith("browser_reopen_custody");
+  });
+
   it("renders offer and stores in order when permitted and not connected", () => {
     renderSources(
       browserStatus({
@@ -288,6 +311,17 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
       show(browserStatus());
       expect(error()).toBeNull();
     });
+  });
+
+  it("keeps resume available while pause cannot be saved and clears the warning on recovery", () => {
+    app.__test__.setRoute("home");
+    const dump = deskPairedDump(true);
+    app.__test__.renderSettings({ ...dump, pause_save_error: "blocked" } as never);
+    const warning = document.querySelector("[data-pause-save-error]");
+    expect(warning?.querySelector("details")?.textContent).toContain("blocked");
+    expect(document.querySelector(".desk-resume")).toBeTruthy();
+    app.__test__.renderSettings(dump);
+    expect(document.querySelector("[data-pause-save-error]")).toBeNull();
   });
 
   it("opens each recovery from status and resumes from the narrow paused header", () => {
@@ -574,10 +608,12 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
     });
 
     // Discard failure twin: failed discard while waiting pages remain keeps error visible alongside retry.
-    for (const mode of ["left", "reject"] as const) {
+    for (const mode of ["left", "reject", "uncertain"] as const) {
+      let attempts = 0;
       invokeMock.mockReset();
       invokeMock.mockImplementation(async (cmd: string) => {
         if (cmd === "browser_discard_waiting") {
+          if (++attempts > 1) return { left: 0 };
           if (mode === "reject") throw new Error("io error");
           return { left: 1 };
         }
@@ -586,7 +622,9 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
             capture: "paused",
             delivery: "kept_locally",
             connected: [],
-            custody: { held_bytes: 4096, waiting: true, full: true },
+            custody: mode === "uncertain" || attempts > 1
+              ? { held_bytes: 0, waiting: false, full: false }
+              : { held_bytes: 4096, waiting: true, full: true },
           });
         }
         return null;
@@ -613,13 +651,23 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
       confirmDiscard!.click();
       await vi.waitFor(() => {
         expect(invokeMock).toHaveBeenCalledWith("browser_discard_waiting");
-        expect(document.querySelector('[data-browser-discard="failed"]')).not.toBeNull();
+        expect(document.querySelector('[data-browser-discard="failed"]')?.textContent)
+          .toContain(t("windows.ui.thisstepcouldntfinishtryagain"));
+        expect(document.body.textContent).not.toContain(t("windows.browser.storagefailed"));
       });
       expect(
         Array.from(document.querySelectorAll(".desk-pane button")).some(
           (b) => b.textContent === discardLabel,
         ),
       ).toBe(true);
+      const click = (label: string) => (Array.from(document.querySelectorAll(".desk-pane button"))
+        .find((b) => b.textContent === label) as HTMLButtonElement).click();
+      click(discardLabel);
+      click(discardCommitLabel);
+      await vi.waitFor(() => {
+        expect(attempts).toBe(2);
+        expect(document.querySelector('[data-browser-discard="done"]')).not.toBeNull();
+      });
     }
 
     // Paused desktop_activity fault restarts desktop_activity only, never global resume.

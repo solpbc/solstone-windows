@@ -40,8 +40,8 @@ use windows::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetWindowLongW, GetWindowRect, GetWindowTextLengthW, GetWindowTextW,
-    GetWindowThreadProcessId, IsIconic, IsWindowVisible, GWL_EXSTYLE, WS_EX_TOOLWINDOW,
+    EnumWindows, GetWindowLongW, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
+    IsWindowVisible, GWL_EXSTYLE, WS_EX_TOOLWINDOW,
 };
 
 /// Enumerate the real, visible windows on the captured primary monitor and map
@@ -125,7 +125,9 @@ pub fn list_running_apps() -> Vec<RunningApp> {
             if exstyle & WS_EX_TOOLWINDOW.0 != 0 {
                 continue;
             }
-            let title = read_title(hwnd);
+            let Some(title) = read_title(hwnd) else {
+                continue;
+            };
             if title.trim().is_empty() {
                 continue; // not a user-meaningful surface for the picker
             }
@@ -187,11 +189,8 @@ fn describe_window(hwnd: HWND, monitor: &RECT, geometry_reliable: bool) -> Optio
         if is_cloaked(hwnd) {
             return None; // on another virtual desktop / hidden by DWM
         }
-        let exstyle = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
-        if exstyle & WS_EX_TOOLWINDOW.0 != 0 {
-            return None; // tooltips, overlays — not owner content
-        }
-
+        // Floating tool windows can carry owner content outside the main
+        // window. The picker filters them, but pixel admission never does.
         // Geometry: prefer the DWM extended frame bounds (true visible rect, no
         // drop-shadow); fall back to GetWindowRect.
         let raw_rect = window_rect(hwnd);
@@ -221,12 +220,12 @@ fn describe_window(hwnd: HWND, monitor: &RECT, geometry_reliable: bool) -> Optio
         let (exe_name, identity_uncertain) = read_exe_name(pid);
         let title = read_title(hwnd);
 
-        Some(WindowInfo {
+        Some(super::super::described_window(
             exe_name,
+            identity_uncertain,
             title,
             bounds,
-            identity_uncertain,
-        })
+        ))
     }
 }
 
@@ -308,17 +307,11 @@ unsafe fn read_exe_name(pid: u32) -> (String, bool) {
     (file, false)
 }
 
-/// The window title, or empty string when absent (an empty title is a normal,
-/// non-uncertain state — it simply matches no rule).
-unsafe fn read_title(hwnd: HWND) -> String {
-    let len = GetWindowTextLengthW(hwnd);
-    if len <= 0 {
-        return String::new();
-    }
-    let mut buf = vec![0u16; len as usize + 1];
-    let n = GetWindowTextW(hwnd, &mut buf);
-    if n <= 0 {
-        return String::new();
-    }
-    String::from_utf16_lossy(&buf[..n as usize])
+unsafe fn read_title(hwnd: HWND) -> Option<String> {
+    use windows::Win32::Foundation::{GetLastError, SetLastError, WIN32_ERROR};
+    super::super::complete_title(|buf| {
+        SetLastError(WIN32_ERROR(0));
+        let copied = GetWindowTextW(hwnd, buf);
+        (copied as usize, GetLastError().0)
+    })
 }

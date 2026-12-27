@@ -137,6 +137,23 @@ fn pairing_notice(sync: &SyncSnapshot) -> Option<String> {
 /// The disabled menu row. While paused it is the time left. Otherwise it is
 /// the journal pill.
 pub fn menu_status_line(dump: &crate::HealthDump) -> String {
+    let status = current_status(dump);
+    if dump.pause_save_error.is_some() && dump.storage.is_none() {
+        return message(
+            "windows.tray.text",
+            &[
+                ("tooltip", Value::String(&status)),
+                (
+                    "notice",
+                    Value::String(&message("windows.tray.storagefaultforowner", &[])),
+                ),
+            ],
+        );
+    }
+    status
+}
+
+fn current_status(dump: &crate::HealthDump) -> String {
     if dump.storage.is_some() {
         return message("windows.tray.storagefaultforowner", &[]);
     }
@@ -1412,6 +1429,7 @@ mod tests {
             pump_degraded: false,
             listener_faults: Default::default(),
             setup: Default::default(),
+            pause_save_error: None,
             screenshots_state: None,
         }
     }

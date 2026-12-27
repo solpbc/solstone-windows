@@ -913,6 +913,9 @@ pub struct HealthDump {
     /// Durable setup and source preferences snapshot.
     #[serde(default)]
     pub setup: SetupSnapshot,
+    /// The current pause choice applies in memory but could not be saved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pause_save_error: Option<String>,
     /// The screenshots source's state word. App-owned, carried forward like
     /// `views`; absent until the source reports.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1486,6 +1489,7 @@ mod tests {
             pump_degraded: false,
             listener_faults: ListenerFaults::default(),
             setup: Default::default(),
+            pause_save_error: None,
             screenshots_state: None,
         }
     }
@@ -1696,6 +1700,7 @@ mod tests {
             pump_degraded: false,
             listener_faults: ListenerFaults::default(),
             setup: Default::default(),
+            pause_save_error: None,
             screenshots_state: None,
         };
 

@@ -16,6 +16,4 @@ observer-model.workspace = true
 thiserror.workspace = true
 rubato.workspace = true
 flacenc.workspace = true
-
-[dev-dependencies]
 claxon.workspace = true

@@ -117,17 +117,17 @@ impl ExclusionRules {
     /// Applied when the owner sets rules so the stored form is the matched form.
     pub fn normalized(&self) -> Self {
         Self {
-            excluded_exes: dedupe_lower(&self.excluded_exes),
-            title_patterns: dedupe_lower(&self.title_patterns),
+            excluded_exes: dedupe_lower(&self.excluded_exes, str::to_ascii_lowercase),
+            title_patterns: dedupe_lower(&self.title_patterns, str::to_lowercase),
             exclude_private_browsing: self.exclude_private_browsing,
         }
     }
 }
 
-fn dedupe_lower(values: &[String]) -> Vec<String> {
+fn dedupe_lower(values: &[String], lower: fn(&str) -> String) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for v in values {
-        let v = v.trim().to_ascii_lowercase();
+        let v = lower(v.trim());
         if v.is_empty() || out.contains(&v) {
             continue;
         }
@@ -254,10 +254,12 @@ fn title_excluded(title: &str, patterns: &[String]) -> bool {
     if title.is_empty() || patterns.is_empty() {
         return false;
     }
-    let title = title.to_ascii_lowercase();
+    // A final sigma can change form at a substring boundary.
+    let fold = |s: &str| s.to_lowercase().replace('ς', "σ");
+    let title = fold(title);
     patterns
         .iter()
-        .any(|p| !p.is_empty() && title.contains(&p.to_ascii_lowercase()))
+        .any(|p| !p.is_empty() && title.contains(&fold(p)))
 }
 
 /// Match a foreground window against exclusion rules (exe, title substring, and private browsing).
@@ -291,7 +293,7 @@ pub fn evaluate(rules: &ExclusionRules, windows: &[WindowInfo]) -> ExclusionDeci
             // name we can't query. Fail closed; the drop is counted into health,
             // so the owner sees it rather than a silent leak. (The enumerator only
             // marks a window uncertain when it is a real, visible, on-monitor
-            // surface — tool/cloaked/zero-area windows are filtered out, so a
+            // surface — cloaked/zero-area windows are filtered out, so a
             // normal desktop produces none of these.)
             return ExclusionDecision::Drop;
         }
@@ -848,5 +850,23 @@ mod tests {
         let back: ExclusionRules = serde_json::from_str(r#"{"excluded_exes":[]}"#).unwrap();
         assert!(back.exclude_private_browsing);
         assert!(back.title_patterns.is_empty());
+    }
+
+    #[test]
+    fn unicode_title_keywords_exclude_foreground_and_pixels() {
+        for (pattern, title) in [("école", "École"), ("ΟΣ", "ΟΣΑ"), ("ABC", "abc")] {
+            let rules = ExclusionRules {
+                title_patterns: vec![pattern.to_string()],
+                ..Default::default()
+            }
+            .normalized();
+            assert!(foreground_excluded(&rules, "test.exe", title));
+            let bounds = rect(0, 0, 2, 2);
+            let window = win("test.exe", title, Some(bounds));
+            assert_eq!(
+                evaluate(&rules, &[window]),
+                ExclusionDecision::Redact(vec![bounds])
+            );
+        }
     }
 }
