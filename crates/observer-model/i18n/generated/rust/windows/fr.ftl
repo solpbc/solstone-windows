@@ -162,7 +162,7 @@ m77696e646f77732e617564696f2e736f756e646661756c7474696c65 = la réception du son
 
 m77696e646f77732e62726f777365722e646973636172646564 = supprimé
 
-m77696e646f77732e62726f777365722e72656f70656e6661696c6564 = tried again, and still couldn't read browser pages on this PC.
+m77696e646f77732e62726f777365722e72656f70656e6661696c6564 = nouvel essai effectué, et toujours impossible de lire les pages de navigateur sur ce PC.
 
 m77696e646f77732e62726f777365722e73746f726167656661696c6564 = impossible de lire les pages de navigateur sur ce PC. rien n’a été supprimé.
 
@@ -1446,7 +1446,7 @@ m77696e646f77732e6c6f63616c2e7061737465706c616365686f6c646572 = coller le lien d
 
 m77696e646f77732e6c6f63616c2e73617665 = cet appareil n’a pas pu enregistrer ton choix. réessaie.
 
-m77696e646f77732e6c6f63616c2e736176657265747279696e67 = this device couldn't save your choice yet. your choice stays in effect here, and the solstone app keeps trying to save it.
+m77696e646f77732e6c6f63616c2e736176657265747279696e67 = cet appareil n’a pas encore pu enregistrer ton choix. ton choix reste en vigueur ici, et l’app solstone continue d’essayer de l’enregistrer.
 
 m77696e646f77732e6c6f63616c2e7374617274 = commençons à nous souvenir
 
@@ -3444,13 +3444,13 @@ m77696e646f77732e75692e796f75726a6f75726e616c73686f77737468697373616d656d61726b6
 
 m77696e646f77732e75692e796f75726a6f75726e616c736d61726b756e617661696c61626c6572696768746e6f77 = la marque de ton journal, indisponible pour l’instant
 
-m77696e646f77732e75692e796f75726a6f75726e616c73746f70706564616363657074696e6774686973646576696365696d706f72747377616974 = your journal stopped accepting this device. anything waiting to send stays here until you pair again.
+m77696e646f77732e75692e796f75726a6f75726e616c73746f70706564616363657074696e6774686973646576696365696d706f72747377616974 = ton journal n’accepte plus cet appareil. tout ce qui attend d’être envoyé reste ici jusqu’à ce que tu associes de nouveau cet appareil.
 
 m77696e646f77732e75692e796f757273686f7274637574 = ton raccourci
 
 m77696e646f77732e75692e796f7573616964746869736d61726b646f65736e746d61746368 = tu as indiqué que cette marque ne correspond pas à celle de ton journal. ce PC n’est donc pas associé. tu as peut-être collé le mauvais lien, ou il y a un problème. colle un nouveau lien de ton journal ou écris à support@solstone.app pour obtenir de l’aide.
 
-m77696e646f77732e757064617465732e6c617374636865636b6564756e6b6e6f776e = last check time unknown
+m77696e646f77732e757064617465732e6c617374636865636b6564756e6b6e6f776e = date de dernière vérification inconnue
 
 m77696e646f77732e77696e646f772e6578697466756c6c73637265656e = quitter le mode plein écran
 

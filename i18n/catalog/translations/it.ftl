@@ -3072,6 +3072,6 @@ windows.ui.goodlateafternoon = buon pomeriggio
 
 windows.browser.reopenfailed = nuovo tentativo effettuato, ma non è stato comunque possibile leggere le pagine del browser su questo PC.
 
-windows.local.saveretrying = questo dispositivo non è ancora riuscito a salvare la tua scelta. la tua scelta resta attiva qui, e l'app di solstone continua a provare a salvarla.
+windows.local.saveretrying = questo dispositivo non è ancora riuscito a salvare la tua scelta. la tua scelta resta in vigore qui, e l'app di solstone continua a provare a salvarla.
 
 windows.updates.lastcheckedunknown = orario dell'ultimo controllo sconosciuto

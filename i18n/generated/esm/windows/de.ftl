@@ -158,7 +158,7 @@ m77696e646f77732e617564696f2e736f756e646661756c7474696c65 = Computerton-Annahme 
 
 m77696e646f77732e62726f777365722e646973636172646564 = verworfen
 
-m77696e646f77732e62726f777365722e72656f70656e6661696c6564 = tried again, and still couldn't read browser pages on this PC.
+m77696e646f77732e62726f777365722e72656f70656e6661696c6564 = erneut versucht, und die Browserseiten auf diesem PC konnten immer noch nicht gelesen werden.
 
 m77696e646f77732e62726f777365722e73746f726167656661696c6564 = die Browserseiten auf diesem PC konnten nicht gelesen werden. nichts wurde entfernt.
 
@@ -1405,7 +1405,7 @@ m77696e646f77732e6c6f63616c2e7061737465706c616365686f6c646572 = Kopplungslink ei
 
 m77696e646f77732e6c6f63616c2e73617665 = deine Auswahl konnte auf diesem Gerät nicht gespeichert werden. versuch es noch einmal.
 
-m77696e646f77732e6c6f63616c2e736176657265747279696e67 = this device couldn't save your choice yet. your choice stays in effect here, and the solstone app keeps trying to save it.
+m77696e646f77732e6c6f63616c2e736176657265747279696e67 = dieses Gerät konnte deine Auswahl noch nicht speichern. deine Auswahl gilt hier weiter, und die solstone-App versucht weiter, sie zu speichern.
 
 m77696e646f77732e6c6f63616c2e7374617274 = lass uns mit dem Erinnern beginnen
 
@@ -3323,13 +3323,13 @@ m77696e646f77732e75692e796f75726a6f75726e616c73686f77737468697373616d656d61726b6
 
 m77696e646f77732e75692e796f75726a6f75726e616c736d61726b756e617661696c61626c6572696768746e6f77 = die mark deines Journals, gerade nicht verfügbar
 
-m77696e646f77732e75692e796f75726a6f75726e616c73746f70706564616363657074696e6774686973646576696365696d706f72747377616974 = your journal stopped accepting this device. anything waiting to send stays here until you pair again.
+m77696e646f77732e75692e796f75726a6f75726e616c73746f70706564616363657074696e6774686973646576696365696d706f72747377616974 = dein Journal akzeptiert dieses Gerät nicht mehr. alles, was auf das Senden wartet, bleibt hier, bis du erneut koppelst.
 
 m77696e646f77732e75692e796f757273686f7274637574 = dein Tastaturkürzel
 
 m77696e646f77732e75692e796f7573616964746869736d61726b646f65736e746d61746368 = du hast angegeben, dass diese mark nicht mit der in deinem Journal übereinstimmt. deshalb wurde dieser PC nicht gekoppelt. vielleicht hast du den falschen Link eingefügt oder etwas stimmt nicht. füge einen neuen Link aus deinem Journal ein oder schreib an support@solstone.app. wir helfen dir.
 
-m77696e646f77732e757064617465732e6c617374636865636b6564756e6b6e6f776e = last check time unknown
+m77696e646f77732e757064617465732e6c617374636865636b6564756e6b6e6f776e = Zeitpunkt der letzten Prüfung unbekannt
 
 m77696e646f77732e77696e646f772e6578697466756c6c73637265656e = Vollbildmodus beenden
 

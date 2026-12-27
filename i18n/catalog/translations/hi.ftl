@@ -2951,6 +2951,6 @@ windows.ui.goodlateafternoon = शुभ दोपहर
 
 windows.browser.reopenfailed = फिर कोशिश की, पर इस PC पर ब्राउज़र पेज अब भी पढ़े नहीं जा सके।
 
-windows.local.saveretrying = यह डिवाइस अभी आपका चुनाव सहेज नहीं सका। आपका चुनाव यहाँ लागू रहता है, और solstone ऐप इसे सहेजने की कोशिश करता रहता है।
+windows.local.saveretrying = यह डिवाइस अभी आपका विकल्प सहेज नहीं सका। आपका विकल्प यहाँ लागू रहता है, और solstone ऐप इसे सहेजने की कोशिश करता रहता है।
 
 windows.updates.lastcheckedunknown = आखिरी जाँच का समय मालूम नहीं

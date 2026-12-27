@@ -154,7 +154,7 @@ m77696e646f77732e617564696f2e736f756e646661756c7474696c65 = penerimaan suara kom
 
 m77696e646f77732e62726f777365722e646973636172646564 = dibuang
 
-m77696e646f77732e62726f777365722e72656f70656e6661696c6564 = tried again, and still couldn't read browser pages on this PC.
+m77696e646f77732e62726f777365722e72656f70656e6661696c6564 = sudah dicoba lagi, dan tetap tidak dapat membaca halaman browser di PC ini.
 
 m77696e646f77732e62726f777365722e73746f726167656661696c6564 = tidak dapat membaca halaman browser di PC ini. tidak ada yang dihapus.
 
@@ -1366,7 +1366,7 @@ m77696e646f77732e6c6f63616c2e7061737465706c616365686f6c646572 = tempel tautan pe
 
 m77696e646f77732e6c6f63616c2e73617665 = perangkat ini tidak dapat menyimpan pilihan Anda. coba lagi.
 
-m77696e646f77732e6c6f63616c2e736176657265747279696e67 = this device couldn't save your choice yet. your choice stays in effect here, and the solstone app keeps trying to save it.
+m77696e646f77732e6c6f63616c2e736176657265747279696e67 = perangkat ini belum dapat menyimpan pilihan Anda. pilihan Anda tetap berlaku di sini, dan aplikasi solstone terus mencoba menyimpannya.
 
 m77696e646f77732e6c6f63616c2e7374617274 = mari mulai mengingat
 
@@ -3204,13 +3204,13 @@ m77696e646f77732e75692e796f75726a6f75726e616c73686f77737468697373616d656d61726b6
 
 m77696e646f77732e75692e796f75726a6f75726e616c736d61726b756e617661696c61626c6572696768746e6f77 = tanda jurnal Anda, tidak tersedia saat ini
 
-m77696e646f77732e75692e796f75726a6f75726e616c73746f70706564616363657074696e6774686973646576696365696d706f72747377616974 = your journal stopped accepting this device. anything waiting to send stays here until you pair again.
+m77696e646f77732e75692e796f75726a6f75726e616c73746f70706564616363657074696e6774686973646576696365696d706f72747377616974 = jurnal Anda berhenti menerima perangkat ini. apa pun yang menunggu dikirim tetap di sini sampai Anda memasangkan perangkat ini lagi.
 
 m77696e646f77732e75692e796f757273686f7274637574 = pintasan Anda
 
 m77696e646f77732e75692e796f7573616964746869736d61726b646f65736e746d61746368 = Anda menyatakan tanda ini tidak cocok dengan yang ditampilkan jurnal Anda, jadi PC ini belum dipasangkan. Anda mungkin menempel tautan yang salah, atau ada sesuatu yang tidak beres. tempel tautan baru dari jurnal Anda, atau kirim email ke support@solstone.app dan kami akan membantu.
 
-m77696e646f77732e757064617465732e6c617374636865636b6564756e6b6e6f776e = last check time unknown
+m77696e646f77732e757064617465732e6c617374636865636b6564756e6b6e6f776e = waktu pemeriksaan terakhir tidak diketahui
 
 m77696e646f77732e77696e646f772e6578697466756c6c73637265656e = keluar dari layar penuh
 

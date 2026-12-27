@@ -2949,4 +2949,4 @@ windows.browser.reopenfailed = erneut versucht, und die Browserseiten auf diesem
 
 windows.local.saveretrying = dieses Gerät konnte deine Auswahl noch nicht speichern. deine Auswahl gilt hier weiter, und die solstone-App versucht weiter, sie zu speichern.
 
-windows.updates.lastcheckedunknown = letzte Prüfung unbekannt
+windows.updates.lastcheckedunknown = Zeitpunkt der letzten Prüfung unbekannt

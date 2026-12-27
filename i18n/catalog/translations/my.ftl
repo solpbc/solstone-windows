@@ -1152,7 +1152,7 @@ windows.ui.choosethefolderyourscreenshotssaveto = မျက်နှာပြင
 
 windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = ဤ PC ပေါ်ရှိ ထည့်သွင်းမှုများကို ဖတ်မရပါ။ မည်သည်ကိုမျှ မဖယ်ရှားထားပါ။
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = ဂျာနယ်က ဤစက်ကို လက်မခံတော့ပါ။ ထပ်တွဲချိတ်မချင်း ပို့ရန် စောင့်နေသည့်အရာအားလုံး ဤနေရာတွင်သာ ဆက်ရှိနေမည်။
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = သင့်ဂျာနယ်က ဤစက်ကို လက်မခံတော့ပါ။ ထပ်တွဲချိတ်မချင်း ပို့ရန် စောင့်နေသည့်အရာအားလုံး ဤနေရာတွင်သာ ဆက်ရှိနေမည်။
 
 windows.ui.importswaitonthisdeviceuntilyouconnectajournal = ဂျာနယ် မချိတ်ဆက်မချင်း ထည့်သွင်းမည့်အရာများ ဤစက်ပေါ်တွင် စောင့်နေသည်။
 

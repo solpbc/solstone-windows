@@ -162,7 +162,7 @@ m77696e646f77732e617564696f2e736f756e646661756c7474696c65 = a recepção do som 
 
 m77696e646f77732e62726f777365722e646973636172646564 = descartadas
 
-m77696e646f77732e62726f777365722e72656f70656e6661696c6564 = tried again, and still couldn't read browser pages on this PC.
+m77696e646f77732e62726f777365722e72656f70656e6661696c6564 = depois de tentar novamente, ainda não foi possível ler as páginas do navegador neste PC.
 
 m77696e646f77732e62726f777365722e73746f726167656661696c6564 = não foi possível ler as páginas do navegador neste PC. nada foi removido.
 
@@ -1446,7 +1446,7 @@ m77696e646f77732e6c6f63616c2e7061737465706c616365686f6c646572 = cole o link de p
 
 m77696e646f77732e6c6f63616c2e73617665 = não foi possível salvar a sua escolha neste dispositivo. tente novamente.
 
-m77696e646f77732e6c6f63616c2e736176657265747279696e67 = this device couldn't save your choice yet. your choice stays in effect here, and the solstone app keeps trying to save it.
+m77696e646f77732e6c6f63616c2e736176657265747279696e67 = este dispositivo não conseguiu salvar sua escolha ainda. ela continua valendo aqui, e o app solstone continua tentando salvá-la.
 
 m77696e646f77732e6c6f63616c2e7374617274 = vamos começar a lembrar
 
@@ -3444,13 +3444,13 @@ m77696e646f77732e75692e796f75726a6f75726e616c73686f77737468697373616d656d61726b6
 
 m77696e646f77732e75692e796f75726a6f75726e616c736d61726b756e617661696c61626c6572696768746e6f77 = a marca do seu diário, indisponível agora
 
-m77696e646f77732e75692e796f75726a6f75726e616c73746f70706564616363657074696e6774686973646576696365696d706f72747377616974 = your journal stopped accepting this device. anything waiting to send stays here until you pair again.
+m77696e646f77732e75692e796f75726a6f75726e616c73746f70706564616363657074696e6774686973646576696365696d706f72747377616974 = o seu diário parou de aceitar este dispositivo. tudo o que aguarda envio fica aqui até você parear de novo.
 
 m77696e646f77732e75692e796f757273686f7274637574 = o seu atalho
 
 m77696e646f77732e75692e796f7573616964746869736d61726b646f65736e746d61746368 = você disse que esta marca não corresponde à que o seu diário mostra, então este PC não está pareado. você pode ter colado o link errado, ou algo não está certo. cole um link novo do seu diário, ou escreva para support@solstone.app e a gente ajuda.
 
-m77696e646f77732e757064617465732e6c617374636865636b6564756e6b6e6f776e = last check time unknown
+m77696e646f77732e757064617465732e6c617374636865636b6564756e6b6e6f776e = horário da última verificação desconhecido
 
 m77696e646f77732e77696e646f772e6578697466756c6c73637265656e = sair da tela inteira
 
