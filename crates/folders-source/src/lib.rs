@@ -2279,6 +2279,112 @@ mod tests {
     }
 
     #[test]
+    fn a_confirmed_revision_survives_pairing_and_today_rolling_over() {
+        for confirm_first in [false, true] {
+            for chat in [false, true] {
+                let mut f = NoteFolder::new("A");
+                let id = f.engine.folders()[0].id.clone();
+                f.engine.set_kinds(
+                    &id,
+                    FolderKinds {
+                        transcripts: false,
+                        other: true,
+                        ..FolderKinds::default()
+                    },
+                );
+                let name = if chat { "b.txt" } else { "b.pdf" };
+                f.save(name, "original");
+                f.take();
+                let until_midnight = 86_400_000 - f.platform.now_ms().rem_euclid(86_400_000);
+                f.platform.advance_ms(until_midnight + 86_400_000 - 600_000);
+                let edit = if chat {
+                    format!("user: hello\nassistant: hi\n{}", long_note(2))
+                } else {
+                    "%PDF-1.4 revised".to_owned()
+                };
+                let saved = f.platform.now_ms();
+                f.save(name, &edit);
+                f.platform.advance_ms(900_000);
+                f.engine.restart_setup();
+                let mut rules = SupportedList::default();
+                rules.transcript_extensions.insert("txt".into());
+                f.engine.set_supported_list(rules);
+                if confirm_first {
+                    f.engine.confirm_folder(&id, Span::Nothing).unwrap();
+                }
+                f.look();
+                assert!(f.engine.next_delivery(false).is_none());
+                assert_eq!(
+                    f.engine.folders()[0].files[name].pending_revision_save_ms,
+                    Some(saved)
+                );
+                f.platform.advance_ms(2_700_000);
+                f.look();
+                if !confirm_first {
+                    f.engine.confirm_folder(&id, Span::Nothing).unwrap();
+                }
+                let d = f.engine.next_delivery(false).unwrap();
+                assert_eq!(d.events[0].event_ms, saved);
+                let (_, parts) = stage_delivery(&d, &*f.platform).unwrap();
+                if chat {
+                    assert_eq!(d.events[0].kind, FileKind::Transcript);
+                    assert_eq!(parts.len(), 1);
+                } else {
+                    assert_eq!(d.events[0].verb, ActivityVerb::Revised);
+                    assert_eq!(parts[1].bytes, edit.as_bytes());
+                }
+                f.engine.record_outcome(&d, DeliveryOutcome::Delivered);
+                assert!(f.take().is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn the_first_list_also_applies_to_a_document_in_its_one_hour_wait() {
+        for transcripts in [false, true] {
+            let mut f = NoteFolder::new("A");
+            let id = f.engine.folders()[0].id.clone();
+            f.engine.set_kinds(
+                &id,
+                FolderKinds {
+                    transcripts,
+                    other: true,
+                    ..FolderKinds::default()
+                },
+            );
+            f.save("b.txt", "ordinary");
+            f.take();
+            let chat = format!("user: hello\nassistant: hi\n{}", long_note(2));
+            f.save("b.txt", &chat);
+            assert!(
+                f.engine.folders()[0].files["b.txt"]
+                    .pending_revision_save_ms
+                    .is_some()
+            );
+            let mut rules = SupportedList::default();
+            rules.transcript_extensions.insert("txt".into());
+            f.next_window();
+            f.engine.set_supported_list(rules);
+            f.look();
+            if transcripts {
+                assert!(f.engine.next_delivery(false).is_none());
+            }
+            f.platform.advance_ms(3_700_000);
+            f.look();
+            let d = f.engine.next_delivery(false).unwrap();
+            let (_, parts) = stage_delivery(&d, &*f.platform).unwrap();
+            assert_eq!(d.events[0].kind, FileKind::Transcript);
+            if transcripts {
+                assert_eq!(parts[1].bytes, chat.as_bytes());
+            } else {
+                assert_eq!(parts.len(), 1);
+            }
+            f.engine.record_outcome(&d, DeliveryOutcome::Delivered);
+            assert!(f.take().is_empty());
+        }
+    }
+
+    #[test]
     fn a_chat_recognized_while_waiting_keeps_its_kind_after_a_rename() {
         let mut f = NoteFolder::new("A");
         f.rename("a.md", "b.txt");
@@ -2299,13 +2405,19 @@ mod tests {
 
     #[test]
     fn ignoring_a_later_chat_keeps_the_earlier_note() {
+        for other in [false, true] {
+            earlier_note_before_chat(other);
+        }
+    }
+
+    fn earlier_note_before_chat(other: bool) {
         let mut f = NoteFolder::new("A");
         let id = f.engine.folders()[0].id.clone();
         f.engine.set_kinds(
             &id,
             FolderKinds {
                 transcripts: false,
-                other: false,
+                other,
                 ..FolderKinds::default()
             },
         );
@@ -2315,6 +2427,14 @@ mod tests {
         let mut rules = SupportedList::default();
         rules.transcript_extensions.insert("txt".into());
         f.engine.set_supported_list(rules);
+        let path = f.folder.join("b.txt");
+        f.platform.set_placeholder(&path, true);
+        f.look();
+        // Details can go without a local copy. The earlier note cannot.
+        let details = f.take();
+        assert_eq!(details.len(), usize::from(other));
+        assert!(details.iter().all(|e| e.2.is_none()));
+        f.platform.set_placeholder(&path, false);
         f.look();
         assert_eq!(f.take(), [sent("added", "b.txt", Some("ordinary"))]);
     }
@@ -2374,6 +2494,8 @@ mod tests {
                 .as_deref(),
             Some("+B")
         );
+        f.save("a.md", "A");
+        assert_eq!(f.take()[0].2.as_deref(), Some("A"));
     }
 
     #[test]
@@ -10338,7 +10460,7 @@ mod tests {
         supported_calls: std::sync::atomic::AtomicUsize,
         facets_calls: std::sync::atomic::AtomicUsize,
         sends: std::sync::atomic::AtomicUsize,
-        texts: Mutex<Vec<String>>,
+        content: Mutex<Vec<StagedContentFile>>,
         /// Which call never gets an answer.
         unanswered: Mutex<&'static str>,
     }
@@ -10356,7 +10478,7 @@ mod tests {
                 supported_calls: std::sync::atomic::AtomicUsize::new(0),
                 facets_calls: std::sync::atomic::AtomicUsize::new(0),
                 sends: std::sync::atomic::AtomicUsize::new(0),
-                texts: Mutex::default(),
+                content: Mutex::default(),
                 unanswered: Mutex::new(""),
             })
         }
@@ -10387,11 +10509,7 @@ mod tests {
         fn deliver<'a>(&'a self, d: &'a SegmentDelivery) -> BoxFuture<'a, Self::Reply> {
             Box::pin(async move {
                 self.sends.fetch_add(1, Ordering::SeqCst);
-                self.texts.lock().unwrap().extend(
-                    d.content_files
-                        .iter()
-                        .filter_map(|c| c.note_payload.clone()),
-                );
+                self.content.lock().unwrap().extend(d.content_files.clone());
                 self.answer("send").await;
                 Some(DeliveryOutcome::Delivered)
             })
@@ -10521,14 +10639,25 @@ mod tests {
         rules.transcript_extensions.insert("txt".into());
         *w.transport.supported.lock().unwrap() = Some(rules);
         tokio::time::sleep(Duration::from_secs(90)).await;
-        assert_eq!(*w.transport.texts.lock().unwrap(), ["note\n"]);
+        let sent = || {
+            w.transport
+                .content
+                .lock()
+                .unwrap()
+                .iter()
+                .map(|c| (c.rel_path.clone(), c.kind, c.note_payload.clone()))
+                .collect::<Vec<_>>()
+        };
+        let note = ("a.md".to_owned(), FileKind::Note, Some("note\n".to_owned()));
+        assert_eq!(sent(), std::slice::from_ref(&note));
 
         *w.transport.supported.lock().unwrap() = None;
         w.f.save("c.md", b"later");
         w.f.platform.advance_ms(310_000);
         tokio::time::sleep(Duration::from_secs(360)).await;
         assert!(w.transport.supported_calls.load(Ordering::SeqCst) >= 3);
-        assert_eq!(*w.transport.texts.lock().unwrap(), ["note\n", "later"]);
+        let later = ("c.md".to_owned(), FileKind::Note, Some("later".to_owned()));
+        assert_eq!(sent(), [note, later]);
         w.handle.shutdown().await;
     }
 

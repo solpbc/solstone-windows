@@ -789,7 +789,9 @@ impl Engine {
                 }
                 ev.kind = kind;
                 ev.delivery = delivery;
-                if let Some(tracked) = folder.files.get_mut(&ev.rel_path) {
+                if let Some(tracked) = folder.files.get_mut(&ev.rel_path)
+                    && tracked.pending_revision_save_ms.is_none()
+                {
                     tracked.kind = kind;
                     tracked.delivery = delivery;
                 }
@@ -2417,10 +2419,16 @@ impl Engine {
                 .iter()
                 .filter(|ev| ev.rel_path == file.rel_path && ev.delivery == DeliveryMode::Content);
             let first = file.is_placeholder.then(|| content.next()).flatten();
-            // A single untried change can be read again. An earlier window or an
-            // unanswered attempt cannot be reconstructed from the file.
+            // Only an untried snapshot of the current file can be read again.
             let keep_windows = first.is_some_and(|ev| {
-                ev.note_payload.is_some() && (ev.tries > 0 || content.next().is_some())
+                ev.note_payload.is_some()
+                    && (ev.tries > 0
+                        || content.next().is_some()
+                        || ev.content_hash.is_none()
+                        || self.ledger.folders[idx]
+                            .files
+                            .get(&file.rel_path)
+                            .is_none_or(|t| t.content_hash != ev.content_hash))
             });
             let has_pending_content = first.is_some();
             match self.ledger.folders[idx].files.get_mut(&file.rel_path) {
@@ -3619,52 +3627,85 @@ impl Engine {
 
     fn enqueue_due_revisions(&mut self, idx: usize, now_ms: i64) -> bool {
         let mut changed = false;
-        let root = self.ledger.folders[idx].path.clone();
-        let folder_id = self.ledger.folders[idx].id.clone();
-        let rev_wait_ms = self.supported.document_revision_cooldown_ms;
-        let due_revisions: Vec<(String, i64, FileKind, Option<String>)> = self.ledger.folders[idx]
-            .files
-            .values()
-            .filter_map(|t| {
-                let save_ms = t.pending_revision_save_ms?;
-                if now_ms.saturating_sub(save_ms) >= rev_wait_ms {
-                    Some((
-                        t.rel_path.clone(),
-                        save_ms,
-                        t.kind,
-                        t.pending_revision_hash.clone(),
-                    ))
-                } else {
-                    None
-                }
-            })
-            .collect();
-
-        for (rel_path, save_ms, kind, rev_hash) in due_revisions {
-            let abs_path = join_rel_path(&root, &rel_path);
-            let Ok(handle) = self.platform.open_file(&root, &abs_path) else {
+        let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
+        let folder = &mut self.ledger.folders[idx];
+        for tracked in folder.files.values_mut() {
+            let Some(save_ms) = tracked.pending_revision_save_ms else {
+                continue;
+            };
+            if now_ms.saturating_sub(save_ms) < self.supported.document_revision_cooldown_ms {
+                continue;
+            }
+            let rel_path = tracked.rel_path.clone();
+            let abs_path = join_rel_path(&folder.path, &rel_path);
+            let Ok(handle) = self.platform.open_file(&folder.path, &abs_path) else {
                 continue;
             };
             let Ok(fs_meta) = handle.metadata() else {
                 continue;
             };
-            let metadata = collect_metadata(&root, &abs_path, &fs_meta, &*self.platform);
+            let metadata = collect_metadata(&folder.path, &abs_path, &fs_meta, &*self.platform);
+            // The journal may have recognized a new kind during the wait. Check
+            // only this confirmed revision, even during setup for a new journal.
+            let ext = metadata.extension.as_deref();
+            let limit = self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT);
+            let sample = if needs_text_sample(ext, &self.supported) && metadata.size_bytes <= limit
+            {
+                let Ok(bytes) = self.platform.read_file(&folder.path, &abs_path, limit) else {
+                    continue;
+                };
+                if tracked
+                    .pending_revision_hash
+                    .as_ref()
+                    .is_some_and(|hash| *hash != sha256_hex(&bytes))
+                {
+                    continue;
+                }
+                Some(bytes)
+            } else {
+                None
+            };
+            let (kind, delivery) = classify_file_for_photo_path(
+                ext,
+                metadata.size_bytes,
+                false,
+                sample.as_deref(),
+                folder.kinds,
+                &self.supported,
+                shared_photo_path,
+            );
+            tracked.pending_revision_save_ms = None;
+            let rev_hash = tracked.pending_revision_hash.take();
+            tracked.kind = kind;
+            tracked.delivery = delivery;
+            changed = true;
+            if delivery == DeliveryMode::Ignore {
+                if tracked.fetched_from_cloud {
+                    queue_cloud_release(
+                        &mut folder.pending_cloud_releases,
+                        rel_path,
+                        tracked.size_bytes,
+                        tracked.mtime_ns,
+                    );
+                }
+                continue;
+            }
             let ev_stamp = self.platform.stamp_at(save_ms);
-            let event_id = event_id_for(&folder_id, &rel_path, ActivityVerb::Revised, save_ms);
-            self.ledger.folders[idx].pending.push(PendingEvent {
+            let event_id = event_id_for(&folder.id, &rel_path, ActivityVerb::Revised, save_ms);
+            folder.pending.push(PendingEvent {
                 id: event_id,
-                rel_path: rel_path.clone(),
+                rel_path,
                 previous_path: None,
                 verb: ActivityVerb::Revised,
                 kind,
-                delivery: DeliveryMode::Content,
+                delivery,
                 event_ms: save_ms,
                 observed_ms: now_ms,
                 offset_s: ev_stamp.offset_s,
                 window: ev_stamp.window(),
                 window_end_ms: ev_stamp.window_end_ms(),
                 metadata,
-                content_hash: rev_hash,
+                content_hash: rev_hash.filter(|_| delivery == DeliveryMode::Content),
                 note_payload: None,
                 note_is_diff: false,
                 is_revision: true,
@@ -3673,11 +3714,6 @@ impl Engine {
                 content_refused: false,
                 tries: 0,
             });
-            if let Some(tracked) = self.ledger.folders[idx].files.get_mut(&rel_path) {
-                tracked.pending_revision_save_ms = None;
-                tracked.pending_revision_hash = None;
-            }
-            changed = true;
         }
 
         changed
@@ -3873,10 +3909,10 @@ impl Engine {
                         // The journal lets go of a note's text once it has the file as
                         // a document.
                         if ev.delivery == DeliveryMode::Content {
-                            if ev.kind != FileKind::Note {
-                                tracked.last_note_text = None;
-                            } else if ev.note_payload.is_some() {
+                            if ev.kind == FileKind::Note {
                                 tracked.last_note_text.clone_from(&ev.note_payload);
+                            } else {
+                                tracked.last_note_text = None;
                             }
                         }
                     }
