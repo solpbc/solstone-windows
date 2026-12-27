@@ -154,6 +154,8 @@ windows.audio.soundfaulttile = 컴퓨터 소리 수신이 중지되었습니다.
 
 windows.browser.discarded = 버림
 
+windows.browser.reopenfailed = 다시 시도했지만 이 PC에 있는 브라우저 페이지를 여전히 읽지 못했습니다.
+
 windows.browser.storagefailed = 이 PC에 있는 브라우저 페이지를 읽지 못했습니다. 삭제된 것은 없습니다.
 
 windows.dashboardlock.heading = 대시보드 잠금
@@ -1363,6 +1365,8 @@ windows.local.pairinglink = 페어링 링크
 windows.local.pasteplaceholder = 페어링 링크 붙여넣기
 
 windows.local.save = 이 기기에 선택한 내용을 저장하지 못했습니다. 다시 시도하세요.
+
+windows.local.saveretrying = 이 기기에 선택한 내용을 아직 저장하지 못했습니다. 선택한 내용은 여기에서 계속 적용되며, solstone 앱이 저장을 계속 시도합니다.
 
 windows.local.start = 기억 시작하기
 
@@ -3201,10 +3205,12 @@ windows.ui.yourjournalshowsthissamemarkbeside = 내 저널의 페어링 링크 �
 
 windows.ui.yourjournalsmarkunavailablerightnow = 내 저널의 표식, 지금은 사용할 수 없음
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = 내 저널이 더 이상 이 기기의 연결을 허용하지 않습니다. 가져오기 항목은 다시 페어링할 때까지 여기에서 대기합니다.
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = 내 저널이 더 이상 이 기기의 연결을 허용하지 않습니다. 전송 대기 중인 것은 다시 페어링할 때까지 여기에 남습니다.
 
 windows.ui.yourshortcut = 내 단축키
 
 windows.ui.yousaidthismarkdoesntmatch = 이 표식이 내 저널에 표시된 표식과 일치하지 않는다고 답했으므로 이 PC는 페어링되지 않았습니다. 잘못된 링크를 붙여넣었거나 무언가 잘못되었을 수 있습니다. 내 저널에서 받은 새 링크를 붙여넣거나 support@solstone.app으로 이메일을 보내세요. sol pbc가 돕겠습니다.
+
+windows.updates.lastcheckedunknown = 마지막 확인 시각을 알 수 없음
 
 windows.window.exitfullscreen = 전체 화면 종료
