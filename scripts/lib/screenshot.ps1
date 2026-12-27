@@ -9,12 +9,14 @@ function Assert-CaptureImage($path, $theme) {
         if ($image.RawFormat.Guid -ne [Drawing.Imaging.ImageFormat]::Png.Guid -or
             $image.Width -lt 100 -or $image.Height -lt 100) { throw "invalid PNG: $path" }
         # Sample inside the client area, away from the frame and caption.
+        # The About background changes with the hour. Even its deepest light
+        # ground (~0.49) is brighter than the daytime dark ground (~0.19).
         $light = 0
         $dark = 0
         for ($i = 5; $i -lt 95; $i += 2) {
             for ($j = 12; $j -lt 95; $j += 2) {
                 $pixel = $image.GetPixel([int]($image.Width*$i/100), [int]($image.Height*$j/100))
-                if ($pixel.GetBrightness() -gt 0.5) { $light++ } else { $dark++ }
+                if ($pixel.GetBrightness() -gt 0.35) { $light++ } else { $dark++ }
             }
         }
         if (!$light -or !$dark -or (($light -gt $dark) -ne ($theme -eq 'light'))) {
