@@ -1036,38 +1036,6 @@ fn parse_disk(bytes: &[u8]) -> io::Result<Disk> {
     Ok(disk)
 }
 
-/// One source total as stored, for the settings window.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WindowSourceTotal {
-    pub total: u64,
-    pub last: Option<i64>,
-}
-
-/// The counter document the settings window may show.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WindowCounterDocument {
-    pub started: String,
-    pub audio: WindowSourceTotal,
-    pub screen: WindowSourceTotal,
-    pub browsers: WindowSourceTotal,
-    pub obsidian: WindowSourceTotal,
-    pub screenshots: WindowSourceTotal,
-    pub imports: WindowSourceTotal,
-    pub folders: WindowSourceTotal,
-}
-
-/// What the settings window's read found.
-///
-/// This read does not create a file, does not open the backup, and does not
-/// promote one. Absence, a backup alone, and an unreadable file are all
-/// [`WindowCounterRead::NoRows`]. An I/O failure is [`Err`]. The settings
-/// command turns that error into no rows, which is not `nothing yet`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum WindowCounterRead {
-    NoRows,
-    Document(WindowCounterDocument),
-}
-
 /// A time source as the window shows it: whole seconds, not the two halves.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct WindowSecondsCell {
@@ -1082,8 +1050,7 @@ pub struct WindowCountCell {
     pub last: Option<i64>,
 }
 
-/// The counter document the settings window renders. `None` from
-/// [`window_payload`] means no rows.
+/// The counter document the settings window renders.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct WindowCounterPayload {
     pub started: String,
@@ -1096,88 +1063,48 @@ pub struct WindowCounterPayload {
     pub folders: WindowCountCell,
 }
 
-/// Map a window read onto the document the window renders.
-///
-/// Time sources keep the stored seconds. Counted sources keep the stored
-/// total. A missing read stays missing. This does not open or write a file.
-pub fn window_payload(read: &WindowCounterRead) -> Option<WindowCounterPayload> {
-    let WindowCounterRead::Document(doc) = read else {
-        return None;
+/// Read only the primary counter file, without creating or repairing it.
+/// Missing or invalid data means no rows. Other I/O errors reach the caller.
+pub fn read_window_counters(dir: &Path) -> io::Result<Option<WindowCounterPayload>> {
+    let bytes = match fs::read(dir.join(FILE_NAME)) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error),
     };
-    Some(WindowCounterPayload {
-        started: doc.started.clone(),
+    let Ok(disk) = parse_disk(&bytes) else {
+        return Ok(None);
+    };
+    Ok(Some(WindowCounterPayload {
+        started: disk.started,
         audio: WindowSecondsCell {
-            seconds: doc.audio.total,
-            last: doc.audio.last,
+            seconds: disk.audio.seconds,
+            last: disk.audio.last,
         },
         screen: WindowSecondsCell {
-            seconds: doc.screen.total,
-            last: doc.screen.last,
+            seconds: disk.screen.seconds,
+            last: disk.screen.last,
         },
         browsers: WindowCountCell {
-            total: doc.browsers.total,
-            last: doc.browsers.last,
+            total: disk.browsers.total,
+            last: disk.browsers.last,
         },
         obsidian: WindowCountCell {
-            total: doc.obsidian.total,
-            last: doc.obsidian.last,
+            total: disk.obsidian.total,
+            last: disk.obsidian.last,
         },
         screenshots: WindowCountCell {
-            total: doc.screenshots.total,
-            last: doc.screenshots.last,
+            total: disk.screenshots.total,
+            last: disk.screenshots.last,
         },
         imports: WindowCountCell {
-            total: doc.imports.total,
-            last: doc.imports.last,
+            total: disk.imports.total,
+            last: disk.imports.last,
         },
         folders: WindowCountCell {
-            total: doc.folders.total,
-            last: doc.folders.last,
+            total: disk.folders.total,
+            last: disk.folders.last,
         },
-    })
-}
-
-/// Read `counters.json` for the settings window.
-pub fn read_window_counters(dir: &Path) -> io::Result<WindowCounterRead> {
-    let path = dir.join(FILE_NAME);
-    match fs::read(&path) {
-        Ok(bytes) => match parse_disk(&bytes) {
-            Ok(disk) => Ok(WindowCounterRead::Document(WindowCounterDocument {
-                started: disk.started,
-                audio: WindowSourceTotal {
-                    total: disk.audio.seconds,
-                    last: disk.audio.last,
-                },
-                screen: WindowSourceTotal {
-                    total: disk.screen.seconds,
-                    last: disk.screen.last,
-                },
-                browsers: WindowSourceTotal {
-                    total: disk.browsers.total,
-                    last: disk.browsers.last,
-                },
-                obsidian: WindowSourceTotal {
-                    total: disk.obsidian.total,
-                    last: disk.obsidian.last,
-                },
-                screenshots: WindowSourceTotal {
-                    total: disk.screenshots.total,
-                    last: disk.screenshots.last,
-                },
-                imports: WindowSourceTotal {
-                    total: disk.imports.total,
-                    last: disk.imports.last,
-                },
-                folders: WindowSourceTotal {
-                    total: disk.folders.total,
-                    last: disk.folders.last,
-                },
-            })),
-            Err(_) => Ok(WindowCounterRead::NoRows),
-        },
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(WindowCounterRead::NoRows),
-        Err(error) => Err(error),
-    }
+    }))
 }
 
 fn sync_dir(dir: Option<&Path>) {
@@ -1797,86 +1724,128 @@ mod tests {
         assert_eq!(calendar_date(86_400, 0), "1970-01-02");
     }
 
+    // 2.0.85 and 2.0.86 both write v1. Start with a newly saved file.
+    const EMPTY_COUNTERS: &[u8] = br#"{
+        "v":1,"started":"2026-12-25",
+        "audio":{"seconds":0,"remainder_us":0,"last":null},
+        "screen":{"seconds":0,"remainder_us":0,"last":null},
+        "browsers":{"total":0,"last":null},
+        "obsidian":{"total":0,"last":null,"baselined":false,"intake":0},
+        "segments":{},"tabs":{},"pages_applied":[],"note_hashes":[],
+        "screenshots":{"total":0,"last":null},"screenshot_hashes":[],
+        "imports":{"total":0,"last":null},"import_ids":[],
+        "folders":{"total":0,"last":null},"folder_item_ids":[]
+    }"#;
+
     #[test]
     fn the_window_read_does_not_create_or_promote_a_counter_file() {
         let dir = tempfile::tempdir().unwrap();
-        let read = read_window_counters(dir.path()).unwrap();
-        assert_eq!(read, WindowCounterRead::NoRows);
-        assert!(!dir.path().join(FILE_NAME).exists());
-        assert!(!bak_path(&dir.path().join(FILE_NAME)).exists());
-
-        let bak = bak_path(&dir.path().join(FILE_NAME));
-        let bak_bytes = br#"{"v":1,"started":"2026-11-09","audio":{"seconds":4,"remainder_us":0,"last":7},"screen":{"seconds":0,"remainder_us":0,"last":null},"browsers":{"total":0,"last":null},"obsidian":{"total":0,"last":null,"baselined":false,"intake":0}}"#;
-        fs::write(&bak, bak_bytes).unwrap();
-        assert_eq!(
-            read_window_counters(dir.path()).unwrap(),
-            WindowCounterRead::NoRows
-        );
-        assert_eq!(fs::read(&bak).unwrap(), bak_bytes);
-        assert!(!dir.path().join(FILE_NAME).exists());
-
         let path = dir.path().join(FILE_NAME);
-        fs::write(&path, b"{not json").unwrap();
-        assert_eq!(
-            read_window_counters(dir.path()).unwrap(),
-            WindowCounterRead::NoRows
-        );
-        assert_eq!(fs::read(&path).unwrap(), b"{not json");
+        let bak = bak_path(&path);
+        assert_eq!(read_window_counters(dir.path()).unwrap(), None);
+        assert!(!path.exists());
+        assert!(!bak.exists());
+
+        fs::write(&bak, EMPTY_COUNTERS).unwrap();
+        assert_eq!(read_window_counters(dir.path()).unwrap(), None);
+        assert!(!path.exists());
+
+        let valid = std::str::from_utf8(EMPTY_COUNTERS).unwrap();
+        for invalid in [
+            "{not json".to_owned(),
+            valid.replace("2026-12-25", "2026/12/25"),
+            valid.replace(r#""v":1"#, r#""v":0"#),
+        ] {
+            fs::write(&path, &invalid).unwrap();
+            assert_eq!(read_window_counters(dir.path()).unwrap(), None);
+            assert_eq!(fs::read(&path).unwrap(), invalid.as_bytes());
+            assert_eq!(fs::read(&bak).unwrap(), EMPTY_COUNTERS);
+        }
 
         fs::remove_file(&path).unwrap();
         fs::create_dir(&path).unwrap();
         assert!(read_window_counters(dir.path()).is_err());
         assert!(path.is_dir());
-        assert_eq!(fs::read(&bak).unwrap(), bak_bytes);
+        assert_eq!(fs::read(&bak).unwrap(), EMPTY_COUNTERS);
+    }
+
+    fn assert_window_payload(bytes: &[u8], expected: serde_json::Value) {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        fs::write(&path, bytes).unwrap();
+        let payload = read_window_counters(dir.path()).unwrap();
+        assert_eq!(serde_json::to_value(payload).unwrap(), expected);
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+        assert!(!bak_path(&path).exists());
     }
 
     #[test]
-    fn the_window_read_returns_each_sources_stored_total_and_last() {
-        let dir = tempfile::tempdir().unwrap();
-        let bytes = br#"{"v":1,"started":"2026-11-01","audio":{"seconds":0,"remainder_us":0,"last":20},"screen":{"seconds":3,"remainder_us":0,"last":99},"browsers":{"total":2,"last":5},"obsidian":{"total":0,"last":null,"baselined":false,"intake":0}}"#;
-        fs::write(dir.path().join(FILE_NAME), bytes).unwrap();
-        let WindowCounterRead::Document(doc) = read_window_counters(dir.path()).unwrap() else {
-            panic!("expected the stored document");
-        };
-        assert_eq!(doc.started, "2026-11-01");
-        assert_eq!(doc.audio.total, 0);
-        assert_eq!(doc.audio.last, Some(20));
-        assert_eq!(doc.screen.total, 3);
-        assert_eq!(doc.screen.last, Some(99));
-        assert_eq!(doc.browsers.total, 2);
-        assert_eq!(doc.browsers.last, Some(5));
-        assert_eq!(doc.obsidian.total, 0);
-        assert_eq!(doc.obsidian.last, None);
-        assert_eq!(fs::read(dir.path().join(FILE_NAME)).unwrap(), bytes);
-
-        let positive = br#"{"v":1,"started":"2026-11-01","audio":{"seconds":15,"remainder_us":0,"last":8},"screen":{"seconds":0,"remainder_us":0,"last":null},"browsers":{"total":0,"last":null},"obsidian":{"total":0,"last":null,"baselined":false,"intake":0}}"#;
-        fs::write(dir.path().join(FILE_NAME), positive).unwrap();
-        let WindowCounterRead::Document(doc) = read_window_counters(dir.path()).unwrap() else {
-            panic!("expected the stored document");
-        };
-        assert_eq!(doc.audio.total, 15);
-        assert_eq!(fs::read(dir.path().join(FILE_NAME)).unwrap(), positive);
+    fn the_window_shows_all_zero_totals_for_a_newly_saved_file() {
+        assert_window_payload(
+            EMPTY_COUNTERS,
+            serde_json::json!({
+                "started":"2026-12-25",
+                "audio":{"seconds":0,"last":null},
+                "screen":{"seconds":0,"last":null},
+                "browsers":{"total":0,"last":null},
+                "obsidian":{"total":0,"last":null},
+                "screenshots":{"total":0,"last":null},
+                "imports":{"total":0,"last":null},
+                "folders":{"total":0,"last":null}
+            }),
+        );
     }
 
     #[test]
-    fn the_window_payload_uses_seconds_for_time_and_total_for_counts() {
-        let dir = tempfile::tempdir().unwrap();
-        let bytes = br#"{"v":1,"started":"2026-11-01","audio":{"seconds":0,"remainder_us":0,"last":20},"screen":{"seconds":3,"remainder_us":0,"last":99},"browsers":{"total":2,"last":5},"obsidian":{"total":0,"last":null,"baselined":false,"intake":0}}"#;
-        fs::write(dir.path().join(FILE_NAME), bytes).unwrap();
-        let read = read_window_counters(dir.path()).unwrap();
-        let value = serde_json::to_value(window_payload(&read)).unwrap();
-        let audio = value.get("audio").unwrap();
-        let browsers = value.get("browsers").unwrap();
-        assert_eq!(audio.get("seconds").and_then(|v| v.as_u64()), Some(0));
-        assert_eq!(audio.get("last").and_then(|v| v.as_i64()), Some(20));
-        assert!(audio.get("total").is_none());
-        assert_eq!(browsers.get("total").and_then(|v| v.as_u64()), Some(2));
-        assert!(browsers.get("seconds").is_none());
-        assert!(value.get("remainder_us").is_none());
-        assert!(value.get("note_hashes").is_none());
-        assert!(value.get("pages_applied").is_none());
-        assert!(window_payload(&WindowCounterRead::NoRows).is_none());
-        assert_eq!(fs::read(dir.path().join(FILE_NAME)).unwrap(), bytes);
+    fn the_window_only_gets_the_date_seconds_counts_and_last_times() {
+        assert_window_payload(
+            br#"{
+                "v":1,"started":"2026-12-26",
+                "audio":{"seconds":11,"remainder_us":900000,"last":101},
+                "screen":{"seconds":12,"remainder_us":800000,"last":102},
+                "browsers":{"total":13,"last":103},
+                "obsidian":{"total":14,"last":104,"baselined":true,"intake":42},
+                "segments":{"1":{"audio_us":11900000,"audio_sealed":true,
+                    "ranges":[],"screen_us":12800000,"voided":false}},
+                "tabs":{"tab":"url"},"pages_applied":["page"],"note_hashes":["note"],
+                "screenshots":{"total":15,"last":105},"screenshot_hashes":["image"],
+                "imports":{"total":16,"last":106},"import_ids":["import"],
+                "folders":{"total":17,"last":107},"folder_item_ids":["item"]
+            }"#,
+            serde_json::json!({
+                "started":"2026-12-26",
+                "audio":{"seconds":11,"last":101},
+                "screen":{"seconds":12,"last":102},
+                "browsers":{"total":13,"last":103},
+                "obsidian":{"total":14,"last":104},
+                "screenshots":{"total":15,"last":105},
+                "imports":{"total":16,"last":106},
+                "folders":{"total":17,"last":107}
+            }),
+        );
+    }
+
+    #[test]
+    fn the_window_preserves_a_shaped_date_and_defaults_older_missing_fields() {
+        assert_window_payload(
+            br#"{
+                "v":1,"started":"2026-02-30",
+                "audio":{"seconds":0,"remainder_us":500000,"last":20},
+                "screen":{"seconds":3,"remainder_us":0,"last":99},
+                "browsers":{"total":2,"last":5},
+                "obsidian":{"total":0,"last":null,"baselined":false,"intake":0}
+            }"#,
+            serde_json::json!({
+                "started":"2026-02-30",
+                "audio":{"seconds":0,"last":20},
+                "screen":{"seconds":3,"last":99},
+                "browsers":{"total":2,"last":5},
+                "obsidian":{"total":0,"last":null},
+                "screenshots":{"total":0,"last":null},
+                "imports":{"total":0,"last":null},
+                "folders":{"total":0,"last":null}
+            }),
+        );
     }
 
     /// Five minutes of 100 ms audio chunks from two sources whose pulls do not
@@ -1995,7 +1964,7 @@ mod tests {
         assert!(counters.add_screenshots(&["bb".to_string()], 200));
         assert_eq!(counters.disk.screenshots.total, 2);
         assert_eq!(counters.last(Source::Screenshots), Some(100));
-        let payload = window_payload(&read_window_counters(dir.path()).unwrap()).unwrap();
+        let payload = read_window_counters(dir.path()).unwrap().unwrap();
         assert_eq!(payload.screenshots.total, 2);
 
         // A file written before screenshots were counted still reads.
@@ -2009,7 +1978,7 @@ mod tests {
             serde_json::to_vec(&value).unwrap(),
         )
         .unwrap();
-        let payload = window_payload(&read_window_counters(dir.path()).unwrap()).unwrap();
+        let payload = read_window_counters(dir.path()).unwrap().unwrap();
         assert_eq!(payload.screenshots.total, 0);
         let mut reopened = Counters::open(dir.path(), "2026-11-13").unwrap();
         assert!(reopened.add_screenshots(&["aa".to_string()], 300));
@@ -2029,7 +1998,7 @@ mod tests {
         assert!(counters.add_imports(&["item-2".to_string()], 200));
         assert_eq!(counters.disk.imports.total, 2);
         assert_eq!(counters.last(Source::Imports), Some(100));
-        let payload = window_payload(&read_window_counters(dir.path()).unwrap()).unwrap();
+        let payload = read_window_counters(dir.path()).unwrap().unwrap();
         assert_eq!(payload.imports.total, 2);
         assert_eq!(payload.imports.last, Some(100));
 
@@ -2044,7 +2013,7 @@ mod tests {
             serde_json::to_vec(&value).unwrap(),
         )
         .unwrap();
-        let payload = window_payload(&read_window_counters(dir.path()).unwrap()).unwrap();
+        let payload = read_window_counters(dir.path()).unwrap().unwrap();
         assert_eq!(payload.imports.total, 0);
         assert_eq!(payload.imports.last, None);
         let mut reopened = Counters::open(dir.path(), "2026-11-22").unwrap();
@@ -2065,7 +2034,7 @@ mod tests {
         assert!(counters.add_folder_items(&["downloads-1:b".to_string()], 200));
         assert_eq!(counters.disk.folders.total, 2);
         assert_eq!(counters.last(Source::Folders), Some(100));
-        let payload = window_payload(&read_window_counters(dir.path()).unwrap()).unwrap();
+        let payload = read_window_counters(dir.path()).unwrap().unwrap();
         assert_eq!(payload.folders.total, 2);
         assert_eq!(payload.folders.last, Some(100));
 
@@ -2079,7 +2048,7 @@ mod tests {
             serde_json::to_vec(&value).unwrap(),
         )
         .unwrap();
-        let payload = window_payload(&read_window_counters(dir.path()).unwrap()).unwrap();
+        let payload = read_window_counters(dir.path()).unwrap().unwrap();
         assert_eq!(payload.folders.total, 0);
         assert_eq!(payload.folders.last, None);
         let mut reopened = Counters::open(dir.path(), "2026-11-27").unwrap();

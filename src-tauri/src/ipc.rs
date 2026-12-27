@@ -73,7 +73,7 @@ pub fn quit(app: tauri::AppHandle) {
 #[tauri::command]
 pub fn get_source_counters() -> Option<source_counters::WindowCounterPayload> {
     match source_counters::read_window_counters(&platform_win::local_data_root()) {
-        Ok(read) => source_counters::window_payload(&read),
+        Ok(payload) => payload,
         Err(error) => {
             tracing::warn!(target: "storage", %error, "counter window read failed");
             None

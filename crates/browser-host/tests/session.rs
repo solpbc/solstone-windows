@@ -1107,16 +1107,7 @@ async fn reopen_custody_clears_local_io_failed_reconciles_counters_and_wakes_upl
     // Before reopen, the un-reconciled seeded batch has not been counted yet.
     let before = source_counters::read_window_counters(&counts_dir).unwrap();
     assert!(
-        matches!(
-            before,
-            source_counters::WindowCounterRead::NoRows
-                | source_counters::WindowCounterRead::Document(
-                    source_counters::WindowCounterDocument {
-                        browsers: source_counters::WindowSourceTotal { total: 0, .. },
-                        ..
-                    }
-                )
-        ),
+        before.as_ref().is_none_or(|doc| doc.browsers.total == 0),
         "unexpected browser count before reopen: {before:?}"
     );
 
@@ -1134,15 +1125,13 @@ async fn reopen_custody_clears_local_io_failed_reconciles_counters_and_wakes_upl
     tokio::time::timeout(Duration::from_secs(1), notified)
         .await
         .expect("reopen_custody must wake uploader");
-    match source_counters::read_window_counters(&counts_dir).unwrap() {
-        source_counters::WindowCounterRead::Document(doc) => {
-            assert_eq!(
-                doc.browsers.total, 1,
-                "reopen_custody must reconcile the seeded pending batch into counters"
-            );
-        }
-        other => panic!("expected counter document with browsers.total == 1, got {other:?}"),
-    }
+    let after = source_counters::read_window_counters(&counts_dir)
+        .unwrap()
+        .expect("expected saved counters after reopen");
+    assert_eq!(
+        after.browsers.total, 1,
+        "reopen_custody must reconcile the seeded pending batch into counters"
+    );
 
     // 4. Hub can continue accepting new batches cleanly after reopening.
     hub.update_gates(paired(JOURNAL_A));
