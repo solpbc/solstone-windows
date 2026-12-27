@@ -4,6 +4,17 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- a floating window from an app you excluded could still appear in your journal. the solstone app could also miss an excluded word when a window title changed, couldn't be read or used a capital letter like É.
+- if this PC couldn't save your pause, intake could start again when you reopened the solstone app. the app now warns you and keeps trying to save your choice while it's open.
+- after an interruption, a recording could lose your microphone audio and keep only computer sound.
+- if the app couldn't finish saving your screen video, your audio and desktop activity could be delayed until you restarted the app.
+- a browser page could reach your journal twice after a retry. pages you chose to discard could also come back after a restart.
+- if the app closed while removing an import, your other imports could stop working.
+
 ## [2.0.86] - 2026-12-27
 
 ### Added

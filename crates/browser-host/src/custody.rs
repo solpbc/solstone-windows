@@ -141,7 +141,7 @@ struct OutboxPeriodFile {
     sha256: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum ReceiptState {
     Pending,
@@ -161,6 +161,11 @@ struct OutboxTerminalFile {
     state: ReceiptState,
 }
 
+fn valid_period_id(id: &str, start_ms: u64) -> bool {
+    id.strip_prefix(&format!("{}-", start_ms / 1000))
+        .is_some_and(|token| token.len() == 8 && token.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
 struct OpenPeriod {
     id: String,
     start_ms: u64,
@@ -175,6 +180,7 @@ struct Active {
     receipts: HashMap<(String, String), ReceiptFile>,
     next_seq: u64,
     reserved: HashSet<PathBuf>,
+    missing_receipt: Option<(String, String)>,
 }
 
 pub struct Store {
@@ -220,7 +226,7 @@ impl Store {
     /// the store is already healthy so active periods and reservations stay intact.
     pub fn reopen(&mut self, now_ms: u64) -> bool {
         if !self.failed {
-            return true;
+            return self.retry_stranded(now_ms).is_ok() && !self.status(now_ms).failed;
         }
         match self.load(now_ms) {
             Ok(()) => {
@@ -255,6 +261,7 @@ impl Store {
             receipts: HashMap::new(),
             next_seq: 0,
             reserved: HashSet::new(),
+            missing_receipt: None,
         };
         for entry in fs::read_dir(self.root.join("receipts"))? {
             let path = entry?.path();
@@ -277,16 +284,21 @@ impl Store {
 
         // Recover only missing receipts from batch filenames. Empty period
         // directories are dropped and never become offered content.
-        let mut open_dirs: Vec<PathBuf> = fs::read_dir(self.root.join("open"))?
-            .filter_map(|e| e.ok().map(|e| e.path()))
-            .filter(|p| p.is_dir())
-            .collect();
+        let mut open_dirs = list_dirs(&self.root.join("open"))?;
         open_dirs.sort();
         for dir in &open_dirs {
             let Some(meta) = read_json::<OpenPeriodFile>(&dir.join("period.json"))? else {
+                if !batch_files(dir)?.is_empty() {
+                    return Err(io::Error::other("missing open period"));
+                }
                 self.remove_payload_dir(dir)?;
                 continue;
             };
+            if !valid_period_id(&meta.period_id, meta.start_ms)
+                || self.open_dir(&meta.period_id) != *dir
+            {
+                return Err(io::Error::other("open period identity differs"));
+            }
             let files = batch_files(dir)?;
             if files.is_empty() {
                 self.remove_payload_dir(dir)?;
@@ -309,6 +321,13 @@ impl Store {
 
         // A finalized directory's marker is the durable intent for that
         // directory. Finish its receipt transitions before removing payload.
+        let mut by_period = HashMap::<String, HashSet<ReceiptState>>::new();
+        for receipt in active.receipts.values() {
+            by_period
+                .entry(receipt.period_id.clone())
+                .or_default()
+                .insert(receipt.state);
+        }
         for dir in list_dirs(&self.root.join("outbox"))? {
             if dir
                 .file_name()
@@ -317,18 +336,40 @@ impl Store {
             {
                 continue;
             }
-            let Some(marker) = read_json::<OutboxTerminalFile>(&dir.join("terminal.json"))? else {
+            let marker = read_json::<OutboxTerminalFile>(&dir.join("terminal.json"))?;
+            // Older writers unlinked files inside the visible period. Either
+            // marker may be gone. Require matching terminal receipts before
+            // removing a remnant without both pieces of metadata.
+            let (_, id) = self.outbox_identity(&dir)?;
+            let states = by_period.remove(id).unwrap_or_default();
+            if dir.join("period.json").try_exists()? {
+                self.outbox_metadata(&dir)?;
+            } else if states.is_empty() || states.contains(&ReceiptState::Pending) {
+                return Err(io::Error::other("unproven outbox remnant"));
+            }
+            // Discarding the open period does not change its identity. Old
+            // discarded receipts may coexist with a fresh pending snapshot
+            // or its later delivery. Only retire a markerless outbox when
+            // every receipt for the period is terminal.
+            let all_terminal = !states.is_empty() && !states.contains(&ReceiptState::Pending);
+            let Some(marker) = marker else {
+                if all_terminal {
+                    self.remove_payload_dir(&dir)?;
+                }
                 continue;
             };
-            let Some(meta) = read_json::<OutboxPeriodFile>(&dir.join("period.json"))? else {
-                self.remove_payload_dir(&dir)?;
-                continue;
-            };
+            if marker.state == ReceiptState::Pending
+                || (all_terminal && !states.contains(&marker.state))
+                || (marker.state == ReceiptState::Discarded
+                    && states.contains(&ReceiptState::Delivered))
+            {
+                return Err(io::Error::other("conflicting terminal states"));
+            }
             let pending: Vec<_> = active
                 .receipts
                 .iter()
                 .filter(|(_, receipt)| {
-                    receipt.period_id == meta.period_id && receipt.state == ReceiptState::Pending
+                    receipt.period_id == id && receipt.state == ReceiptState::Pending
                 })
                 .map(|(key, receipt)| (key.clone(), receipt.clone()))
                 .collect();
@@ -443,46 +484,117 @@ impl Store {
         self.active.as_ref().map(|a| a.open.id.as_str())
     }
 
-    pub fn status(&self, now_ms: u64) -> CustodyStatus {
+    fn repair_receipt(&mut self) -> io::Result<()> {
         let Some(active) = &self.active else {
+            return Ok(());
+        };
+        if let Some(key) = active.missing_receipt.clone() {
+            let receipt = active.receipts[&key].clone();
+            self.write_json_atomic(&self.receipt_path(&key.0, &key.1), &receipt)?;
+            self.active.as_mut().unwrap().missing_receipt = None;
+        }
+        Ok(())
+    }
+
+    // A rolled period is closed to further writes even when publication
+    // fails. Include every surviving period in both status and discard.
+    fn open_periods(&self) -> io::Result<Vec<OpenPeriod>> {
+        let mut periods = Vec::new();
+        for dir in list_dirs(&self.root.join("open"))? {
+            let batches = batch_files(&dir)?;
+            if batches.is_empty() {
+                continue;
+            }
+            let meta = read_json::<OpenPeriodFile>(&dir.join("period.json"))?
+                .ok_or_else(|| io::Error::other("missing open period"))?;
+            if !valid_period_id(&meta.period_id, meta.start_ms)
+                || self.open_dir(&meta.period_id) != dir
+            {
+                return Err(io::Error::other("open period identity differs"));
+            }
+            let mut bytes = 0;
+            for (name, _, _) in batches {
+                bytes += fs::metadata(dir.join(name))?.len();
+            }
+            periods.push(OpenPeriod {
+                id: meta.period_id,
+                start_ms: meta.start_ms,
+                end_ms: meta.end_ms,
+                bytes,
+                contexts: HashSet::new(),
+                has_dir: true,
+            });
+        }
+        Ok(periods)
+    }
+
+    fn retry_stranded(&mut self, now_ms: u64) -> io::Result<()> {
+        self.repair_receipt()?;
+        for period in self.open_periods()? {
+            if self.period_id() != Some(&period.id) && !self.open_has_terminal_batch(&period.id)? {
+                self.finalize_dir(
+                    &period,
+                    &self.open_dir(&period.id),
+                    period.end_ms.min(now_ms),
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn status(&self, now_ms: u64) -> CustodyStatus {
+        let (Some(active), Ok(entries), Ok(open)) =
+            (&self.active, self.all_outbox(), self.open_periods())
+        else {
             return CustodyStatus {
-                failed: self.failed,
+                failed: true,
+                waiting: true,
                 full: self.full,
-                ..CustodyStatus::default()
+                ..Default::default()
             };
         };
-        let entries = self.all_outbox();
-        let open_bytes = if active.open.has_dir {
-            dir_payload_bytes(&self.open_dir(&active.open.id))
-        } else {
-            0
-        };
-        let held_bytes = entries.iter().map(|e| e.size).sum::<u64>() + open_bytes;
-        let held_periods = entries.len() + usize::from(open_bytes > 0);
+        let unpublished: Vec<_> = open
+            .iter()
+            .filter(|p| !entries.iter().any(|e| e.period_id == p.id))
+            .collect();
+        let held_bytes = entries.iter().map(|e| e.size).sum::<u64>()
+            + unpublished.iter().map(|p| p.bytes).sum::<u64>();
+        let held_periods = entries.len() + unpublished.len();
         let oldest = entries
             .iter()
             .map(|e| e.start_secs * 1000)
-            .chain((open_bytes > 0).then_some(active.open.start_ms))
+            .chain(unpublished.iter().map(|p| p.start_ms))
             .min();
-        let sealed_waiting = if self.failed {
-            0
-        } else {
-            entries
-                .iter()
-                .filter(|e| !e.dir.join("terminal.json").exists())
-                .count() as u64
-        };
-        let waiting = open_bytes > 0 || entries.iter().any(|e| !active.reserved.contains(&e.dir));
+        let failed =
+            active.missing_receipt.is_some() || unpublished.iter().any(|p| p.id != active.open.id);
+        let sealed_waiting = entries
+            .iter()
+            .filter(|e| matches!(e.dir.join("terminal.json").try_exists(), Ok(false)))
+            .count() as u64;
+        let waiting =
+            !unpublished.is_empty() || entries.iter().any(|e| !active.reserved.contains(&e.dir));
         CustodyStatus {
             period_id: Some(active.open.id.clone()),
             held_bytes,
             held_periods,
             full: self.full,
             stale: oldest.is_some_and(|at| now_ms.saturating_sub(at) >= self.policy.spool_age_ms),
-            failed: self.failed,
+            failed,
             waiting,
             sealed_waiting,
         }
+    }
+
+    /// Distinguish a durable new payload from a replay even when its
+    /// receipt failed. The hub counts only the original batch.
+    pub(crate) fn offer_with_commit(
+        &mut self,
+        batch: &BatchInput<'_>,
+        now_ms: u64,
+    ) -> (BatchResult, bool) {
+        let before = self.active.as_ref().map(|a| a.next_seq);
+        let result = self.offer(batch, now_ms);
+        (result, before != self.active.as_ref().map(|a| a.next_seq))
     }
 
     /// Offer one decoded batch. Generation and age ceilings are connection
@@ -492,6 +604,9 @@ impl Store {
             return BatchResult::Rejected {
                 reason: "resource_exhausted",
             };
+        }
+        if let Err(error) = self.repair_receipt() {
+            return self.io_rejection(error);
         }
         let ih = inst_hash(batch.inst);
         if let Some(receipt) = self
@@ -600,15 +715,16 @@ impl Store {
                 reason: "snapshot_required",
             };
         }
-        match commit(self, &ih, batch.batch_id, body.as_bytes(), receipt, now_ms) {
-            Ok(()) => {
-                if !is_delta {
-                    self.active.as_mut().unwrap().open.contexts.insert(ctx);
-                }
-                BatchResult::Accepted {
-                    period_id: self.period_id().unwrap().to_string(),
-                }
-            }
+        let committed = commit(self, &ih, batch.batch_id, body.as_bytes(), receipt);
+        if !is_delta
+            && (committed.is_ok() || self.active.as_ref().unwrap().missing_receipt.is_some())
+        {
+            self.active.as_mut().unwrap().open.contexts.insert(ctx);
+        }
+        match committed {
+            Ok(()) => BatchResult::Accepted {
+                period_id: self.period_id().unwrap().to_string(),
+            },
             Err(e) => self.io_rejection(e),
         }
     }
@@ -654,6 +770,7 @@ impl Store {
     }
 
     fn rotate(&mut self, now_ms: u64, early: bool) -> io::Result<bool> {
+        self.repair_receipt()?;
         let old_id = self
             .active
             .as_ref()
@@ -744,7 +861,7 @@ impl Store {
 
     fn open_has_terminal_batch(&self, id: &str) -> io::Result<bool> {
         let dir = self.open_dir(id);
-        if !dir.is_dir() {
+        if !dir.try_exists()? {
             return Ok(false);
         }
         let Some(active) = self.active.as_ref() else {
@@ -762,18 +879,42 @@ impl Store {
         Ok(false)
     }
 
-    fn all_outbox(&self) -> Vec<OutboxEntry> {
-        let mut out = list_dirs(&self.root.join("outbox"))
-            .unwrap_or_default()
+    fn outbox_identity<'a>(&self, dir: &'a Path) -> io::Result<(u64, &'a str)> {
+        let (start, id) = dir
+            .file_name()
+            .and_then(|n| n.to_str())
+            .and_then(|n| n.split_once('-'))
+            .ok_or_else(|| io::Error::other("invalid outbox name"))?;
+        let ms = start.parse::<u64>().map_err(io::Error::other)?;
+        if !valid_period_id(id, ms)
+            || self.root.join("outbox").join(format!("{ms:015}-{id}")) != dir
+        {
+            return Err(io::Error::other("invalid outbox identity"));
+        }
+        Ok((ms, id))
+    }
+
+    fn outbox_metadata(&self, dir: &Path) -> io::Result<OutboxPeriodFile> {
+        let meta = read_json::<OutboxPeriodFile>(&dir.join("period.json"))?
+            .ok_or_else(|| io::Error::other("missing outbox period"))?;
+        if self.outbox_identity(dir)? != (meta.start_ms, meta.period_id.as_str()) {
+            return Err(io::Error::other("outbox identity differs"));
+        }
+        Ok(meta)
+    }
+
+    fn all_outbox(&self) -> io::Result<Vec<OutboxEntry>> {
+        let mut out = list_dirs(&self.root.join("outbox"))?
             .into_iter()
             .filter(|dir| {
                 !dir.file_name()
                     .and_then(|n| n.to_str())
                     .is_some_and(|n| n.starts_with(".tmp-"))
             })
-            .filter_map(|dir| {
-                let meta = read_json::<OutboxPeriodFile>(&dir.join("period.json")).ok()??;
-                Some(OutboxEntry {
+            .map(|dir| {
+                let meta = self.outbox_metadata(&dir)?;
+                dir.join("terminal.json").try_exists()?;
+                Ok(OutboxEntry {
                     dir,
                     period_id: meta.period_id,
                     day: meta.day,
@@ -784,21 +925,25 @@ impl Store {
                     sha256: meta.sha256,
                 })
             })
-            .collect::<Vec<_>>();
+            .collect::<io::Result<Vec<_>>>()?;
         out.sort_by(|a, b| a.dir.cmp(&b.dir));
-        out
+        Ok(out)
     }
 
     /// Finalized pending periods, oldest first. Tombstoned payload is never sent.
     pub fn outbox(&self) -> Vec<OutboxEntry> {
+        if self.failed {
+            return Vec::new();
+        }
         self.all_outbox()
+            .unwrap_or_default()
             .into_iter()
-            .filter(|e| !e.dir.join("terminal.json").exists())
+            .filter(|e| matches!(e.dir.join("terminal.json").try_exists(), Ok(false)))
             .collect()
     }
 
     pub fn reserve(&mut self, entry: &OutboxEntry) -> bool {
-        if entry.dir.join("terminal.json").exists() || !entry.dir.is_dir() {
+        if entry.dir.join("terminal.json").try_exists().unwrap_or(true) || !entry.dir.is_dir() {
             return false;
         }
         let Some(active) = self.active.as_mut() else {
@@ -816,8 +961,15 @@ impl Store {
 
     /// Receipt-proven delivery is tombstoned before its payload is removed.
     pub fn delivered(&mut self, entry: &OutboxEntry) -> io::Result<()> {
+        if self.outbox_metadata(&entry.dir)?.period_id != entry.period_id {
+            return Err(io::Error::other("delivery period changed"));
+        }
         let state = self.write_outbox_terminal(&entry.dir, ReceiptState::Delivered)?;
         self.mark_period(&entry.period_id, state, self.now_for_receipt(entry))?;
+        let open = self.open_dir(&entry.period_id);
+        if open.try_exists()? {
+            self.remove_payload_dir(&open)?;
+        }
         self.remove_payload_dir(&entry.dir)?;
         if let Some(active) = self.active.as_mut() {
             active.reserved.remove(&entry.dir);
@@ -885,42 +1037,55 @@ impl Store {
     /// Discard all currently waiting finalized periods and the populated open
     /// period. Reservations exclude in-flight uploads.
     pub fn discard_waiting(&mut self, now_ms: u64) -> usize {
-        let Some(active) = &self.active else { return 0 };
-        let open = active.open.has_dir.then(|| active.open.id.clone());
-        let mut snapshot: Vec<(String, PathBuf, bool)> = self
-            .all_outbox()
-            .into_iter()
-            .filter(|e| !active.reserved.contains(&e.dir))
-            .map(|e| (e.period_id, e.dir, false))
-            .collect();
-        if let Some(id) = open {
-            let dir = self.open_dir(&id);
-            if dir_payload_bytes(&dir) > 0 {
-                snapshot.push((id, dir, true));
+        match self.discard_snapshot(now_ms) {
+            Ok(left) => left,
+            Err(error) => {
+                tracing::warn!(target: "browser", %error, "discard incomplete");
+                1
             }
         }
-        for (period, dir, is_open) in &snapshot {
-            let state = if *is_open {
-                Ok(ReceiptState::Discarded)
-            } else {
-                self.write_outbox_terminal(dir, ReceiptState::Discarded)
-            };
-            let Ok(state) = state else {
-                continue;
-            };
-            if self.mark_period(period, state, now_ms).is_err() {
+    }
+
+    fn discard_snapshot(&mut self, now_ms: u64) -> io::Result<usize> {
+        if self.failed {
+            self.load(now_ms)?;
+            self.failed = false;
+        }
+        self.repair_receipt()?;
+        let entries = self.all_outbox()?;
+        let open = self.open_periods()?;
+        let mut left = 0;
+        for entry in &entries {
+            if self.active.as_ref().unwrap().reserved.contains(&entry.dir) {
                 continue;
             }
-            if self.remove_payload_dir(dir).is_ok() && *is_open {
-                if let Some(active) = self.active.as_mut() {
-                    active.open.has_dir = false;
-                    active.open.bytes = 0;
-                    active.open.contexts.clear();
-                }
+            let discard = self
+                .write_outbox_terminal(&entry.dir, ReceiptState::Discarded)
+                .and_then(|state| self.mark_period(&entry.period_id, state, now_ms))
+                .and_then(|()| self.remove_payload_dir(&self.open_dir(&entry.period_id)))
+                .and_then(|()| self.remove_payload_dir(&entry.dir));
+            if discard.is_err() {
+                left += 1;
+            }
+        }
+        for period in open {
+            if entries.iter().any(|e| e.period_id == period.id) {
+                continue;
+            }
+            if self
+                .mark_period(&period.id, ReceiptState::Discarded, now_ms)
+                .is_err()
+                || self.remove_payload_dir(&self.open_dir(&period.id)).is_err()
+            {
+                left += 1;
+            } else if let Some(active) = self.active.as_mut().filter(|a| a.open.id == period.id) {
+                active.open.has_dir = false;
+                active.open.bytes = 0;
+                active.open.contexts.clear();
             }
         }
         self.refresh_full();
-        snapshot.iter().filter(|(_, dir, _)| dir.exists()).count()
+        Ok(left)
     }
 
     pub fn spool_bytes(&self) -> u64 {
@@ -1002,11 +1167,19 @@ impl Store {
             self.fail_next_payload_removes -= 1;
             return Err(io::Error::other("injected payload remove failure"));
         }
-        match fs::remove_dir_all(path) {
-            Ok(()) => Ok(()),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
-            Err(e) => Err(e),
+        // Never unlink the terminal marker or metadata inside a visible
+        // period. A crash after this rename leaves only retired bytes.
+        if !path.try_exists()? {
+            return Ok(());
         }
+        let retired = self.root.join("retired");
+        fs::create_dir_all(&retired)?;
+        let dest = retired.join(self.next_token("retire", 0));
+        fs::rename(path, &dest)?;
+        if let Err(error) = fs::remove_dir_all(dest) {
+            tracing::warn!(target: "browser", %error, "retired period cleanup deferred");
+        }
+        Ok(())
     }
 
     #[cfg(test)]
@@ -1125,7 +1298,6 @@ fn commit(
     batch_id: &str,
     body: &[u8],
     receipt: ReceiptFile,
-    now_ms: u64,
 ) -> io::Result<()> {
     let (period_id, has_dir, seq) = {
         let active = store.active.as_ref().expect("open store");
@@ -1151,15 +1323,16 @@ fn commit(
         active.next_seq += 1;
         active.open.bytes += body.len() as u64;
     }
-    let receipt_path = store.receipt_path(ih, batch_id);
-    store.write_json_atomic(&receipt_path, &receipt)?;
-    store
-        .active
-        .as_mut()
-        .unwrap()
-        .receipts
-        .insert((ih.to_string(), batch_id.to_string()), receipt);
-    let _ = now_ms;
+    // The batch filename is now durable. Keep its identity even if the
+    // receipt write fails, exactly as startup recovery does.
+    let key = (ih.to_string(), batch_id.to_string());
+    let active = store.active.as_mut().unwrap();
+    active.receipts.insert(key.clone(), receipt);
+    active.missing_receipt = Some(key);
+    if let Err(error) = store.repair_receipt() {
+        store.remember_open_dir(&dir)?;
+        return Err(error);
+    }
     Ok(())
 }
 
@@ -1293,10 +1466,14 @@ fn batch_files(dir: &Path) -> io::Result<Vec<(String, String, String)>> {
 }
 
 fn list_dirs(path: &Path) -> io::Result<Vec<PathBuf>> {
-    Ok(fs::read_dir(path)?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.is_dir())
-        .collect())
+    let mut dirs = Vec::new();
+    for entry in fs::read_dir(path)? {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
+            dirs.push(entry.path());
+        }
+    }
+    Ok(dirs)
 }
 
 fn dir_payload_bytes(path: &Path) -> u64 {
@@ -1364,6 +1541,240 @@ mod tests {
     use serde_json::json;
 
     const T0: u64 = 1_790_000_100_000; // inside a 5-minute window
+
+    #[test]
+    fn receipt_retry_keeps_one_original_batch_and_its_context() {
+        let d = tempfile::tempdir().unwrap();
+        let mut store = open(d.path(), T0);
+        let block = store
+            .receipt_path(&inst_hash("inst-1"), &id(1))
+            .with_extension("partial");
+        fs::create_dir(&block).unwrap();
+        let batch = [snapshot("c", "distinct")];
+        assert!(matches!(
+            offer(&mut store, &id(1), &batch, T0),
+            BatchResult::Rejected {
+                reason: "resource_exhausted"
+            }
+        ));
+        fs::remove_dir(block).unwrap();
+        assert!(matches!(
+            offer(
+                &mut store,
+                &id(1),
+                &[snapshot("other", "replacement")],
+                T0 + 1
+            ),
+            BatchResult::Duplicate { .. }
+        ));
+        assert!(matches!(
+            offer(
+                &mut store,
+                &id(2),
+                &[delta("other", "wrong context")],
+                T0 + 1
+            ),
+            BatchResult::Rejected {
+                reason: "snapshot_required"
+            }
+        ));
+        assert!(matches!(
+            offer(&mut store, &id(2), &[delta("c", "change")], T0 + 1),
+            BatchResult::Accepted { .. }
+        ));
+        assert!(matches!(
+            offer(&mut store, &id(2), &[snapshot("c", "replacement")], T0 + 1),
+            BatchResult::Duplicate { .. }
+        ));
+        assert!(store.finalize_now(T0 + 2));
+        let n = fs::read_to_string(store.outbox()[0].pages_path())
+            .unwrap()
+            .matches("distinct")
+            .count();
+        assert_eq!(n, 1);
+        assert!(!all_text(d.path()).contains("replacement"));
+        drop(store);
+        let mut store = open(d.path(), T0 + 3);
+        assert!(matches!(
+            offer(&mut store, &id(1), &batch, T0 + 3),
+            BatchResult::Duplicate { .. }
+        ));
+        assert_eq!(store.discard_waiting(T0 + 4), 0);
+        assert!(matches!(
+            offer(&mut store, &id(2), &batch, T0 + 4),
+            BatchResult::Duplicate { .. }
+        ));
+    }
+    #[test]
+    fn discard_includes_period_stranded_by_rollover() {
+        let d = tempfile::tempdir().unwrap();
+        let mut store = open(d.path(), T0);
+        assert!(matches!(
+            offer(&mut store, &id(1), &[snapshot("c", "oldpage")], T0),
+            BatchResult::Accepted { .. }
+        ));
+        let block = d.path().join("pending-pages.partial");
+        fs::create_dir(&block).unwrap();
+        assert_eq!(store.tick_detail(T0 + 300_001), (true, false));
+        assert!(store.status(T0 + 300_001).waiting);
+        assert!(store.status(T0 + 300_001).failed);
+        fs::remove_dir(block).unwrap();
+        assert!(matches!(
+            offer(
+                &mut store,
+                &id(2),
+                &[snapshot("b", "nextpage")],
+                T0 + 300_002
+            ),
+            BatchResult::Accepted { .. }
+        ));
+        assert_eq!(store.status(T0 + 300_003).held_periods, 2);
+        assert_eq!(store.discard_waiting(T0 + 300_004), 0);
+        assert!(!store.status(T0 + 300_005).waiting);
+        drop(store);
+        let next = open(d.path(), T0 + 400_000);
+        assert!(next.outbox().is_empty());
+    }
+    #[test]
+    fn discard_retries_stranded_and_unreadable_periods() {
+        for mode in ["listing", "metadata", "pending"] {
+            let d = tempfile::tempdir().unwrap();
+            let mut store = open(d.path(), T0);
+            let batch = [snapshot("c", "keep out")];
+            offer(&mut store, &id(1), &batch, T0);
+            if mode == "pending" {
+                let block = d.path().join("pending-pages.partial");
+                fs::create_dir(&block).unwrap();
+                assert!(!store.finalize_now(T0 + 1));
+                drop(store);
+                store = open(d.path(), T0 + 2);
+                assert!(store.status(T0 + 2).failed && store.status(T0 + 2).waiting);
+                fs::remove_dir(block).unwrap();
+            } else {
+                assert!(store.finalize_now(T0 + 1));
+                let path = if mode == "metadata" {
+                    store.outbox()[0].dir.join("period.json")
+                } else {
+                    d.path().join("outbox")
+                };
+                let saved = d.path().join("saved");
+                fs::rename(&path, &saved).unwrap();
+                fs::write(&path, b"unreadable").unwrap();
+                assert_ne!(store.discard_waiting(T0 + 2), 0);
+                assert!(store.status(T0 + 2).failed && store.status(T0 + 2).waiting);
+                fs::remove_file(&path).unwrap();
+                fs::rename(saved, path).unwrap();
+            }
+            assert_eq!(store.discard_waiting(T0 + 3), 0);
+            drop(store);
+            let mut store = open(d.path(), T0 + 4);
+            assert!(!store.status(T0 + 4).waiting);
+            assert!(store.outbox().is_empty());
+            assert!(matches!(
+                offer(&mut store, &id(1), &batch, T0 + 4),
+                BatchResult::Duplicate { .. }
+            ));
+        }
+    }
+
+    #[test]
+    fn wrong_outbox_identity_cannot_remove_another_period() {
+        let d = tempfile::tempdir().unwrap();
+        let mut store = open(d.path(), T0);
+        offer(&mut store, &id(1), &[snapshot("c", "first")], T0);
+        store.finalize_now(T0 + 1);
+        let entry = store.outbox().pop().unwrap();
+        offer(&mut store, &id(2), &[snapshot("d", "other")], T0 + 2);
+        let active = store.period_id().unwrap().to_owned();
+        let mut meta = store.outbox_metadata(&entry.dir).unwrap();
+        for wrong in [&active, "../receipts"] {
+            meta.period_id = wrong.to_string();
+            fs::write(
+                entry.dir.join("period.json"),
+                serde_json::to_vec(&meta).unwrap(),
+            )
+            .unwrap();
+            assert!(store.delivered(&entry).is_err());
+            assert_ne!(store.discard_waiting(T0 + 3), 0);
+            assert!(!entry.dir.join("terminal.json").exists());
+            assert!(store.outbox().is_empty());
+            assert!(all_text(&store.open_dir(&active)).contains("other"));
+            assert!(store.receipt_path(&inst_hash("inst-1"), &id(2)).is_file());
+        }
+    }
+
+    #[test]
+    fn legacy_interrupted_terminal_cleanup_preserves_unrelated_periods() {
+        for terminal in [ReceiptState::Discarded, ReceiptState::Delivered] {
+            for missing in ["period.json", "terminal.json"] {
+                let d = tempfile::tempdir().unwrap();
+                let mut store = open(d.path(), T0);
+                offer(&mut store, &id(1), &[snapshot("c", "ended")], T0);
+                store.finalize_now(T0 + 1);
+                let entry = store.outbox().pop().unwrap();
+                store.write_outbox_terminal(&entry.dir, terminal).unwrap();
+                store
+                    .mark_period(&entry.period_id, terminal, T0 + 2)
+                    .unwrap();
+                offer(&mut store, &id(2), &[snapshot("d", "healthy")], T0 + 3);
+                store.finalize_now(T0 + 4);
+                fs::remove_file(entry.dir.join(missing)).unwrap();
+                drop(store);
+                let store = open(d.path(), T0 + 5);
+                assert!(!store.status(T0 + 5).failed);
+                assert!(!entry.dir.exists());
+                assert_eq!(store.outbox().len(), 1);
+                assert!(fs::read_to_string(store.outbox()[0].pages_path())
+                    .unwrap()
+                    .contains("healthy"));
+            }
+        }
+    }
+
+    #[test]
+    fn interrupted_terminal_purge_is_outside_the_send_queue() {
+        let d = tempfile::tempdir().unwrap();
+        let mut store = open(d.path(), T0);
+        offer(&mut store, &id(1), &[snapshot("c", "retired")], T0);
+        store.finalize_now(T0 + 1);
+        let entry = store.outbox().pop().unwrap();
+        store
+            .write_outbox_terminal(&entry.dir, ReceiptState::Discarded)
+            .unwrap();
+        store
+            .mark_period(&entry.period_id, ReceiptState::Discarded, T0 + 2)
+            .unwrap();
+        let retired = d.path().join("retired/interrupted");
+        fs::rename(entry.dir, &retired).unwrap();
+        fs::remove_file(retired.join("terminal.json")).unwrap();
+        fs::remove_file(retired.join("period.json")).unwrap();
+        offer(&mut store, &id(2), &[snapshot("d", "healthy")], T0 + 3);
+        drop(store);
+        let store = open(d.path(), T0 + 4);
+        assert!(!retired.exists());
+        assert_eq!(store.outbox().len(), 1);
+        assert!(fs::read_to_string(store.outbox()[0].pages_path())
+            .unwrap()
+            .contains("healthy"));
+    }
+
+    #[test]
+    fn failed_open_cleanup_never_reopens_a_reserved_period() {
+        let d = tempfile::tempdir().unwrap();
+        let mut store = open(d.path(), T0);
+        offer(&mut store, &id(1), &[snapshot("c", "reserved")], T0);
+        store.fail_next_payload_removes(1);
+        assert!(store.finalize_now(T0 + 1));
+        let entry = store.outbox().pop().unwrap();
+        assert!(store.reserve(&entry));
+        assert!(!store.status(T0 + 1).waiting);
+        assert_eq!(store.discard_waiting(T0 + 2), 0);
+        assert!(!entry.dir.join("terminal.json").exists());
+        assert_ne!(store.period_id(), Some(entry.period_id.as_str()));
+        store.delivered(&entry).unwrap();
+        drop(store);
+        assert!(open(d.path(), T0 + 4).outbox().is_empty());
+    }
 
     fn namer() -> Namer {
         Box::new(|start, len| (format!("d{start}"), format!("s{start}_{len}")))

@@ -475,12 +475,21 @@ impl Counters {
             .disk
             .segments
             .get(&segment)
-            .is_some_and(|book| book.voided || book.audio_sealed)
+            .is_some_and(|book| book.voided)
         {
             return self.persist_ok();
         }
         if let Some(spans) = spans {
-            let mut ranges = Vec::new();
+            // A closed mix may reopen within its original window. Its old
+            // timelines can already be gone, so union later input with the
+            // durable ranges rather than replacing or crediting them twice.
+            let mut ranges = self
+                .disk
+                .segments
+                .get(&segment)
+                .filter(|book| book.audio_sealed)
+                .map(|book| book.ranges.clone())
+                .unwrap_or_default();
             for &(start, end) in spans {
                 insert_range(&mut ranges, start, end);
             }

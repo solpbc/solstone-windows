@@ -109,6 +109,12 @@ pub trait SegmentFs {
         committed_len: u64,
     ) -> Result<(), Self::Error>;
 
+    /// After an encoder failure a reopened segment may still hold audio
+    /// or activity from the previous process, even without new writes.
+    fn has_sealable_media(&self, _key: SegmentKey) -> bool {
+        false
+    }
+
     /// Atomically seal the `.incomplete` segment for `key` to its final name.
     fn finalize(&mut self, key: SegmentKey, video_end_secs: Option<f64>)
         -> Result<(), Self::Error>;

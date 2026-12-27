@@ -346,6 +346,7 @@ pub struct CaptureEngine<SFS: SegmentFs> {
     health_tx: watch::Sender<HealthDump>,
     /// Where the owner's pause is kept across restarts; `None` keeps it in memory.
     pause_store: Option<Box<dyn PauseStore>>,
+    pause_save_error: Option<String>,
     /// Wave-2 sync (pairing + upload) snapshot, published by the sync layer and
     /// folded into every `HealthDump`. Default = not-paired/idle, so the engine
     /// is unchanged when sync isn't running.
@@ -439,6 +440,7 @@ where
             shared_health: Arc::new(Mutex::new(Self::empty_health())),
             health_tx,
             pause_store: None,
+            pause_save_error: None,
             sync: Arc::new(Mutex::new(SyncSnapshot::default())),
             generations,
             preview: PreviewSnapshot::default(),
@@ -622,6 +624,7 @@ where
             pump_degraded: false,
             listener_faults: observer_model::ListenerFaults::default(),
             setup: self.setup.clone(),
+            pause_save_error: self.pause_save_error.clone(),
             screenshots_state: None,
         }
     }
@@ -958,6 +961,7 @@ where
 
     /// Stop every source and seal the current segment, when one is open.
     pub fn stop(&mut self) {
+        self.retry_pause_save();
         self.rotate_segments(true);
         self.sources.screen.stop();
         self.sources.system_audio.stop();
@@ -994,7 +998,12 @@ where
     /// Deterministic, host-testable unit of engine work.
     pub fn pump(&mut self) {
         self.drain_events();
+        self.tick();
+    }
+
+    fn tick(&mut self) {
         self.auto_resume_if_due();
+        self.retry_pause_save();
         self.rotate_if_needed();
         self.service_storage();
         self.retry_due_sources();
@@ -1031,16 +1040,7 @@ where
                         return EngineExit::EventChannelClosed;
                     }
                 }
-                _ = interval.tick() => {
-                    self.auto_resume_if_due();
-                    self.rotate_if_needed();
-                    self.service_storage();
-                    self.retry_due_sources();
-                    self.pump_desktop_activity();
-                    self.fold_source_states();
-                    self.refresh_health_if_changed();
-                    self.pulse_screen_counter();
-                }
+                _ = interval.tick() => self.tick(),
             }
         }
     }
@@ -1241,7 +1241,13 @@ where
         }
     }
 
-    fn record_owner_pause(&self, owner: Option<OwnerPause>) {
+    fn retry_pause_save(&mut self) {
+        if self.pause_save_error.is_some() {
+            self.record_owner_pause(self.state.owner_pause());
+        }
+    }
+
+    fn record_owner_pause(&mut self, owner: Option<OwnerPause>) {
         let Some(store) = &self.pause_store else {
             return;
         };
@@ -1254,8 +1260,12 @@ where
             }) => store.save(HeldPause::UntilResumed),
             None => store.clear(),
         };
-        if let Err(error) = result {
-            tracing::warn!(target: "engine", %error, "could not record the owner pause");
+        let failed = result.err().map(|error| error.to_string());
+        if failed != self.pause_save_error {
+            if let Some(error) = &failed {
+                tracing::warn!(target: "engine", %error, "could not record the owner pause");
+            }
+            self.pause_save_error = failed;
         }
     }
 
@@ -1762,11 +1772,24 @@ where
     }
 
     fn seal_segment(&mut self, segment: OpenSegment) {
-        if self
-            .finalize_screen_encoder(segment.screen_dimension_mismatch_detail.as_deref())
-            .is_ok()
+        // A never-opened encoder has no writer to finish. An opened writer
+        // publishes only on success, so other inputs can still be sealed.
+        let video_ok = !segment.screen_encoder_open
+            || self
+                .finalize_screen_encoder(segment.screen_dimension_mismatch_detail.as_deref())
+                .is_ok();
+        if video_ok
+            || self.segment_fs.has_sealable_media(segment.key)
+            || self
+                .pending_activity_rows
+                .iter()
+                .any(|row| row.key == segment.key)
         {
-            let video_end = self.video_end_for_finalized_segment(&segment);
+            let video_end = if video_ok {
+                self.video_end_for_finalized_segment(&segment)
+            } else {
+                None
+            };
             if self
                 .pending_activity_rows
                 .iter()
@@ -2525,6 +2548,7 @@ where
             pump_degraded: false,
             listener_faults: observer_model::ListenerFaults::default(),
             setup: SetupSnapshot::default(),
+            pause_save_error: None,
             screenshots_state: None,
         }
     }
@@ -2873,6 +2897,12 @@ mod tests {
                 .writes_with_at_us
                 .push((key, chunk.source, chunk.seq, chunk.at_us));
             Ok(())
+        }
+
+        fn has_sealable_media(&self, key: SegmentKey) -> bool {
+            let state = self.state.lock().unwrap();
+            state.writes.iter().any(|(k, _, _)| *k == key)
+                || state.activities.iter().any(|(k, _, _)| *k == key)
         }
 
         fn finalize(
@@ -3691,6 +3721,320 @@ mod tests {
         fn clear(&self) -> io::Result<()> {
             *self.0.lock().unwrap() = None;
             Ok(())
+        }
+    }
+
+    #[test]
+    fn unavailable_unopened_encoder_does_not_delay_audio() {
+        let clock = FakeClock::new(299);
+        let fs = FakeSegmentFs::default();
+        let encoder = FakeScreenEncoder::with_events(fs.event_log());
+        let (sources, handles) = active_sources_with_encoder(encoder.clone());
+        let mut engine = engine_with(clock.clone(), fs.clone(), EngineConfig::default(), sources);
+        engine.start();
+        handles.screen.set_state(SourceState::Inactive);
+        engine.apply_command(EngineCommand::SetSourceEnabled {
+            kind: SourceKind::Screen,
+            enabled: false,
+        });
+        emit_audio(&engine.sink(), SourceKind::Mic, 0..5);
+        engine.pump();
+        assert_eq!(encoder.open_count(), 0);
+        encoder.push_finalize_error(EncoderError::new(EncoderErrorKind::Unavailable, "no MF"));
+        clock.set(300);
+        engine.pump();
+        clock.set(330);
+        engine.pump();
+        assert!(!fs.events().contains(&FsEvent::EncoderFinalize));
+        assert!(fs
+            .events()
+            .contains(&FsEvent::Finalize(segment_for(299, DEFAULT_SEGMENT_SECS))));
+    }
+
+    #[test]
+    fn deferred_cleanup_and_disabled_video_never_publish_partial_media() {
+        use observer_model::{AudioFormat, AUDIO_FILE_NAME, SCREEN_FILE_NAME};
+        use pl_transport_win::sealed::{LocalSealedStore, SealedStore};
+        use platform_win::{LocalRecoveryFs, LocalSegmentFs};
+        use std::fs;
+        let root = std::env::temp_dir().join(format!("recover-partial-{}", std::process::id()));
+        let stale = root.join("2.incomplete");
+        let partial = format!("{SCREEN_FILE_NAME}.partial");
+        // A directory at the working path prevents the first unlink.
+        fs::create_dir_all(stale.join(&partial)).unwrap();
+        let fmt = AudioFormat {
+            sample_rate_hz: 16000,
+            channels: 1,
+            bits_per_sample: 16,
+            is_float: false,
+        };
+        fs::write(
+            stale.join("mic.fmt.json"),
+            serde_json::to_vec(&fmt).unwrap(),
+        )
+        .unwrap();
+        fs::write(stale.join("mic.pcm"), vec![1; 32000]).unwrap();
+        let mut recovery = LocalRecoveryFs::new(root.clone(), DEFAULT_SEGMENT_SECS);
+        let (sources, handles) = fake_sources(
+            SourceState::Active,
+            SourceState::Active,
+            SourceState::Active,
+        );
+        let clock = FakeClock::new(1199);
+        let (mut engine, outcomes) = CaptureEngine::new(
+            sources,
+            EngineConfig::default(),
+            &mut recovery,
+            LocalSegmentFs::new(root.clone()),
+            Box::new(clock.clone()),
+        )
+        .unwrap();
+        assert_eq!(
+            outcomes,
+            vec![RecoveryOutcome::Deferred(segment_for(
+                600,
+                DEFAULT_SEGMENT_SECS
+            ))]
+        );
+        engine.set_source_choices(SetupSnapshot {
+            screen: true,
+            mic: true,
+            ..Default::default()
+        });
+        engine.start();
+        let live = root.join("3.incomplete").join(&partial);
+        fs::write(&live, b"working").unwrap();
+        fs::remove_dir(stale.join(&partial)).unwrap();
+        fs::write(stale.join(&partial), b"unfinished").unwrap();
+        engine.pump();
+        assert!(live.is_file());
+        let store = LocalSealedStore::new(root.clone(), DEFAULT_SEGMENT_SECS);
+        assert_eq!(store.scan().unwrap()[0].files, [AUDIO_FILE_NAME]);
+        emit_screen(&engine.sink(), 0..1);
+        engine.sink().emit(CaptureChunk {
+            source: SourceKind::Mic,
+            seq: 1,
+            data: vec![1; 32000],
+            format: Some(fmt),
+            at_us: None,
+        });
+        engine.pump();
+        assert_eq!(handles.screen_encoder.health_snapshot().samples_written, 1);
+        handles
+            .screen_encoder
+            .push_finalize_error(EncoderError::new(
+                EncoderErrorKind::FinalizeFailed,
+                "unfinished",
+            ));
+        engine.apply_command(EngineCommand::SetSourceEnabled {
+            kind: SourceKind::Screen,
+            enabled: false,
+        });
+        clock.set(1200);
+        engine.pump();
+        let pending = store.scan().unwrap();
+        assert_eq!(pending.len(), 2);
+        assert_eq!(pending[1].files, [AUDIO_FILE_NAME]);
+        assert_eq!(
+            observer_audio::flac_duration_secs(&store.read_file(3, AUDIO_FILE_NAME).unwrap()),
+            Some(1.0)
+        );
+        engine.stop();
+        // Restart in an existing window with only screen enabled. Neither
+        // retained input has a writer in this process.
+        let adopted = root.join("5.incomplete");
+        fs::create_dir_all(&adopted).unwrap();
+        fs::write(
+            adopted.join("mic.fmt.json"),
+            serde_json::to_vec(&fmt).unwrap(),
+        )
+        .unwrap();
+        fs::write(adopted.join("mic.pcm"), vec![1; 32000]).unwrap();
+        fs::write(adopted.join("existing_desktop_activity.jsonl"), b"{}\n").unwrap();
+        clock.set(1500);
+        let (sources, handles) = active_sources();
+        let (mut engine, _) = CaptureEngine::new(
+            sources,
+            EngineConfig::default(),
+            &mut FakeRecoveryFs::default(),
+            LocalSegmentFs::new(root.clone()),
+            Box::new(clock.clone()),
+        )
+        .unwrap();
+        engine.set_source_choices(SetupSnapshot {
+            screen: true,
+            ..Default::default()
+        });
+        engine.start();
+        emit_screen(&engine.sink(), 0..1);
+        engine.pump();
+        handles
+            .screen_encoder
+            .push_finalize_error(EncoderError::new(
+                EncoderErrorKind::FinalizeFailed,
+                "unfinished",
+            ));
+        clock.set(1800);
+        engine.pump();
+        let retained = store
+            .scan()
+            .unwrap()
+            .into_iter()
+            .find(|entry| entry.index == 5)
+            .unwrap();
+        assert_eq!(
+            retained.files,
+            [AUDIO_FILE_NAME, "existing_desktop_activity.jsonl"]
+        );
+        engine.stop();
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn reopened_mix_with_an_orphan_keeps_only_public_inputs_in_transport() {
+        use observer_model::{AudioFormat, AUDIO_FILE_NAME, AUDIO_SOURCES_FILE_NAME};
+        use pl_transport_win::sealed::{LocalSealedStore, SealedStore};
+        use platform_win::{LocalRecoveryFs, LocalSegmentFs};
+        use std::fs;
+        for startup in [true, false] {
+            let root =
+                std::env::temp_dir().join(format!("prior-mix-{}-{startup}", std::process::id()));
+            let mut writer = LocalSegmentFs::new(root.clone());
+            let key = segment_for(600, DEFAULT_SEGMENT_SECS);
+            let dir = std::path::PathBuf::from(writer.open_incomplete(key).unwrap());
+            let fmt = AudioFormat {
+                sample_rate_hz: 16000,
+                channels: 1,
+                bits_per_sample: 16,
+                is_float: false,
+            };
+            let mix = observer_audio::combine_to_flac(Some((&vec![1; 32000], fmt)), None)
+                .unwrap()
+                .unwrap();
+            fs::write(dir.join(AUDIO_FILE_NAME), &mix).unwrap();
+            fs::write(dir.join(AUDIO_SOURCES_FILE_NAME), br#"["microphone"]"#).unwrap();
+            fs::write(dir.join("mic.fmt.json"), b"{").unwrap();
+            writer
+                .write_chunk(
+                    key,
+                    &CaptureChunk {
+                        source: SourceKind::Mic,
+                        seq: 0,
+                        data: vec![2; 32000],
+                        format: Some(fmt),
+                        at_us: None,
+                    },
+                )
+                .unwrap();
+            if startup {
+                drop(writer);
+                let mut recovery = LocalRecoveryFs::new(root.clone(), DEFAULT_SEGMENT_SECS);
+                let stale = recovery.scan_incomplete().unwrap();
+                recovery.finalize(&stale[0]).unwrap();
+            } else {
+                writer.finalize(key, None).unwrap();
+            }
+            let store = LocalSealedStore::new(root.clone(), DEFAULT_SEGMENT_SECS);
+            let visible = store.scan().unwrap().pop().unwrap();
+            assert_eq!(visible.files, [AUDIO_FILE_NAME, "mic.fmt.json", "mic.pcm"]);
+            assert_eq!(visible.audio_sources, ["microphone"]);
+            assert_eq!(store.read_file(key.index, AUDIO_FILE_NAME).unwrap(), mix);
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
+
+    #[test]
+    fn failed_clear_retries_while_locked_without_starting_inputs() {
+        use std::fs;
+        let dir = std::env::temp_dir().join(format!("pause-clear-{}", std::process::id()));
+        let path = dir.join("pause.txt");
+        let clock = FakeClock::new(1000);
+        FilePauseStore::new(path.clone())
+            .save(HeldPause::Until(1005))
+            .unwrap();
+        let (sources, handles) = active_sources();
+        let mut engine = engine_with(
+            clock.clone(),
+            FakeSegmentFs::default(),
+            EngineConfig::default(),
+            sources,
+        );
+        engine.hold_owner_pause_in(Box::new(FilePauseStore::new(path.clone())));
+        engine.start();
+        engine.apply_command(EngineCommand::Pause {
+            reason: PauseReason::SessionLocked,
+            duration_secs: None,
+        });
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(&path).unwrap();
+        clock.set(1005);
+        engine.pump();
+        assert!(engine.health_dump().pause_save_error.is_some());
+        fs::remove_dir(&path).unwrap();
+        FilePauseStore::new(path.clone())
+            .save(HeldPause::UntilResumed)
+            .unwrap();
+        engine.pump();
+        assert!(!path.exists());
+        assert!(engine.health_dump().pause_save_error.is_none());
+        assert_eq!(handles.screen.starts(), 0);
+        engine.apply_command(EngineCommand::SystemResume);
+        assert_eq!(handles.screen.starts(), 1);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn failed_pause_save_recovers_before_restart() {
+        for method in ["pump", "shutdown", "resume", "expiry"] {
+            let dir =
+                std::env::temp_dir().join(format!("save-pause-{method}-{}", std::process::id()));
+            let clock = FakeClock::new(1000);
+            let path = dir.join("pause.txt");
+            let start = || {
+                let (sources, handles) = active_sources();
+                let mut engine = engine_with(
+                    clock.clone(),
+                    FakeSegmentFs::default(),
+                    EngineConfig::default(),
+                    sources,
+                );
+                engine.hold_owner_pause_in(Box::new(FilePauseStore::new(path.clone())));
+                engine.start();
+                (engine, handles)
+            };
+            std::fs::create_dir_all(path.with_extension("tmp")).unwrap();
+            let (mut engine, _) = start();
+            engine.apply_command(EngineCommand::Pause {
+                reason: PauseReason::Operator,
+                duration_secs: (method == "expiry").then_some(5),
+            });
+            engine.pump();
+            assert_eq!(engine.health_dump().app_state, AppPhase::Paused);
+            assert!(engine.health_dump().pause_save_error.is_some());
+            if method == "resume" {
+                engine.apply_command(EngineCommand::Resume);
+            }
+            if method == "expiry" {
+                clock.set(1005);
+            }
+            std::fs::remove_dir(path.with_extension("tmp")).unwrap();
+            let paused = matches!(method, "pump" | "shutdown");
+            if method != "shutdown" {
+                engine.pump();
+                assert_eq!(
+                    FilePauseStore::new(path.clone()).load(),
+                    paused.then_some(HeldPause::UntilResumed)
+                );
+                assert!(engine.health_dump().pause_save_error.is_none());
+            }
+            engine.stop();
+            drop(engine);
+            let (engine, handles) = start();
+            assert_eq!(engine.health_dump().app_state == AppPhase::Paused, paused);
+            assert_eq!(handles.mic.starts(), usize::from(!paused));
+            assert_eq!(handles.system_audio.starts(), usize::from(!paused));
+            assert_eq!(handles.screen.starts(), usize::from(!paused));
+            std::fs::remove_dir_all(&dir).unwrap();
         }
     }
 
@@ -4945,6 +5289,7 @@ mod tests {
             pump_degraded: false,
             listener_faults: observer_model::ListenerFaults::default(),
             setup: SetupSnapshot::default(),
+            pause_save_error: None,
             screenshots_state: None,
         };
         let dump = Arc::new(Mutex::new(fed));
@@ -5018,6 +5363,7 @@ mod tests {
             pump_degraded: false,
             listener_faults: observer_model::ListenerFaults::default(),
             setup: SetupSnapshot::default(),
+            pause_save_error: None,
             screenshots_state: None,
         };
         let expected = observer_health::to_pretty_json(&fed).unwrap();

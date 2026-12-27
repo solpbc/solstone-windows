@@ -397,15 +397,39 @@ fn prune_recent_receipts(receipts: &mut Vec<RecentReceipt>, now_ms: u64) {
     });
 }
 
+fn clean_retired(dir: &Path) {
+    if let Err(error) = fs::remove_dir_all(dir) {
+        tracing::warn!(target: "import", %error, "retired import cleanup deferred");
+    }
+}
+
 impl Store {
+    // Rename commits removal. A cleanup interruption must never leave a
+    // partially deleted item in the namespace used by the uploader.
+    fn retire(&self, id: &str) -> io::Result<()> {
+        let live = self.root.join(id);
+        let retired = self.root.join(format!(".retired-{id}"));
+        match fs::rename(&live, &retired) {
+            Ok(()) => clean_retired(&retired),
+            Err(e) if e.kind() == io::ErrorKind::NotFound && !live.try_exists()? => {}
+            Err(e) => return Err(e),
+        }
+        Ok(())
+    }
+
     pub fn open(root: PathBuf) -> io::Result<Self> {
         fs::create_dir_all(&root)?;
         let mut items = BTreeMap::new();
         let mut interrupted = root.join("interrupted.json").exists();
         let mut partials = Vec::new();
+        let mut retired = Vec::new();
         for entry in fs::read_dir(&root)? {
             let entry = entry?;
             let name = entry.file_name().to_string_lossy().into_owned();
+            if name.strip_prefix(".retired-").is_some_and(valid_id) && entry.file_type()?.is_dir() {
+                retired.push(entry.path());
+                continue;
+            }
             if name.starts_with(".staging-") && valid_id(&name[9..]) {
                 interrupted = true;
                 partials.push(entry.path());
@@ -415,7 +439,18 @@ impl Store {
                 continue;
             }
             let path = entry.path().join("item.json");
-            let bytes = fs::read(path)?;
+            let bytes = match fs::read(path) {
+                // Older versions could stop after removing the last file.
+                // Leave the directory alone, and never infer removal from
+                // missing metadata when any material remains.
+                Err(e)
+                    if e.kind() == io::ErrorKind::NotFound
+                        && fs::read_dir(entry.path())?.next().transpose()?.is_none() =>
+                {
+                    continue
+                }
+                other => other?,
+            };
             let item: Item = serde_json::from_slice(&bytes).map_err(io::Error::other)?;
             if item.id != name {
                 return Err(io::Error::new(
@@ -439,6 +474,9 @@ impl Store {
         // Validate every published record before removing an unpublished copy.
         // An open failure leaves all material in place. Cleanup trouble is an
         // interrupted intake, with its durable notice, rather than an open failure.
+        for dir in retired {
+            clean_retired(&dir);
+        }
         if !partials.is_empty() {
             atomic_json(&root.join("interrupted.json"), &true)?;
             for partial in partials {
@@ -533,11 +571,7 @@ impl Store {
         {
             return Ok(None);
         }
-        match fs::remove_dir_all(self.root.join(id)) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error),
-        }
+        self.retire(id)?;
         let removed = self.items.remove(id);
         self.paused_uploads.remove(id);
         self.confirming_remove = None;
@@ -551,13 +585,9 @@ impl Store {
         if !self.items.contains_key(id) {
             return Ok(None);
         }
+        self.retire(id)?;
         if self.active.as_deref() == Some(id) {
             self.clear_active();
-        }
-        match fs::remove_dir_all(self.root.join(id)) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error),
         }
         let removed = self.items.remove(id);
         self.paused_uploads.remove(id);
@@ -602,7 +632,7 @@ impl Store {
         Ok(())
     }
 
-    /// Called only after the journal proved terminal custody. A failed cleanup
+    /// Called only after the journal proved terminal custody. A failed retirement
     /// keeps the same id and progress so replay can finish it on a later pass.
     pub fn delivered(&mut self, id: &str, journal: &str) -> io::Result<()> {
         let import_id = self
@@ -648,11 +678,7 @@ impl Store {
         atomic_json(&self.root.join("recent.json"), &disk)?;
         self.delivered_to = Some(journal.to_owned());
         self.recent = next_recent;
-        match fs::remove_dir_all(self.root.join(id)) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error),
-        }
+        self.retire(id)?;
         self.items.remove(id);
         self.paused_uploads.remove(id);
         if self.confirming_remove.as_deref() == Some(id) {
@@ -2347,6 +2373,48 @@ mod tests {
                 .as_deref(),
             Some("one")
         );
+    }
+
+    #[cfg(feature = "transport-tests")]
+    #[test]
+    fn interrupted_retirement_does_not_hide_other_imports() {
+        let root = tempfile::tempdir().unwrap();
+        let source = root.path().join("note.txt");
+        fs::write(&source, b"held").unwrap();
+        let dir = root.path().join("import");
+        let mut store = Store::open(dir.clone()).unwrap();
+        let item = stage(store.root(), &source, new_id().unwrap(), 1).unwrap();
+        store.put(item.clone()).unwrap();
+        let other = stage(store.root(), &source, new_id().unwrap(), 2).unwrap();
+        store.put(other.clone()).unwrap();
+        store.prepare_remove(&item.id).unwrap();
+        let retired = dir.join(format!(".retired-{}", item.id));
+        fs::write(&retired, b"blocked").unwrap();
+        assert!(store.remove(&item.id).is_err());
+        assert_eq!(fs::read(store.payload(&item.id)).unwrap(), b"held");
+        fs::remove_file(&retired).unwrap();
+        store
+            .delivered_at(&item.id, "one", Some("20261213_100001"), now_epoch_ms())
+            .unwrap();
+        drop(store);
+        // Recreate a stop after retirement and the first unlink.
+        fs::create_dir(&retired).unwrap();
+        fs::write(retired.join("payload"), b"held").unwrap();
+        let reopened = Store::open(dir.clone()).unwrap();
+        assert!(!retired.exists());
+        assert!(!reopened.items.contains_key(&item.id));
+        assert_eq!(reopened.recent_for("one", now_epoch_ms()).len(), 1);
+        assert!(reopened.recent_for("two", now_epoch_ms()).is_empty());
+        assert_eq!(fs::read(reopened.payload(&other.id)).unwrap(), b"held");
+        let legacy = dir.join(item.id);
+        fs::create_dir(&legacy).unwrap();
+        assert!(Store::open(dir.clone())
+            .unwrap()
+            .items
+            .contains_key(&other.id));
+        fs::write(legacy.join("unknown"), b"keep").unwrap();
+        assert!(Store::open(dir).is_err());
+        assert_eq!(fs::read(legacy.join("unknown")).unwrap(), b"keep");
     }
 
     #[cfg(feature = "transport-tests")]
