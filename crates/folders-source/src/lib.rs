@@ -3261,6 +3261,16 @@ mod tests {
         assert_eq!(engine.folders()[0].mode, FolderMode::SettingUp);
         assert!(engine.next_delivery(true).is_none());
         let held = engine.next_delivery(false).unwrap();
+        let end = held.events[0].window_end_ms;
+        assert_eq!(engine.sealed_waiting_count(end - 1, Some(true)), 0);
+        assert_eq!(engine.sealed_waiting_count(end, Some(true)), 1);
+        assert_eq!(engine.sealed_waiting_count(end, None), 1);
+        assert_eq!(engine.sealed_waiting_count(end, Some(false)), 0);
+        engine.record_outcome(&held, DeliveryOutcome::Hold);
+        assert!(engine.next_delivery(false).is_none());
+        assert_eq!(engine.sealed_waiting_count(now, Some(true)), 1);
+        platform.advance_ms(600_000);
+        let held = engine.next_delivery(false).unwrap();
         assert_eq!(
             held.events
                 .iter()
@@ -3273,6 +3283,7 @@ mod tests {
         engine.confirm_folder(&id, Span::All).unwrap();
         engine.pause_folder(&id);
         engine.restart_setup();
+        assert_eq!(engine.sealed_waiting_count(now, Some(true)), 0);
         assert!(engine.next_delivery(false).is_none());
         engine.confirm_folder(&id, Span::All).unwrap();
         assert!(engine.next_delivery(false).is_none());

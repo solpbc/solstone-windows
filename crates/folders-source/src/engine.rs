@@ -351,6 +351,13 @@ pub struct FolderRecord {
 }
 
 impl FolderRecord {
+    // Confirmed changes follow a new pairing while the owner chooses its history.
+    fn can_deliver_changes(&self) -> bool {
+        self.attention.is_none()
+            && (self.mode == FolderMode::On
+                || (self.mode == FolderMode::SettingUp && !self.held_paused))
+    }
+
     #[must_use]
     pub fn uses_shared_photo_path(&self, journal_supports_folder_photos: bool) -> bool {
         journal_supports_folder_photos && self.photo_path_opted_in == Some(true)
@@ -3688,9 +3695,7 @@ impl Engine {
         let now_ms = self.platform.now_ms();
         let mut windows: BTreeMap<(Window, usize), Vec<&PendingEvent>> = BTreeMap::new();
         for (idx, folder) in self.ledger.folders.iter().enumerate() {
-            let can_deliver = folder.mode == FolderMode::On
-                || (folder.mode == FolderMode::SettingUp && !folder.held_paused);
-            if !can_deliver || folder.attention.is_some() {
+            if !folder.can_deliver_changes() {
                 continue;
             }
             for event in ready_changes(&folder.pending, now_ms, self.holds_photos(folder)) {
@@ -4179,7 +4184,7 @@ impl Engine {
         let journal_photos = self.journal_lists_folder_photos == Some(true);
         let mut total: u64 = 0;
         for f in &self.ledger.folders {
-            if f.mode != FolderMode::On || f.attention.is_some() {
+            if !f.can_deliver_changes() {
                 continue;
             }
             let closed_events = f
@@ -4189,7 +4194,8 @@ impl Engine {
                 .count() as u64;
             total = total.saturating_add(closed_events);
 
-            if journal_photos
+            if f.mode == FolderMode::On
+                && journal_photos
                 && f.uses_shared_photo_path(true)
                 && f.kinds.photos
                 && !self.ledger.pending_photo_turn_offs.contains(&f.id)

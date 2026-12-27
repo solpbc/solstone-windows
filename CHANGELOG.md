@@ -39,6 +39,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - in a folder you've added, if you edited a picture before it had gone into your journal, or cut a long note short, that file and others saved around the same time could get stuck waiting. now they go into your journal as usual.
 - when the installer runs over an existing install, which is also what `winget upgrade` does, it can fail to put everything back. before, things still waiting to go into your journal, like audio, screen, imports, browser pages and notes, could then be deleted when the app started again later. starting the app no longer deletes them.
 - if the app closed while syncing an online-only photo, the copy it downloaded could keep taking up space on your computer.
+- after you paired again, the waiting count could leave out files that were already waiting to sync. the count now includes them while you finish setting up the folder.
 
 ## [2.0.85] - 2026-12-26
 
