@@ -160,7 +160,7 @@ pseudo-locale:
 # advisory mirror. What it does not prove is printed at the end.
 ci: preflight-toolchain preflight-cargo-deny
 	sha256sum -c vendor/solstone-core-structured-exports.sha256
-	sha256sum -c crates/folders-source/vendor/solstone-folder-eligibility.sha256
+	python3 scripts/vendor-folders.py
 	sha256sum -c vendor/solstone-import-transfer.sha256
 	sha256sum -c vendor/solstone-agent-sessions.sha256
 	sha256sum -c vendor/solstone-notice-presentation.sha256
@@ -190,7 +190,6 @@ check-windows-target: preflight-toolchain
 # test on the build box, app crate included. Coding agents run `make ci` only.
 ci-full:
 	sha256sum -c vendor/solstone-core-structured-exports.sha256
-	sha256sum -c crates/folders-source/vendor/solstone-folder-eligibility.sha256
 	sha256sum -c vendor/solstone-import-transfer.sha256
 	sha256sum -c vendor/solstone-agent-sessions.sha256
 	sha256sum -c vendor/solstone-notice-presentation.sha256

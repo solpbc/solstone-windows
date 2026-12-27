@@ -127,7 +127,7 @@ pub struct Status {
     pub warning: Option<ListedVault>,
     pub last_checked_ms: Option<i64>,
     pub waiting: u64,
-    /// Sealed outbox files genuinely queued to deliver (excludes unclosed 90s pending and aside).
+    /// Sealed outbox files queued to deliver (excluding unclosed 90s pending and aside).
     #[serde(default)]
     pub sealed_waiting: u64,
     pub first_sync: Option<FirstSync>,
@@ -321,6 +321,8 @@ pub struct Engine {
     intake_buf: Vec<Intake>,
     intake_hook: Option<IntakeHook>,
     close_recovery_needed: bool,
+    #[cfg(test)]
+    fail_after_remove_keys: bool,
 }
 
 impl Engine {
@@ -349,8 +351,11 @@ impl Engine {
             intake_buf: Vec::new(),
             intake_hook: None,
             close_recovery_needed: true,
+            #[cfg(test)]
+            fail_after_remove_keys: false,
         };
         engine.recover_close_commit()?;
+        engine.close_recovery_needed = false;
         engine.outbox.restore_aside()?;
         if engine.source.enabled {
             let mut table = Table::load(&engine.table_path())?;
@@ -2007,31 +2012,25 @@ impl Engine {
         self.pending.rollback_tx(&committed)
     }
 
-    fn ensure_recovered(&mut self) -> io::Result<()> {
-        if self.pending.needs_rollback() {
-            self.rollback_pending()?;
-            self.close_recovery_needed = true;
-            return self.recover_close_commit();
-        }
-        if self.close_recovery_needed {
-            return self.recover_close_commit();
-        }
-        Ok(())
-    }
-
-    #[cfg(test)]
-    pub(crate) fn arm_close_recovery_for_test(&mut self) {
-        self.close_recovery_needed = true;
-    }
-
-    /// Whether the pending window log holds any entries waiting to close.
+    /// Whether any unclosed note changes are waiting in `pending.log`.
     pub fn has_pending_windows(&self) -> bool {
         !self.pending.is_empty()
     }
 
-    /// Whether an unfinished rollback or window-close commit still needs recovery.
+    /// Whether a prior pending transaction or close commit still needs recovery.
     pub fn needs_recovery(&self) -> bool {
         self.close_recovery_needed || self.pending.needs_rollback()
+    }
+
+    fn ensure_recovered(&mut self) -> io::Result<()> {
+        if self.pending.needs_rollback() {
+            self.rollback_pending()?;
+        }
+        // Arm before recover_close_commit so any failure leaves needs_recovery() == true.
+        self.close_recovery_needed = true;
+        self.recover_close_commit()?;
+        self.close_recovery_needed = false;
+        Ok(())
     }
 
     /// Roll forward an interrupted `close-commit.json` or clean up leftover
@@ -2041,9 +2040,7 @@ impl Engine {
         let bytes = match std::fs::read(&path) {
             Ok(bytes) => bytes,
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                remove_dir_if_exists(&self.close_staging_dir())?;
-                self.close_recovery_needed = false;
-                return Ok(());
+                return remove_dir_if_exists(&self.close_staging_dir());
             }
             Err(error) => return Err(error),
         };
@@ -2146,6 +2143,10 @@ impl Engine {
         }
         self.pending.remove_keys(&commit.closed_keys)?;
         self.pending.sync()?;
+        #[cfg(test)]
+        if self.fail_after_remove_keys {
+            return Err(io::Error::other("injected post-remove_keys fault"));
+        }
         match std::fs::remove_file(self.close_commit_path()) {
             Ok(()) => {}
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
@@ -2154,7 +2155,6 @@ impl Engine {
         store::sync_dir(&self.root);
         remove_dir_if_exists(&staging)?;
         store::sync_dir(&self.root);
-        self.close_recovery_needed = false;
         Ok(())
     }
 
@@ -2325,7 +2325,9 @@ impl Engine {
     /// outbox, and the pending entries go. Bounded so a very long history doesn't
     /// hold up everything else.
     pub fn close_due_windows(&mut self, max_windows: usize) -> io::Result<usize> {
-        if let Err(error) = self.ensure_recovered() {
+        if self.needs_recovery()
+            && let Err(error) = self.ensure_recovered()
+        {
             self.runtime.storage_fault = true;
             return Err(error);
         }
@@ -2338,8 +2340,8 @@ impl Engine {
         if due.is_empty() {
             return Ok(0);
         }
-        let staging = self.close_staging_dir();
         self.close_recovery_needed = true;
+        let staging = self.close_staging_dir();
         remove_dir_if_exists(&staging)?;
         let staged = match self.stage_due_windows(&due, max_windows, &staging) {
             Ok(staged) => staged,
@@ -2349,9 +2351,8 @@ impl Engine {
             }
         };
         if staged.closed == 0 {
-            if remove_dir_if_exists(&staging).is_ok() {
-                self.close_recovery_needed = false;
-            }
+            remove_dir_if_exists(&staging)?;
+            self.close_recovery_needed = false;
             return Ok(0);
         }
         let (table_id, close_tx) = match &self.table {
@@ -2376,7 +2377,13 @@ impl Engine {
             return Err(error);
         }
         self.apply_close_commit(&commit)?;
+        self.close_recovery_needed = false;
         Ok(staged.closed)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_fail_after_remove_keys(&mut self, fail: bool) {
+        self.fail_after_remove_keys = fail;
     }
 
     #[cfg(test)]
@@ -2515,6 +2522,19 @@ impl Engine {
         self.pending.sync()
     }
 
+    /// Whether a vault root is recorded on this engine, even when the source is off.
+    pub fn has_chosen_vault(&self) -> bool {
+        self.source
+            .vault_root
+            .as_deref()
+            .is_some_and(|root| !root.trim().is_empty())
+    }
+
+    /// Sealed files only. The host decides which states display this count.
+    pub fn sealed_files(&self) -> u64 {
+        self.outbox.len() as u64
+    }
+
     /// The status the owner sees. `paused` and `capability` are the caller's facts.
     pub fn status(&self, paused: bool, capability: Option<bool>) -> Status {
         let (outbox_lines, _) = self.outbox_counts();
@@ -2555,16 +2575,12 @@ impl Engine {
             _ => None,
         };
         let sealed_waiting = match state {
-            State::Off | State::Checking | State::WaitingForJournalUpdate | State::Confirm => 0,
-            State::NeedsAttention
-                if matches!(
-                    attention,
-                    Some(Attention::VaultUnreadable | Attention::Storage)
-                ) =>
-            {
-                0
-            }
-            _ => self.outbox.len() as u64,
+            State::Checking if attention.is_some() || capability == Some(false) => 0,
+            State::Checking | State::On | State::Paused => self.sealed_files(),
+            State::Off
+            | State::WaitingForJournalUpdate
+            | State::Confirm
+            | State::NeedsAttention => 0,
         };
         Status {
             state,
@@ -3259,6 +3275,7 @@ mod tests {
         let vault = temp.path().join("Notes");
         std::fs::create_dir_all(vault.join(".obsidian")).unwrap();
         std::fs::write(vault.join("a.md"), "hello").unwrap();
+        std::fs::write(vault.join("b.md"), "second note").unwrap();
         let root = temp.path().join("engine");
         let clock = Arc::new(StepClock(std::sync::atomic::AtomicI64::new(
             1_760_000_000_000,
@@ -3277,23 +3294,60 @@ mod tests {
             .fetch_add(600_000, std::sync::atomic::Ordering::SeqCst);
         assert!(engine.close_due_windows(10).unwrap() >= 1);
         let sealed = engine.status(false, Some(true));
-        assert!(sealed.sealed_waiting >= 1);
-        // PartUnreadable preserves the count; Checking reports 0.
+        assert_eq!(sealed.waiting, 2);
+        assert_eq!(sealed.sealed_waiting, 1);
         engine.runtime.part_unreadable = true;
         let part = engine.status(false, Some(true));
         assert_eq!(part.state, State::NeedsAttention);
         assert_eq!(part.attention, Some(Attention::PartUnreadable));
-        assert_eq!(part.sealed_waiting, sealed.sealed_waiting);
+        assert_eq!(part.sealed_waiting, 0);
+        assert_eq!(engine.sealed_files(), 1);
+        engine.restart_send().unwrap();
+        assert_eq!(engine.status(false, Some(true)).sealed_waiting, 0);
         engine.runtime.part_unreadable = false;
-        engine.source.phase = Phase::Checking;
+        assert_eq!(engine.status(false, Some(false)).sealed_waiting, 0);
         let checking = engine.status(false, Some(true));
         assert_eq!(checking.state, State::Checking);
-        assert_eq!(checking.sealed_waiting, 0);
+        assert_eq!(checking.sealed_waiting, 1);
         engine.source.phase = Phase::Active;
         // Unsupported journal or Off -> 0.
         assert_eq!(engine.status(false, Some(false)).sealed_waiting, 0);
         engine.turn_off().unwrap();
         assert_eq!(engine.status(false, Some(true)).sealed_waiting, 0);
+    }
+
+    #[test]
+    fn has_chosen_vault_tracks_turn_on_turn_off_and_cancel_warning() {
+        let temp = tempfile::tempdir().unwrap();
+        let vault = temp.path().join("Notes");
+        std::fs::create_dir_all(vault.join(".obsidian")).unwrap();
+        let root = temp.path().join("engine");
+        let mut engine = Engine::open(root, Arc::new(crate::SystemClock)).unwrap();
+        assert!(!engine.has_chosen_vault());
+
+        engine.turn_on(&vault).unwrap();
+        assert!(engine.has_chosen_vault());
+
+        // turn_off retains vault_root so discovery stays suppressed.
+        engine.turn_off().unwrap();
+        assert!(engine.has_chosen_vault());
+
+        // Confirm warning + cancel_warning clears vault_root back to false.
+        engine.turn_on(&vault).unwrap();
+        engine
+            .apply_vault_list(&[ListedVault {
+                vault: "Notes".into(),
+                device: Some("other-box".into()),
+                last_synced_at: None,
+            }])
+            .unwrap();
+        assert_eq!(engine.status(false, Some(true)).state, State::Confirm);
+        engine.cancel_warning().unwrap();
+        assert!(!engine.has_chosen_vault());
+
+        // Whitespace-only vault_root counts as not chosen.
+        engine.source.vault_root = Some("   ".into());
+        assert!(!engine.has_chosen_vault());
     }
 
     #[test]

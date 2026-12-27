@@ -185,7 +185,6 @@ impl Outbox {
         self.entries.values().next()
     }
 
-    /// Number of sealed outbox files waiting to deliver (excludes unclosed 90s pending and aside).
     pub fn len(&self) -> usize {
         self.entries.len()
     }

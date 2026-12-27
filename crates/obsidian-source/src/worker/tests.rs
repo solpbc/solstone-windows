@@ -146,6 +146,61 @@ fn fixture() -> Fixture {
     }
 }
 
+#[test]
+fn sealed_files_count_during_partial_access_but_not_while_checking() {
+    for (state, attention, expected) in [
+        (State::On, None, 3),
+        (State::Paused, None, 3),
+        (State::Off, None, 0),
+        (State::Checking, None, 0),
+        (State::Confirm, None, 0),
+        (State::WaitingForJournalUpdate, None, 0),
+        (State::NeedsAttention, Some(Attention::VaultUnreadable), 0),
+        (State::NeedsAttention, Some(Attention::Storage), 0),
+        (State::NeedsAttention, Some(Attention::PartUnreadable), 3),
+        (State::NeedsAttention, Some(Attention::FileRefused), 3),
+    ] {
+        assert_eq!(displayed_files(state, attention, 3), expected);
+    }
+}
+
+#[test]
+fn acknowledging_one_file_with_two_notes_notifies_the_waiting_count() {
+    let mut f = fixture();
+    write_note(&f.vault, "a.md", "alpha", T0 - 7_200_000);
+    write_note(&f.vault, "b.md", "beta", T0 - 7_200_000);
+    let engine = f.worker.engine.as_mut().unwrap();
+    engine.turn_on(&f.vault).unwrap();
+    engine.apply_vault_list(&[]).unwrap();
+    engine.scan(&AtomicBool::new(false)).unwrap();
+    f.clock.fetch_add(600_000, Ordering::SeqCst);
+    engine.close_due_windows(10).unwrap();
+    engine.restart_send().unwrap();
+    assert_eq!(engine.sealed_files(), 1);
+    let checking = state(&f).status;
+    assert_eq!(checking.state, State::Checking);
+    assert_eq!(checking.sealed_waiting, 0);
+    let engine = f.worker.engine.as_mut().unwrap();
+    engine.apply_vault_list(&[]).unwrap();
+    let delivery = engine.next_delivery().unwrap();
+    let before = state(&f).status;
+    assert_eq!(before.waiting, 2);
+    assert_eq!(before.sealed_waiting, 1);
+    let mut changes = f.handle.status_changes();
+    changes.borrow_and_update();
+    f.worker
+        .engine
+        .as_mut()
+        .unwrap()
+        .record_answer(&delivery, Answer::Delivered)
+        .unwrap();
+    let after = state(&f).status;
+    assert_eq!(after.state, before.state);
+    assert_eq!(after.attention, before.attention);
+    assert_eq!(after.sealed_waiting, 0);
+    assert!(changes.has_changed().unwrap());
+}
+
 #[tokio::test]
 async fn declaration_waits_for_the_saved_vault_to_load() {
     let mut f = fixture();

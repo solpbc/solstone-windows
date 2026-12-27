@@ -10,8 +10,6 @@
 #![forbid(unsafe_code)]
 
 pub mod classify;
-#[path = "../vendor/solstone-folder-eligibility/src/eligibility.rs"]
-mod eligibility;
 pub mod engine;
 pub mod platform;
 pub mod stamp;
@@ -6922,6 +6920,8 @@ mod tests {
                 && ps_reloaded.needs_initial_seed_reconcile,
             "reloaded state after clean durable spend must persist spent flags and needs_initial_seed_reconcile=true"
         );
+        engine = reloaded_spent;
+        engine.set_journal_lists_folder_photos(Some(true));
         assert!(
             engine.next_photo_full_scan(&id, "WinBox").is_none(),
             "lost-reply retry must reconcile via status before sending retry scan/start"
@@ -6962,6 +6962,8 @@ mod tests {
             photos: false,
             ..FolderKinds::default()
         };
+        assert!(engine.pause_folder(&id));
+        assert!(engine.resume_folder(&id));
         assert!(engine.set_kinds(&id, no_photos));
         assert!(engine.pending_photo_turn_offs().contains(&id));
         assert!(engine.set_kinds(&id, FolderKinds::default()));
@@ -6973,6 +6975,25 @@ mod tests {
             engine.photo_state(&id).unwrap().pending_initial_range,
             Some(RangeSpec::none())
         );
+
+        // A resume still waiting when photos were switched off survives a restart.
+        engine = Engine::open(state.clone(), platform.clone());
+        engine.set_journal_lists_folder_photos(Some(true));
+        assert!(!engine.photo_state(&id).unwrap().initial_seed_pending);
+        assert!(!engine.pending_photo_turn_offs().contains(&id));
+        engine.scan_all();
+        let (start, _, _) = engine.next_photo_full_scan(&id, "Desk").unwrap();
+        assert!(start.activate);
+        assert!(start.interpretation.is_some());
+        assert!(start.keep_originals.is_none() && start.facet.is_none());
+        engine.mark_photo_scan_started(&id, col.clone());
+        engine.mark_photo_full_scan_completed(&id, make_status(false, true, true));
+        let resume = engine.next_photo_configure(&id).unwrap();
+        assert_eq!(resume.paused, Some(false));
+        assert!(resume.initial_range.is_none() && resume.range.is_none());
+        assert!(resume.keep_originals.is_none() && resume.interpretation.is_none());
+        assert!(resume.facet.is_none());
+        engine.mark_photo_configure_applied(&id, &resume, make_status(false, true, true));
 
         // repoint_folder resets items, requires walk before full scan, and keeps
         // activate_on_full_scan = false (ordinary repoint is not a photo re-enable).

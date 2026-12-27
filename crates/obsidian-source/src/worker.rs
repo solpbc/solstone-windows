@@ -15,7 +15,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use solstone_vault::engine::TurnOnError;
 use solstone_vault::{
-    Answer, Delivery, Engine, ListedVault, Phase, Refusal, ScanOutcome, State, Status,
+    Answer, Attention, Delivery, Engine, ListedVault, Phase, Refusal, ScanOutcome, State, Status,
 };
 use tokio::sync::{mpsc, oneshot, watch, Notify};
 
@@ -53,6 +53,23 @@ pub fn decode_document(text: &str) -> Option<ObsidianDocument> {
     serde_json::from_str(text)
         .ok()
         .filter(|doc: &ObsidianDocument| doc.v == 1)
+}
+
+fn windows_status(engine: &Engine, paused: bool, capability: Option<bool>) -> Status {
+    let mut status = engine.status(paused, capability);
+    status.sealed_waiting = displayed_files(status.state, status.attention, engine.sealed_files());
+    status
+}
+
+fn displayed_files(state: State, attention: Option<Attention>, files: u64) -> u64 {
+    match state {
+        State::Off | State::Checking | State::Confirm | State::WaitingForJournalUpdate => 0,
+        State::NeedsAttention => match attention {
+            Some(Attention::VaultUnreadable | Attention::Storage) => 0,
+            _ => files,
+        },
+        State::On | State::Paused => files,
+    }
 }
 
 fn off_status() -> Status {
@@ -284,7 +301,9 @@ impl<J: Journal> Worker<J> {
         paused: Paused,
     ) -> (ObsidianHandle, Self) {
         let (commands, receiver) = mpsc::channel(8);
-        let initial = engine.as_ref().map(|engine| engine.status(false, None));
+        let initial = engine
+            .as_ref()
+            .map(|engine| windows_status(engine, false, None));
         let status = Arc::new(Mutex::new(initial));
         let off_unsaved = Arc::new(AtomicBool::new(false));
         let cancel = Arc::new(AtomicBool::new(false));
@@ -425,7 +444,7 @@ impl<J: Journal> Worker<J> {
 
     pub(crate) fn publish(&self) {
         let Some(engine) = &self.engine else { return };
-        let mut status = engine.status(self.paused(), self.capability.listed());
+        let mut status = windows_status(engine, self.paused(), self.capability.listed());
         // The vault check waits for a journal that takes notes.
         if status.state == State::Checking && self.capability.listed() == Some(false) {
             status.state = State::WaitingForJournalUpdate;

@@ -1265,27 +1265,7 @@ impl Engine {
             } else if !was_photos && kinds.photos {
                 let was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
                 let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
-                ps.scan_completed = false;
-                if !was_pending_turn_off {
-                    ps.initial_seed_pending = true;
-                }
-                ps.needs_initial_seed_reconcile = false;
-                ps.last_status = None;
-                ps.runtime_collection = None;
-                ps.status_refresh_needed = false;
-                ps.last_wanted_range = None;
-                ps.last_status_refreshed_ms = None;
-                ps.journal_paused = false;
-                ps.last_reported_access = None;
-                ps.retry_after_ms = None;
-                ps.older_photo_history_scan_requested = false;
-                ps.needs_full_scan = true;
-                ps.activate_on_full_scan = true;
-                ps.needs_walk_before_full_scan = !ps.bootstrap_zero_scan_pending;
-                ps.pending_initial_range = Some(RangeSpec::none());
-                ps.keep_originals_dirty = false;
-                ps.interpretation_dirty = false;
-                ps.facet_dirty = false;
+                ps.reenable(was_pending_turn_off);
                 self.save_photo_state(folder_id);
             }
         }
@@ -2118,27 +2098,7 @@ impl Engine {
         let was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
         if self.ledger.folders[idx].photo_path_opted_in == Some(true) {
             let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
-            ps.scan_completed = false;
-            if !was_pending_turn_off {
-                ps.initial_seed_pending = true;
-            }
-            ps.needs_initial_seed_reconcile = false;
-            ps.last_status = None;
-            ps.runtime_collection = None;
-            ps.status_refresh_needed = false;
-            ps.last_wanted_range = None;
-            ps.last_status_refreshed_ms = None;
-            ps.journal_paused = false;
-            ps.last_reported_access = None;
-            ps.retry_after_ms = None;
-            ps.older_photo_history_scan_requested = false;
-            ps.needs_full_scan = true;
-            ps.activate_on_full_scan = true;
-            ps.needs_walk_before_full_scan = !ps.bootstrap_zero_scan_pending;
-            ps.pending_initial_range = Some(RangeSpec::none());
-            ps.keep_originals_dirty = false;
-            ps.interpretation_dirty = false;
-            ps.facet_dirty = false;
+            ps.reenable(was_pending_turn_off);
             self.save_photo_state(folder_id);
         }
         self.save_choice();

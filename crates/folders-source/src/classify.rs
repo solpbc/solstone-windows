@@ -327,7 +327,7 @@ pub fn classify_file_for_photo_path(
         FileKind::Other
     };
 
-    use crate::eligibility::{Delivery, delivery};
+    use solstone_folder_sync::eligibility::{Delivery, delivery};
     let delivery = match delivery(
         kinds.enabled_for(file_kind),
         kinds.other,
