@@ -30,6 +30,29 @@ impl Span {
     pub fn height(&self) -> i32 {
         self.bottom - self.top
     }
+    /// A new window has no owner-chosen position to preserve off screen.
+    pub fn fit_new(&self, work: Span, center: bool) -> Span {
+        let width = self.width().min(work.width());
+        let height = self.height().min(work.height());
+        let (left, top) = if center {
+            (
+                work.left + (work.width() - width) / 2,
+                work.top + (work.height() - height) / 2,
+            )
+        } else {
+            (
+                self.left.clamp(work.left, work.right - width),
+                self.top.clamp(work.top, work.bottom - height),
+            )
+        };
+        Span {
+            left,
+            top,
+            right: left + width,
+            bottom: top + height,
+        }
+    }
+
     fn overlap(&self, other: &Span) -> i64 {
         let width = self.right.min(other.right) - self.left.max(other.left);
         let height = self.bottom.min(other.bottom) - self.top.max(other.top);
@@ -149,6 +172,30 @@ mod tests {
             maximized: false,
             dpi: 96,
         }
+    }
+
+    #[test]
+    fn new_windows_fit_the_work_area_in_physical_pixels() {
+        for (scale, taskbar) in [(1.0, 48), (1.25, 60)] {
+            let work = span(-1024, taskbar, 1024, 768 - taskbar);
+            for (width, height, center) in [(1180, 760, false), (1100, 800, true)] {
+                let outer = span(
+                    -990,
+                    10,
+                    (f64::from(width) * scale) as i32,
+                    (f64::from(height) * scale) as i32,
+                );
+                assert_eq!(outer.fit_new(work, center), work);
+            }
+        }
+        let work = span(40, 0, 1880, 1040);
+        let normal = span(60, 60, 1100, 800);
+        assert_eq!(normal.fit_new(work, false), normal);
+        assert_eq!(normal.fit_new(work, true), span(430, 120, 1100, 800));
+        assert_eq!(
+            span(900, 300, 1100, 800).fit_new(work, false),
+            span(820, 240, 1100, 800)
+        );
     }
 
     #[test]

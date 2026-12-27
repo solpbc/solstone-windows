@@ -209,10 +209,10 @@ pub fn validate_authorize_url(raw: Option<&Value>) -> Option<String> {
     {
         return None;
     }
-    if text.len() < 8 || !text[..8].eq_ignore_ascii_case("https://") {
+    let (scheme, after_scheme) = text.split_at_checked("https://".len())?;
+    if !scheme.eq_ignore_ascii_case("https://") {
         return None;
     }
-    let after_scheme = &text[8..];
     let authority_end = after_scheme
         .find(['/', '?', '#'])
         .unwrap_or(after_scheme.len());
@@ -1039,6 +1039,18 @@ mod tests {
             Err(HostContractError::Unsupported)
         );
         assert_eq!(auth_contract(b"{"), Err(HostContractError::Malformed));
+    }
+
+    #[test]
+    fn authorize_url_checks_the_prefix_before_a_unicode_host() {
+        let url = "HTTPS://例え.example/確認";
+        assert_eq!(
+            validate_authorize_url(Some(&json!(url))).as_deref(),
+            Some(url)
+        );
+        for bad in ["https:/例.example", "https:é/例.example", "https:/🪟"] {
+            assert!(validate_authorize_url(Some(&json!(bad))).is_none());
+        }
     }
 
     #[test]
