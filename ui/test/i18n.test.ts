@@ -13,6 +13,21 @@ it("keeps existing English count formatting when Windows regional format differs
   expect(number(12345, {useGrouping:false})).toBe("12345");
 });
 
+it("writes 0-9 in Marathi with the owner's own grouping, and leaves other regional formats alone", async () => {
+  const shown = async (locale: string, formatLocale: string) => {
+    vi.resetModules();
+    vi.stubGlobal("__SOLSTONE_LOCALE__", {locale, formatLocale});
+    const i18n = await import("../src/i18n");
+    const date = new Intl.DateTimeFormat(i18n.formatLocale, {day:"numeric", month:"long", year:"numeric", timeZone:"UTC"});
+    return [i18n.number(1234567.5), i18n.number(0), date.format(new Date(Date.UTC(2026, 11, 28)))];
+  };
+  expect(await shown("mr", "mr-IN")).toEqual(["12,34,567.5", "0", "28 डिसेंबर, 2026"]);
+  expect(await shown("mr", "de-DE")).toEqual(["1.234.567,5", "0", "28. Dezember 2026"]);
+  expect((await shown("mr", "es-ES_tradnl"))[0]).toBe("12,34,567.5");
+  expect((await shown("en-US", "mr-IN"))[2]).toBe("२८ डिसेंबर, २०२६");
+  expect((await shown("hi", "hi-IN"))[0]).toBe("12,34,567.5");
+});
+
 it("keeps a value and its Korean ending in one word, and a right-to-left name in order", async () => {
   const marked = "\u2068노트북\u2069 · \u20685\u2069개월", hebrew = "\u2068מחשב\u2069에서";
   const shown = async (locale: string, text: string) => {

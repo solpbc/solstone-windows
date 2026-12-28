@@ -1537,7 +1537,7 @@
   "i18n/catalog/translations/te.ftl": "8ebc7c518ed45a8c744fca825ee959e0b75b20d127993ed4a348b6be83839aa4",
   "i18n/catalog/translations/th.ftl": "aca612e0d7b615edf13977171c1d1d352157321304fd92d3226a144eeff9dbff",
   "i18n/catalog/translations/zh-Hans.ftl": "c00fcfd35c40f99d7d63b96742d590405645cb1d387fab5a2fda4b8dd0b24ee4",
-  "i18n/compiler.json": "953165fdb8c8136e2a7d7ddd5dabf5763d82a9024c548375eac471526c645f2f",
+  "i18n/compiler.json": "176d5db85462dacea08873d958a340feb8943810d0a80c51b9db1d764da56a59",
   "i18n/generated/cases.json": "ae721ed45c754347826ea3a91217330a136c2e63c76db9e05a0861553b99a977",
   "i18n/generated/esm/vendor/fluent-bundle/ast.d.ts": "45d3d5cdac629749c44d3107cc0ff9c1f3e186e2bb2c99014f8d1fe62e520e07",
   "i18n/generated/esm/vendor/fluent-bundle/ast.js": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
