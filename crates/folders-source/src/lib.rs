@@ -636,6 +636,161 @@ mod tests {
     }
 
     #[test]
+    fn arrival_dates_survive_empty_scans_skips_and_upgrade() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("Files");
+        fs::create_dir_all(&root).unwrap();
+        let state = tmp.path().join("state");
+        let start = 1_795_689_610_000_i64;
+        let old = start - 86_400_000 * 100;
+        let clock = FakePlatform::new(start, 0, tmp.path().to_owned());
+        let open = || Engine::open(state.clone(), clock.clone());
+        let put = |name: &str, ms: i64| {
+            let path = root.join(name);
+            fs::write(&path, b"example").unwrap();
+            fs::File::options()
+                .write(true)
+                .open(path)
+                .unwrap()
+                .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_millis(ms as u64))
+                .unwrap();
+        };
+        let mut engine = open();
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.preview_folder(&id, Span::All).unwrap();
+        assert_eq!(engine.folders()[0].inventory, Default::default());
+        engine.confirm_folder(&id, Span::All).unwrap();
+        let mut engine = open();
+        put("copy.bin", old);
+        put("late.bin", start + 60_000);
+        clock.advance_ms(172_800_000);
+        engine.scan_all();
+        clock.advance_ms(310_000);
+        let mut engine = open();
+        let mut sent = 0;
+        while let Some(d) = engine.next_delivery(false) {
+            let (_, parts) = stage_delivery(&d, &*clock).unwrap();
+            let bytes = &parts[0].bytes;
+            let line: serde_json::Value = serde_json::from_slice(bytes.as_slice()).unwrap();
+            let ev = &d.events[0];
+            assert_eq!(line["already_there"], false);
+            assert_eq!(
+                ev.event_ms,
+                if ev.rel_path == "copy.bin" {
+                    start + 172_800_000
+                } else {
+                    start + 60_000
+                }
+            );
+            assert_eq!(d.window, clock.stamp_at(ev.event_ms).window());
+            assert_eq!(line["at"], clock.stamp_at(ev.event_ms).rfc3339());
+            assert_eq!(
+                line["modified_at"],
+                clock.stamp_at(ev.metadata.modified_ms).rfc3339()
+            );
+            engine.record_outcome(&d, DeliveryOutcome::Delivered);
+            sent += 1;
+        }
+        assert_eq!(sent, 2);
+        let file = state.join("ledger.json");
+        fs::remove_file(root.join("copy.bin")).unwrap();
+        fs::remove_file(root.join("late.bin")).unwrap();
+        let ledger = serde_json::json!({"v":1,"folders":[{
+            "id":id, "name":"Files", "label":"Files", "path":root, "mode":"on",
+            "folder_seen":true, "returning":true, "last_checked_ms":start
+        }]});
+        fs::write(&file, serde_json::to_vec(&ledger).unwrap()).unwrap();
+        put("unknown.bin", old);
+        let mut engine = open();
+        engine.scan_all();
+        let ev = &engine.folders()[0].pending[0];
+        assert_eq!((ev.already_there, ev.event_ms), (None, old));
+        let kinds = FolderKinds {
+            other: false,
+            ..Default::default()
+        };
+        engine.set_kinds(&id, kinds);
+        let fresh = clock.now_ms();
+        put("skipped.bin", fresh);
+        put("active.md", fresh);
+        engine.scan_all();
+        clock.advance_ms(310_000);
+        let mut engine = open();
+        engine.scan_all();
+        let mut engine = open();
+        engine.set_kinds(&id, FolderKinds::default());
+        put("new.bin", old);
+        clock.advance_ms(10_000);
+        engine.scan_all();
+        for (name, expected) in [
+            ("skipped.bin", (Some(true), fresh)),
+            ("active.md", (Some(false), fresh)),
+            ("new.bin", (Some(false), clock.now_ms())),
+        ] {
+            let ev = engine.folders()[0]
+                .pending
+                .iter()
+                .find(|e| e.rel_path == name)
+                .unwrap();
+            assert_eq!((ev.already_there, ev.event_ms), expected);
+        }
+
+        // A change in the next window must not replace the arrival.
+        clock.advance_ms(310_000);
+        let edit = clock.now_ms();
+        put("new.bin", edit);
+        clock.advance_ms(10_000);
+        engine.scan_all();
+        let events: Vec<_> = engine.folders()[0]
+            .pending
+            .iter()
+            .filter(|e| e.rel_path == "new.bin")
+            .collect();
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[0].verb, ActivityVerb::Added);
+        assert_eq!(events[1].verb, ActivityVerb::Edited);
+        assert_eq!(events[1].event_ms, edit);
+    }
+
+    #[test]
+    fn extending_history_distinguishes_an_exclusion_from_a_new_copy() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("Work");
+        fs::create_dir_all(&root).unwrap();
+        let state = tmp.path().join("state");
+        let start = 1_795_689_610_000;
+        let clock = FakePlatform::new(start, 0, tmp.path().to_owned());
+        let mut engine = Engine::open(state.clone(), clock.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        for (name, span) in [("before.bin", Span::Nothing), ("copy.bin", Span::All)] {
+            let path = root.join(name);
+            fs::write(&path, b"data").unwrap();
+            fs::File::options()
+                .write(true)
+                .open(path)
+                .unwrap()
+                .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_500_000_000))
+                .unwrap();
+            clock.advance_ms(310_000);
+            engine.confirm_folder(&id, span).unwrap();
+        }
+        let events = &engine.folders()[0].pending;
+        assert_eq!(events.len(), 2);
+        for ev in events {
+            let before = ev.rel_path == "before.bin";
+            assert_eq!(ev.already_there, Some(before));
+            assert_eq!(
+                ev.event_ms,
+                if before {
+                    1_500_000_000_000
+                } else {
+                    clock.now_ms()
+                }
+            );
+        }
+    }
+
+    #[test]
     fn scenario_1_setup_preview_mixed_folder_zone_id_and_wic_staging() {
         let root_tmp = tempfile::tempdir().unwrap();
         let state_dir = root_tmp.path().join("state");
@@ -802,6 +957,7 @@ mod tests {
         // Advance clock past settle + 5-min window
         platform.advance_ms(600_000);
         engine.scan_all();
+        platform.advance_ms(310_000);
         // Held while paused!
         assert!(engine.next_delivery(false).is_none());
         // Resume delivers it right away without losing it.
@@ -3563,6 +3719,7 @@ mod tests {
         assert_eq!(received, 300);
         write_settled(&root.join("note.md"), b"private draft");
         engine.scan_all();
+        platform.advance_ms(310_000);
         let delivery = engine.next_delivery(false).unwrap();
         fs::remove_file(root.join("note.md")).unwrap();
         assert!(stage_delivery(&delivery, &*platform).is_err());
@@ -10593,6 +10750,7 @@ mod tests {
         write_settled(&root.join("d.md"), b"# d");
         write_settled(&root.join("e.md"), b"# e");
         engine.scan_all();
+        platform.advance_ms(310_000);
         let delivery3 = engine.next_delivery(false).unwrap();
         assert_eq!(delivery3.events.len(), 2);
         let refused_id = delivery3.events[0].id.clone();
