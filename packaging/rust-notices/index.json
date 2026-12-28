@@ -1,5 +1,5 @@
 {
-  "cargo_lock_sha256": "1380df808d807323f5a92b87f36a3169e4ff236d5638f90b50a99a601a076569",
+  "cargo_lock_sha256": "61cf740765089a371a4244732bf7e1041fd823982aba16d6e70bfdccee2e04a5",
   "notice_texts": [
     {
       "byte_end_exclusive": 2129,
@@ -3083,6 +3083,22 @@
       "version": "0.4.4"
     },
     {
+      "identity": "claxon@0.4.3 (registry+https://github.com/rust-lang/crates.io-index)",
+      "license_election": null,
+      "license_expression": "Apache-2.0",
+      "name": "claxon",
+      "notice_references": [
+        {
+          "bytes": 11358,
+          "member": "license",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source_kind": "crate-archive"
+        }
+      ],
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.4.3"
+    },
+    {
       "identity": "cmake@0.1.58 (registry+https://github.com/rust-lang/crates.io-index)",
       "license_election": "MIT",
       "license_expression": "MIT OR Apache-2.0",
@@ -4029,7 +4045,7 @@
       "version": "1.0.20"
     },
     {
-      "identity": "ecdsa@0.17.0 (registry+https://github.com/rust-lang/crates.io-index)",
+      "identity": "ecdsa@0.17.1 (registry+https://github.com/rust-lang/crates.io-index)",
       "license_election": "Apache-2.0",
       "license_expression": "Apache-2.0 OR MIT",
       "name": "ecdsa",
@@ -4048,7 +4064,7 @@
         }
       ],
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.17.0"
+      "version": "0.17.1"
     },
     {
       "identity": "either@1.16.0 (registry+https://github.com/rust-lang/crates.io-index)",
@@ -4073,7 +4089,7 @@
       "version": "1.16.0"
     },
     {
-      "identity": "elliptic-curve@0.14.1 (registry+https://github.com/rust-lang/crates.io-index)",
+      "identity": "elliptic-curve@0.14.3 (registry+https://github.com/rust-lang/crates.io-index)",
       "license_election": "Apache-2.0",
       "license_expression": "Apache-2.0 OR MIT",
       "name": "elliptic-curve",
@@ -4092,7 +4108,7 @@
         }
       ],
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "0.14.1"
+      "version": "0.14.3"
     },
     {
       "identity": "email_address@0.2.9 (registry+https://github.com/rust-lang/crates.io-index)",
@@ -11654,11 +11670,11 @@
     }
   ],
   "population": {
-    "external_package_count": 470,
+    "external_package_count": 471,
     "filter_platform": "x86_64-pc-windows-msvc",
     "notice_text_count": 310,
     "query": "cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-pc-windows-msvc; follow non-dev edges from solstone-windows-app",
-    "query_utc": "2026-12-27T06:16:31.670251+00:00",
+    "query_utc": "2026-12-28T08:46:14.417812+00:00",
     "root_package": "solstone-windows-app",
     "source": "non-dev dependency closure; conservative inclusion, not exact PE link graph",
     "workspace_package_count": 33
