@@ -551,6 +551,7 @@ export type PreviewSummaryValue = {
   newest_ms?: number | null;
   unreadable: number;
   failed: boolean;
+  excluded_packages?: string[];
   estimate?: BackfillEstimateValue | null;
 };
 
@@ -580,6 +581,9 @@ export type FolderSummaryValue = {
   cloud_waiting?: number;
   cloud_waiting_bytes?: number;
   cloud_pause_reason?: CloudDownloadPauseReasonName;
+  include_software_packages?: boolean;
+  excluded_packages?: string[];
+  software_packages_rechecking?: boolean;
   photo_path_opted_in?: boolean;
   photo_interpretation?: FolderInterpretationName;
   keep_originals?: boolean;

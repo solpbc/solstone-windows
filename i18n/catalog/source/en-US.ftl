@@ -3179,3 +3179,14 @@ windows.window.exitfullscreen = exit full screen
 windows.ui.goodlateafternoon = good afternoon
 
 windows.updates.lastcheckedunknown = last check time unknown
+
+windows.folders.software.leftout = software packages left out
+windows.folders.software.heading = software packages
+windows.folders.software.toggle = bring in software packages
+windows.folders.software.showall = show all { $count }
+windows.folders.software.offnote = toolkits, code libraries and build output usually aren't your own work, so they stay out unless you turn this on.
+windows.folders.software.onnote = toolkits, code libraries and build output come in too, but only what matches the kinds and range you chose.
+windows.folders.software.staysnote = what's already in your journal stays.
+windows.folders.software.confirmtitle = bring in software packages?
+windows.folders.software.confirmbody = anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later.
+windows.folders.software.confirmaction = bring them in

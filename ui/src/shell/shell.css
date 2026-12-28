@@ -1923,6 +1923,41 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   font-weight: 600;
   margin: 0 0 4px;
 }
+.desk-folder-software h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.desk-folder-software-list {
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.desk-folder-software-list li {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--desk-ink);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.desk-folder-software-showall {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0 0 8px;
+  color: var(--desk-accent);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  text-align: left;
+}
+.desk-folder-software-showall:hover {
+  text-decoration: underline;
+}
 .desk-folder-photo-caption {
   margin: 5px 0 0;
   font-size: 12.5px;

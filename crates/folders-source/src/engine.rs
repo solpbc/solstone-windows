@@ -36,6 +36,10 @@ use solstone_folder_sync::photo_sync::{
     PHOTO_STATUS_REFRESH_INTERVAL_MS, PhotoEdge, PhotoFolderState, PhotoIoCounters,
     PhotoMetadataProbeRequest, PhotoMetadataProbeResult, PreOptInEntry, WalkedPhotoFile,
 };
+use solstone_folder_sync::software_packages::{
+    ImmediateDirClass, classify_immediate_dir, detect_tree_packages, is_silent_cache_dir_name,
+    merge_package_prefixes, path_in_prefix_ci, path_under_prefixes_ci,
+};
 
 use crate::classify::{
     OverlapOutcome, classify_file_for_photo_path, could_be_content_for_photo_path, detect_overlap,
@@ -152,6 +156,10 @@ pub struct TrackedFile {
     /// excluded by the owner's range choice.
     #[serde(default)]
     pub excluded_before_span: bool,
+    /// True when this previously delivered file lives beneath an excluded
+    /// software package while `include_software_packages` is off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub excluded_software_package: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_sent_hash: Option<String>,
     /// Baseline note text last sent/acknowledged.
@@ -225,17 +233,21 @@ struct PendingPhotoWalk {
     complete_listing: bool,
     mounts: BTreeSet<String>,
     mounts_out: BTreeSet<String>,
+    software_choice_epoch: u64,
 }
 
 impl PendingPhotoWalk {
-    fn of(walk: &WalkOutcome) -> Self {
+    fn of(walk: &WalkOutcome, software_choice_epoch: u64) -> Self {
         let (all_walked, photo_walked) = walked_to_photo_files(&walk.files, &walk.mounts);
+        let mut blocked = walk.mounts_out.clone();
+        blocked.extend(walk.unreachable_prefixes.iter().cloned());
         Self {
             all_walked,
             photo_walked,
             complete_listing: walk.complete,
             mounts: walk.mounts.clone(),
-            mounts_out: walk.mounts_out.clone(),
+            mounts_out: blocked,
+            software_choice_epoch,
         }
     }
 
@@ -257,6 +269,7 @@ pub struct PendingPhotoProbePlan {
     pub mounts: BTreeSet<String>,
     pub mounts_out: BTreeSet<String>,
     pub probes: Vec<PhotoMetadataProbeRequest>,
+    pub(crate) software_choice_epoch: u64,
 }
 
 /// Durable record for one configured folder.
@@ -287,6 +300,22 @@ pub struct FolderRecord {
     /// Off by default.
     #[serde(default)]
     pub downloads_from_cloud: bool,
+    /// Owner's opt-in to bring in software packages (toolkits, libraries,
+    /// build output) from this folder. Omitted on disk while off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub include_software_packages: Option<bool>,
+    /// Owner-visible forward-slash relative paths of left-out software
+    /// packages from the last look while `include_software_packages` is off.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub excluded_packages: Vec<String>,
+    /// Silent caches (`__pycache__`) and empty excluded packages from the
+    /// last look while `include_software_packages` is off.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub silent_excluded_packages: Vec<String>,
+    /// Previously excluded package prefixes awaiting their first complete
+    /// subtree listing after `include_software_packages` flipped on.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub software_span_prefixes: BTreeSet<String>,
     /// Files whose cloud download this app triggered and has not yet absorbed
     /// into `files` (persisted so crashes never orphan local copies).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -351,6 +380,10 @@ pub struct FolderRecord {
     #[serde(skip)]
     pub last_walk_complete: bool,
     #[serde(skip)]
+    pub software_packages_rechecking: bool,
+    #[serde(skip)]
+    software_choice_epoch: u64,
+    #[serde(skip)]
     pending_photo_walk: Option<PendingPhotoWalk>,
 }
 
@@ -360,6 +393,11 @@ impl FolderRecord {
         self.attention.is_none()
             && (self.mode == FolderMode::On
                 || (self.mode == FolderMode::SettingUp && !self.held_paused))
+    }
+
+    #[must_use]
+    pub fn includes_software_packages(&self) -> bool {
+        self.include_software_packages == Some(true)
     }
 
     #[must_use]
@@ -464,6 +502,14 @@ struct WalkOutcome {
     mounts: BTreeSet<String>,
     /// Where one is mounted and can't be reached now.
     mounts_out: BTreeSet<String>,
+    /// Relative directory prefixes that failed to list or had per-entry errors.
+    unreachable_prefixes: BTreeSet<String>,
+    /// Owner-visible excluded software package prefixes.
+    excluded_packages: Vec<String>,
+    /// Silent excluded caches (`__pycache__`) and empty excluded packages.
+    silent_excluded_packages: Vec<String>,
+    /// Merged union of `excluded_packages` and `silent_excluded_packages`.
+    retire_prefixes: Vec<String>,
 }
 
 /// Why the saved list of folders isn't in use.
@@ -1129,6 +1175,10 @@ impl Engine {
             folder_seen: true,
             inventory: Default::default(),
             downloads_from_cloud: false,
+            include_software_packages: None,
+            excluded_packages: Vec::new(),
+            silent_excluded_packages: Vec::new(),
+            software_span_prefixes: BTreeSet::new(),
             cloud_requested: Vec::new(),
             pending_cloud_releases: Vec::new(),
             absorbed_photo_downloads: None,
@@ -1154,6 +1204,8 @@ impl Engine {
             cloud_waiting_bytes: 0,
             cloud_pause_reason: CloudDownloadPauseReason::None,
             last_walk_complete: false,
+            software_packages_rechecking: false,
+            software_choice_epoch: 0,
             pending_photo_walk: None,
         };
         self.ledger.folders.push(record);
@@ -1190,6 +1242,11 @@ impl Engine {
         folder.cloud_requested.clear();
         folder.pending_cloud_releases.clear();
         folder.is_cloud_folder = is_cloud_folder;
+        folder.excluded_packages.clear();
+        folder.silent_excluded_packages.clear();
+        folder.software_span_prefixes.clear();
+        folder.software_packages_rechecking = false;
+        folder.software_choice_epoch = folder.software_choice_epoch.wrapping_add(1);
         folder.pending_photo_walk = None;
         self.local_screenshot_probes.remove(folder_id);
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
@@ -1197,12 +1254,14 @@ impl Engine {
             ps.rejected_headers.clear();
             ps.pending_removed_ids.clear();
             ps.pending_wanted.clear();
+            ps.uncovered_software_prefixes.clear();
             ps.bootstrap_zero_scan_pending = false;
             ps.needs_full_scan = true;
             ps.activate_on_full_scan = false;
             ps.needs_walk_before_full_scan = true;
             ps.pending_initial_range = Some(RangeSpec::none());
             ps.older_photo_history_scan_requested = false;
+            ps.history_opted_in = false;
             ps.retry_after_ms = None;
             ps.last_reported_access = None;
             ps.status_refresh_needed = false;
@@ -1333,7 +1392,13 @@ impl Engine {
                 .folders
                 .iter()
                 .find(|f| f.id == folder_id && f.mode != FolderMode::SettingUp)
-                .map(|f| walk_existing_files_for_opt_in(&f.path, &*self.platform))
+                .map(|f| {
+                    walk_existing_files_for_opt_in_with_options(
+                        &f.path,
+                        &*self.platform,
+                        f.includes_software_packages(),
+                    )
+                })
                 .unwrap_or_default()
         } else {
             ExistingFiles::default()
@@ -1476,6 +1541,16 @@ impl Engine {
             .map(|f| f.path.clone())
     }
 
+    /// Whether `folder_id` currently brings in software packages.
+    #[must_use]
+    pub fn includes_software_packages(&self, folder_id: &str) -> bool {
+        self.ledger
+            .folders
+            .iter()
+            .find(|f| f.id == folder_id)
+            .is_some_and(FolderRecord::includes_software_packages)
+    }
+
     /// Set or clear the optional facet on a folder.
     /// Set or clear the optional facet on a folder.
     /// Blank/whitespace-only facet names are normalized to `None` so blank
@@ -1535,6 +1610,75 @@ impl Engine {
         true
     }
 
+    /// Turn bringing in software packages on or off for one folder.
+    ///
+    /// Turning on on an active or paused folder seeds `software_span_prefixes`
+    /// and photo-side `uncovered_software_prefixes` so newly uncovered package
+    /// files follow `span_from_ms`, arrival dating (`already_there: true`), and
+    /// photo-history rules. Turning off is immediate and sets
+    /// `software_packages_rechecking` until the next preview or scan finishes.
+    pub fn set_include_software_packages(&mut self, folder_id: &str, enabled: bool) -> bool {
+        self.read_photos_again(folder_id, true);
+        let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
+            return false;
+        };
+        let was_enabled = self.ledger.folders[idx].includes_software_packages();
+        let mode = self.ledger.folders[idx].mode;
+        let has_photo_state = self.shared_photo_path_active(&self.ledger.folders[idx])
+            || self.photo_states.contains_key(folder_id);
+        let folder = &mut self.ledger.folders[idx];
+        folder.include_software_packages = enabled.then_some(true);
+        folder.software_choice_epoch = folder.software_choice_epoch.wrapping_add(1);
+        folder.preview = None;
+        folder.pending_photo_walk = None;
+
+        let mut uncovered_for_photos: Vec<String> = Vec::new();
+        if enabled {
+            folder.software_packages_rechecking = false;
+            if matches!(mode, FolderMode::On | FolderMode::Paused) {
+                let mut uncovered = Vec::new();
+                uncovered.extend(folder.excluded_packages.iter().cloned());
+                uncovered.extend(folder.silent_excluded_packages.iter().cloned());
+                for prefix in merge_package_prefixes(uncovered) {
+                    folder.software_span_prefixes.insert(prefix.clone());
+                    uncovered_for_photos.push(prefix);
+                }
+            }
+            folder.excluded_packages.clear();
+            folder.silent_excluded_packages.clear();
+        } else {
+            folder.software_span_prefixes.clear();
+            if was_enabled
+                && matches!(
+                    mode,
+                    FolderMode::SettingUp | FolderMode::On | FolderMode::Paused
+                )
+            {
+                folder.software_packages_rechecking = true;
+            }
+        }
+        if has_photo_state {
+            if enabled && !uncovered_for_photos.is_empty() {
+                let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
+                let mut changed = false;
+                for prefix in uncovered_for_photos {
+                    changed |= ps.uncovered_software_prefixes.insert(prefix);
+                }
+                if changed {
+                    self.save_photo_state(folder_id);
+                }
+            } else if !enabled
+                && let Some(ps) = self.photo_states.get_mut(folder_id)
+                && !ps.uncovered_software_prefixes.is_empty()
+            {
+                ps.uncovered_software_prefixes.clear();
+                self.save_photo_state(folder_id);
+            }
+        }
+        self.save_choice();
+        true
+    }
+
     /// Scan a folder (recursively) and compute preview counts, total bytes,
     /// date span, and local fallback work estimate without sending anything.
     pub fn preview_folder(&mut self, folder_id: &str, span: Span) -> Option<PreviewSummary> {
@@ -1553,6 +1697,7 @@ impl Engine {
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
         let downloads_from_cloud = self.ledger.folders[idx].downloads_from_cloud;
+        let include_sw = self.ledger.folders[idx].includes_software_packages();
         let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
         let already_delivered: BTreeSet<String> = self.ledger.folders[idx]
             .files
@@ -1567,7 +1712,7 @@ impl Engine {
             .local_screenshot_probes
             .entry(folder_id.to_owned())
             .or_default();
-        let walk = match walk_folder_with_options(
+        let mut walk = match walk_folder_with_options(
             &root,
             &*self.platform,
             WalkOptions {
@@ -1575,6 +1720,7 @@ impl Engine {
                 read_ads: false,
                 unchanged_tracked: None,
                 screenshot_probes: Some(probes),
+                include_software_packages: include_sw,
             },
         ) {
             Ok(w) => w,
@@ -1584,9 +1730,35 @@ impl Engine {
                     failed: true,
                     ..PreviewSummary::default()
                 };
+                if self.ledger.folders[idx].mode == FolderMode::SettingUp {
+                    self.ledger.folders[idx].software_packages_rechecking = false;
+                }
                 self.ledger.folders[idx].preview = Some(summary.clone());
                 return Some((summary, Vec::new()));
             }
+        };
+        let mut blocked_prefixes = walk.mounts_out.clone();
+        blocked_prefixes.extend(walk.unreachable_prefixes.iter().cloned());
+        let preview_excluded = if !include_sw {
+            let (next_excluded, next_silent, effective_retire) =
+                reconcile_excluded_packages(&self.ledger.folders[idx], &walk, &blocked_prefixes);
+            if !effective_retire.is_empty() {
+                walk.files
+                    .retain(|f| !path_under_prefixes_ci(&f.rel_path, &effective_retire));
+            }
+            if self.ledger.folders[idx].mode == FolderMode::SettingUp {
+                self.ledger.folders[idx].software_packages_rechecking = false;
+                self.ledger.folders[idx].excluded_packages = next_excluded.clone();
+                self.ledger.folders[idx].silent_excluded_packages = next_silent;
+            }
+            next_excluded
+        } else {
+            if self.ledger.folders[idx].mode == FolderMode::SettingUp {
+                self.ledger.folders[idx].software_packages_rechecking = false;
+                self.ledger.folders[idx].excluded_packages.clear();
+                self.ledger.folders[idx].silent_excluded_packages.clear();
+            }
+            Vec::new()
         };
         self.ledger.folders[idx].is_cloud_folder =
             self.platform.is_cloud_folder(&root) || walk.saw_cloud_entries;
@@ -1594,6 +1766,7 @@ impl Engine {
         let mut summary = PreviewSummary {
             span: Some(span),
             unreadable: walk.unreadable,
+            excluded_packages: preview_excluded,
             first_date: (span != Span::All)
                 .then(|| self.platform.stamp_at(from_ms).rfc3339()[..10].to_owned()),
             ..PreviewSummary::default()
@@ -1773,6 +1946,8 @@ impl Engine {
         let from_ms = span_start_ms(span, stamp, |seconds| self.platform.offset_s_at(seconds));
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
+        let include_sw = self.ledger.folders[idx].includes_software_packages();
+        let software_choice_epoch = self.ledger.folders[idx].software_choice_epoch;
         let was_setting_up = self.ledger.folders[idx].mode == FolderMode::SettingUp;
         let was_returning = self.ledger.folders[idx].returning;
         let restored_paused = self.ledger.folders[idx].held_paused;
@@ -1783,7 +1958,7 @@ impl Engine {
             .local_screenshot_probes
             .entry(folder_id.to_owned())
             .or_default();
-        let walk = walk_folder_with_options(
+        let mut walk = match walk_folder_with_options(
             &root,
             &*self.platform,
             WalkOptions {
@@ -1791,11 +1966,19 @@ impl Engine {
                 read_ads: true,
                 unchanged_tracked: None,
                 screenshot_probes: Some(probes),
+                include_software_packages: include_sw,
             },
-        )
-        .map_err(|_| "unreadable".to_owned())?;
+        ) {
+            Ok(w) => w,
+            Err(_) => {
+                self.ledger.folders[idx].software_packages_rechecking = false;
+                return Err("unreadable".to_owned());
+            }
+        };
         let is_cloud_folder = self.platform.is_cloud_folder(&root) || walk.saw_cloud_entries;
-        let photo_walk_snapshot = (opted_in && kinds.photos).then(|| PendingPhotoWalk::of(&walk));
+
+        let mut blocked_prefixes = walk.mounts_out.clone();
+        blocked_prefixes.extend(walk.unreachable_prefixes.iter().cloned());
 
         let folder = &mut self.ledger.folders[idx];
         folder.mode = if folder.held_paused || folder.mode == FolderMode::Paused {
@@ -1810,7 +1993,36 @@ impl Engine {
         folder.attention = None;
         folder.last_checked_ms = Some(stamp.ms);
         folder.last_walk_complete = walk.complete;
-        let listed = walk
+        folder.software_packages_rechecking = false;
+        let cleared_span_prefixes: Vec<String>;
+        let effective_retire: Vec<String>;
+        if include_sw {
+            folder.excluded_packages.clear();
+            folder.silent_excluded_packages.clear();
+            effective_retire = Vec::new();
+            cleared_span_prefixes = folder
+                .software_span_prefixes
+                .iter()
+                .filter(|prefix| !prefix_overlaps_blocked_ci(prefix, &blocked_prefixes))
+                .cloned()
+                .collect();
+        } else {
+            let (next_excluded, next_silent, retire) =
+                reconcile_excluded_packages(folder, &walk, &blocked_prefixes);
+            if !retire.is_empty() {
+                walk.files
+                    .retain(|f| !path_under_prefixes_ci(&f.rel_path, &retire));
+            }
+            retire_software_packages(folder, &retire);
+            folder.excluded_packages = next_excluded;
+            folder.silent_excluded_packages = next_silent;
+            folder.software_span_prefixes.clear();
+            effective_retire = retire;
+            cleared_span_prefixes = Vec::new();
+        }
+        let photo_walk_snapshot =
+            (opted_in && kinds.photos).then(|| PendingPhotoWalk::of(&walk, software_choice_epoch));
+        let listed: BTreeSet<String> = walk
             .files
             .iter()
             .map(|file| file.rel_path.clone())
@@ -1841,12 +2053,16 @@ impl Engine {
             if held.contains(&file.rel_path) {
                 continue;
             }
-            if folder.files.get(&file.rel_path).is_some_and(|existing| {
-                existing.delivered_to_journal || existing.pending_revision_save_ms.is_some()
-            }) {
-                continue;
+            if let Some(existing) = folder.files.get_mut(&file.rel_path) {
+                if existing.delivered_to_journal {
+                    existing.excluded_software_package = false;
+                    continue;
+                }
+                if existing.pending_revision_save_ms.is_some() {
+                    continue;
+                }
             }
-            let sight = folder.inventory.sight(
+            let sight = folder.inventory.sight_ci(
                 &file.rel_path,
                 file.metadata.modified_ms,
                 stamp.ms,
@@ -1866,6 +2082,7 @@ impl Engine {
                         delivery: DeliveryMode::Ignore,
                         delivered_to_journal: false,
                         excluded_before_span: true,
+                        excluded_software_package: false,
                         last_sent_hash: None,
                         last_note_text: None,
                         last_note_ms: None,
@@ -2010,6 +2227,7 @@ impl Engine {
                     delivery,
                     delivered_to_journal: false,
                     excluded_before_span: false,
+                    excluded_software_package: false,
                     last_sent_hash: None,
                     last_note_text: None,
                     last_note_ms: None,
@@ -2043,12 +2261,40 @@ impl Engine {
             }
             self.save_photo_state(folder_id);
         }
-        let folder = &mut self.ledger.folders[idx];
-        folder
-            .inventory
-            .finish(stamp.ms, walk.complete, &walk.mounts_out, &listed, |path| {
-                folder.files.contains_key(path)
+        if !include_sw && !effective_retire.is_empty() {
+            self.cloud_file_set_aside.retain(|(fid, rel), _| {
+                fid != folder_id || !path_under_prefixes_ci(rel, &effective_retire)
             });
+        }
+        let folder = &mut self.ledger.folders[idx];
+        let cleared_set: BTreeSet<&str> =
+            cleared_span_prefixes.iter().map(String::as_str).collect();
+        let mut outside_prefixes = blocked_prefixes;
+        if !include_sw {
+            outside_prefixes.extend(effective_retire.iter().cloned());
+        } else {
+            for prefix in &folder.software_span_prefixes {
+                if !cleared_set.contains(prefix.as_str()) {
+                    outside_prefixes.insert(prefix.clone());
+                }
+            }
+        }
+        folder.inventory.finish(
+            stamp.ms,
+            walk.complete,
+            &outside_prefixes,
+            &listed,
+            |path| folder.files.contains_key(path),
+        );
+        for prefix in &cleared_span_prefixes {
+            folder.files.retain(|rel, tracked| {
+                !(tracked.excluded_software_package
+                    && path_in_prefix_ci(rel, prefix)
+                    && !listed.contains(rel))
+            });
+            folder.software_span_prefixes.remove(prefix);
+            folder.inventory.cover_prefix_ci(prefix);
+        }
         self.save_choice();
         Ok(())
     }
@@ -2119,6 +2365,9 @@ impl Engine {
         folder.cloud_waiting = 0;
         folder.cloud_waiting_bytes = 0;
         folder.cloud_pause_reason = CloudDownloadPauseReason::None;
+        folder.software_span_prefixes.clear();
+        folder.software_packages_rechecking = false;
+        folder.software_choice_epoch = folder.software_choice_epoch.wrapping_add(1);
         self.local_screenshot_probes.remove(folder_id);
         if opted_in {
             self.ledger
@@ -2126,6 +2375,7 @@ impl Engine {
                 .insert(folder_id.to_owned());
             if let Some(ps) = self.photo_states.get_mut(folder_id) {
                 ps.pending_wanted.clear();
+                ps.uncovered_software_prefixes.clear();
                 self.save_photo_state(folder_id);
             }
         }
@@ -2211,8 +2461,12 @@ impl Engine {
             folder.pending_cloud_releases.clear();
             folder.pending_photo_walk = None;
             folder.left_names.clear();
+            folder.software_span_prefixes.clear();
+            folder.software_packages_rechecking = false;
+            folder.software_choice_epoch = folder.software_choice_epoch.wrapping_add(1);
             for tracked in folder.files.values_mut() {
                 tracked.delivered_to_journal = false;
+                tracked.excluded_software_package = false;
                 tracked.last_sent_hash = None;
                 tracked.last_note_text = None;
                 tracked.last_note_ms = None;
@@ -2228,6 +2482,7 @@ impl Engine {
             self.read_photos_again(&id, true);
             if let Some(ps) = self.photo_states.get_mut(&id) {
                 ps.restart_setup();
+                ps.uncovered_software_prefixes.clear();
                 ps.pause_dirty = held_paused;
                 self.save_photo_state(&id);
             }
@@ -2316,6 +2571,8 @@ impl Engine {
         self.read_photos_again(&folder_id, false);
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
+        let include_sw = self.ledger.folders[idx].includes_software_packages();
+        let software_choice_epoch = self.ledger.folders[idx].software_choice_epoch;
         let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
         let holds_photos = self.holds_photos(&self.ledger.folders[idx]);
         let opted_in = self.ledger.folders[idx].photo_path_opted_in == Some(true);
@@ -2330,7 +2587,7 @@ impl Engine {
             .local_screenshot_probes
             .entry(folder_id.clone())
             .or_default();
-        let walk = match walk_folder_with_options(
+        let mut walk = match walk_folder_with_options(
             &root,
             &*self.platform,
             WalkOptions {
@@ -2338,6 +2595,7 @@ impl Engine {
                 read_ads: true,
                 unchanged_tracked: Some(&self.ledger.folders[idx].files),
                 screenshot_probes: Some(probes),
+                include_software_packages: include_sw,
             },
         ) {
             Ok(w) => {
@@ -2346,25 +2604,74 @@ impl Engine {
                 self.ledger.folders[idx].is_cloud_folder =
                     self.platform.is_cloud_folder(&root) || w.saw_cloud_entries;
                 self.ledger.folders[idx].last_walk_complete = false;
+                self.ledger.folders[idx].software_packages_rechecking = false;
                 self.ledger.folders[idx].cant_read = w.unreadable;
                 w
             }
             Err(ListingError::Missing) => {
                 self.ledger.folders[idx].attention = Some(FolderAttention::Missing);
                 self.ledger.folders[idx].last_checked_ms = Some(now_ms);
+                self.ledger.folders[idx].software_packages_rechecking = false;
                 return (false, 0);
             }
             Err(ListingError::Incomplete(_)) => {
                 self.ledger.folders[idx].attention = Some(FolderAttention::Unreadable);
                 self.ledger.folders[idx].last_checked_ms = Some(now_ms);
+                self.ledger.folders[idx].software_packages_rechecking = false;
                 return (false, 0);
             }
         };
 
+        let mut changed = false;
+        let mut blocked_prefixes = walk.mounts_out.clone();
+        blocked_prefixes.extend(walk.unreachable_prefixes.iter().cloned());
+
+        let effective_retire: Vec<String>;
+        if !include_sw {
+            let (next_excluded, next_silent, retire) =
+                reconcile_excluded_packages(&self.ledger.folders[idx], &walk, &blocked_prefixes);
+            if !retire.is_empty() {
+                walk.files
+                    .retain(|f| !path_under_prefixes_ci(&f.rel_path, &retire));
+            }
+            changed |= retire_software_packages(&mut self.ledger.folders[idx], &retire);
+            if !retire.is_empty() {
+                self.cloud_file_set_aside.retain(|(fid, rel), _| {
+                    fid != &folder_id || !path_under_prefixes_ci(rel, &retire)
+                });
+            }
+            let folder = &mut self.ledger.folders[idx];
+            if folder.excluded_packages != next_excluded {
+                folder.excluded_packages = next_excluded;
+                changed = true;
+            }
+            if folder.silent_excluded_packages != next_silent {
+                folder.silent_excluded_packages = next_silent;
+                changed = true;
+            }
+            if !folder.software_span_prefixes.is_empty() {
+                folder.software_span_prefixes.clear();
+                changed = true;
+            }
+            effective_retire = retire;
+        } else {
+            effective_retire = Vec::new();
+            let folder = &mut self.ledger.folders[idx];
+            if !folder.excluded_packages.is_empty() {
+                folder.excluded_packages.clear();
+                changed = true;
+            }
+            if !folder.silent_excluded_packages.is_empty() {
+                folder.silent_excluded_packages.clear();
+                changed = true;
+            }
+        }
+
         if self.ledger.folders[idx].photo_downloads_waiting {
             self.recover_photo_downloads(idx, Some(&walk));
         }
-        let photo_walk = (opted_in && kinds.photos).then(|| PendingPhotoWalk::of(&walk));
+        let photo_walk =
+            (opted_in && kinds.photos).then(|| PendingPhotoWalk::of(&walk, software_choice_epoch));
         self.ledger.folders[idx].pending_photo_walk = None;
         if shared_photo_path {
             self.ledger.folders[idx].pending_photo_walk = photo_walk;
@@ -2375,13 +2682,13 @@ impl Engine {
             self.save_photo_state(&folder_id);
         }
 
-        let mut changed = false;
         let mut seen_paths: BTreeSet<String> = BTreeSet::new();
         let mut inventory = self.ledger.folders[idx].inventory.clone();
         let mut new_candidates: Vec<WalkedFile> = Vec::new();
         let mut modified_candidates: Vec<WalkedFile> = Vec::new();
         let mut re_dehydrated_cloud: Vec<WalkedFile> = Vec::new();
         let mut unsettled_new: BTreeSet<String> = BTreeSet::new();
+        let mut unsettled_paths: BTreeSet<String> = BTreeSet::new();
 
         for file in walk.files {
             // Every present entry — local OR online-only cloud placeholder — is
@@ -2417,9 +2724,14 @@ impl Engine {
                 }
             }
             if !settled(now_ms, file.metadata.modified_ms, SETTLE_MS) {
+                unsettled_paths.insert(file.rel_path.clone());
                 if !self.ledger.folders[idx].files.contains_key(&file.rel_path) {
-                    let sight =
-                        inventory.sight(&file.rel_path, file.metadata.modified_ms, now_ms, false);
+                    let sight = inventory.sight_ci(
+                        &file.rel_path,
+                        file.metadata.modified_ms,
+                        now_ms,
+                        false,
+                    );
                     if file.is_placeholder {
                         inventory.skipped(&file.rel_path);
                     } else {
@@ -2449,6 +2761,10 @@ impl Engine {
             match self.ledger.folders[idx].files.get_mut(&file.rel_path) {
                 None => new_candidates.push(file),
                 Some(tracked) => {
+                    if tracked.excluded_software_package {
+                        tracked.excluded_software_package = false;
+                        changed = true;
+                    }
                     if file.is_placeholder && tracked.fetched_from_cloud {
                         // Already dehydrated on disk; no longer needs release.
                         tracked.fetched_from_cloud = false;
@@ -2545,7 +2861,11 @@ impl Engine {
                 .iter()
                 .filter(|(rel, tracked)| {
                     !seen_paths.contains(*rel)
-                        && !is_under_any(rel, &walk.mounts_out)
+                        && !tracked.excluded_software_package
+                        && (include_sw || !path_under_prefixes_ci(rel, &effective_retire))
+                        && !blocked_prefixes
+                            .iter()
+                            .any(|sub| path_in_prefix_ci(rel, sub))
                         && tracked
                             .file_id
                             .as_ref()
@@ -2556,6 +2876,34 @@ impl Engine {
         } else {
             Vec::new()
         };
+
+        // Reclaim retired `excluded_software_package` entries only when the
+        // package directory was actually removed from disk on a complete listing
+        // and is not beneath any downed mount or unreachable directory.
+        if !include_sw && walk.complete {
+            let before_gc = self.ledger.folders[idx].files.len();
+            self.ledger.folders[idx].files.retain(|rel, tracked| {
+                if !tracked.excluded_software_package {
+                    return true;
+                }
+                if seen_paths.contains(rel) {
+                    return true;
+                }
+                if path_under_prefixes_ci(rel, &effective_retire) {
+                    return true;
+                }
+                if blocked_prefixes
+                    .iter()
+                    .any(|sub| path_in_prefix_ci(rel, sub))
+                {
+                    return true;
+                }
+                false
+            });
+            if self.ledger.folders[idx].files.len() != before_gc {
+                changed = true;
+            }
+        }
 
         // Match renames first: same stable file_id OR same (size, sha256).
         let mut matched_disappeared: BTreeSet<String> = BTreeSet::new();
@@ -2833,6 +3181,11 @@ impl Engine {
 
         let mut cloud_candidates: Vec<WalkedFile> = re_dehydrated_cloud;
         let span_from_ms = self.ledger.folders[idx].span_from_ms;
+        let sw_span_prefixes: Vec<String> = self.ledger.folders[idx]
+            .software_span_prefixes
+            .iter()
+            .cloned()
+            .collect();
         let folder_id = self.ledger.folders[idx].id.clone();
         // When each path was last left, whether or not that has gone yet.
         let mut left_ms = self.ledger.folders[idx].left_names.clone();
@@ -2849,10 +3202,38 @@ impl Engine {
 
         // Newly appeared files.
         for file in remaining_new {
-            let sight = inventory.sight(&file.rel_path, file.metadata.modified_ms, now_ms, false);
-            inventory.settled(&file.rel_path);
             if is_stopped(stop) {
                 return (changed, 0);
+            }
+            let under_sw_span = !sw_span_prefixes.is_empty()
+                && path_under_prefixes_ci(&file.rel_path, &sw_span_prefixes);
+            let sight =
+                inventory.sight_ci(&file.rel_path, file.metadata.modified_ms, now_ms, false);
+            inventory.settled(&file.rel_path);
+            if under_sw_span && span_from_ms.is_some_and(|from| file.metadata.modified_ms < from) {
+                self.ledger.folders[idx].files.insert(
+                    file.rel_path.clone(),
+                    TrackedFile {
+                        rel_path: file.rel_path,
+                        file_id: file.file_id,
+                        size_bytes: file.size_bytes,
+                        mtime_ns: file.mtime_ns,
+                        content_hash: None,
+                        kind: FileKind::Other,
+                        delivery: DeliveryMode::Ignore,
+                        delivered_to_journal: false,
+                        excluded_before_span: true,
+                        excluded_software_package: false,
+                        last_sent_hash: None,
+                        last_note_text: None,
+                        last_note_ms: None,
+                        pending_revision_save_ms: None,
+                        pending_revision_hash: None,
+                        fetched_from_cloud: false,
+                    },
+                );
+                changed = true;
+                continue;
             }
             if file.is_placeholder {
                 if span_from_ms.is_some_and(|from| file.metadata.modified_ms < from) {
@@ -2868,6 +3249,7 @@ impl Engine {
                             delivery: DeliveryMode::Ignore,
                             delivered_to_journal: false,
                             excluded_before_span: true,
+                            excluded_software_package: false,
                             last_sent_hash: None,
                             last_note_text: None,
                             last_note_ms: None,
@@ -2887,6 +3269,9 @@ impl Engine {
                     &self.supported,
                     shared_photo_path,
                 ) {
+                    if under_sw_span {
+                        inventory.defer(&file.rel_path, sight);
+                    }
                     cloud_candidates.push(file);
                     continue;
                 }
@@ -2904,6 +3289,8 @@ impl Engine {
                 }
                 let ev_ms = sight.at_ms;
                 let ev_stamp = self.platform.stamp_at(ev_ms);
+                let window_end_ms = ev_stamp.window_end_ms();
+                let is_backfill = under_sw_span && window_end_ms <= now_ms;
                 let event_id = event_id_for(&folder_id, &file.rel_path, ActivityVerb::Added, ev_ms);
                 self.ledger.folders[idx].pending.push(PendingEvent {
                     id: event_id,
@@ -2917,17 +3304,21 @@ impl Engine {
                     observed_ms: now_ms,
                     offset_s: ev_stamp.offset_s,
                     window: ev_stamp.window(),
-                    window_end_ms: ev_stamp.window_end_ms(),
+                    window_end_ms,
                     metadata: file.metadata,
                     content_hash: None,
                     note_payload: None,
                     note_is_diff: false,
                     is_revision: false,
-                    backfill: false,
+                    backfill: is_backfill,
                     retry_at_ms: None,
                     content_refused: false,
                     tries: 0,
                 });
+                if is_backfill {
+                    self.ledger.folders[idx].backfill_total =
+                        self.ledger.folders[idx].backfill_total.saturating_add(1);
+                }
                 self.ledger.folders[idx].files.insert(
                     file.rel_path.clone(),
                     TrackedFile {
@@ -2940,6 +3331,7 @@ impl Engine {
                         delivery,
                         delivered_to_journal: false,
                         excluded_before_span: false,
+                        excluded_software_package: false,
                         last_sent_hash: None,
                         last_note_text: None,
                         last_note_ms: None,
@@ -3014,6 +3406,7 @@ impl Engine {
                             delivery: DeliveryMode::Ignore,
                             delivered_to_journal: false,
                             excluded_before_span: false,
+                            excluded_software_package: false,
                             last_sent_hash: None,
                             last_note_text: None,
                             last_note_ms: None,
@@ -3061,9 +3454,10 @@ impl Engine {
             let ev_stamp = self.platform.stamp_at(ev_ms);
             let window_end_ms = ev_stamp.window_end_ms();
             let event_id = event_id_for(&folder_id, &file.rel_path, ActivityVerb::Added, ev_ms);
-            let is_backfill = arrived_from_cloud
+            let is_backfill = (arrived_from_cloud
                 && window_end_ms <= now_ms
-                && self.ledger.folders[idx].backfill_total > 0;
+                && self.ledger.folders[idx].backfill_total > 0)
+                || (under_sw_span && window_end_ms <= now_ms);
             if is_backfill {
                 self.ledger.folders[idx].backfill_total =
                     self.ledger.folders[idx].backfill_total.saturating_add(1);
@@ -3104,6 +3498,7 @@ impl Engine {
                     delivery,
                     delivered_to_journal: false,
                     excluded_before_span: false,
+                    excluded_software_package: false,
                     last_sent_hash: None,
                     last_note_text: None,
                     last_note_ms: None,
@@ -3525,13 +3920,54 @@ impl Engine {
         }
 
         let folder = &mut self.ledger.folders[idx];
+        let clearable_prefixes: Vec<String> = if include_sw {
+            folder
+                .software_span_prefixes
+                .iter()
+                .filter(|prefix| {
+                    !prefix_overlaps_blocked_ci(prefix, &blocked_prefixes)
+                        && !unsettled_paths
+                            .iter()
+                            .any(|rel| path_in_prefix_ci(rel, prefix))
+                })
+                .cloned()
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let clearable_set: BTreeSet<&str> = clearable_prefixes.iter().map(String::as_str).collect();
+        let mut finish_outside = blocked_prefixes;
+        if !include_sw {
+            finish_outside.extend(effective_retire.iter().cloned());
+        } else {
+            for prefix in &folder.software_span_prefixes {
+                if !clearable_set.contains(prefix.as_str()) {
+                    finish_outside.insert(prefix.clone());
+                }
+            }
+        }
         inventory.finish(
             now_ms,
             walk.complete,
-            &walk.mounts_out,
+            &finish_outside,
             &seen_paths,
             |path| folder.files.contains_key(path),
         );
+        for prefix in &clearable_prefixes {
+            let before_gc = folder.files.len();
+            folder.files.retain(|rel, tracked| {
+                !(tracked.excluded_software_package
+                    && path_in_prefix_ci(rel, prefix)
+                    && !seen_paths.contains(rel))
+            });
+            if folder.files.len() != before_gc {
+                changed = true;
+            }
+            if folder.software_span_prefixes.remove(prefix) {
+                changed = true;
+            }
+            inventory.cover_prefix_ci(prefix);
+        }
         if inventory != folder.inventory {
             folder.inventory = inventory;
             changed = true;
@@ -4367,6 +4803,9 @@ impl Engine {
                     cloud_waiting: f.cloud_waiting,
                     cloud_waiting_bytes: f.cloud_waiting_bytes,
                     cloud_pause_reason: f.cloud_pause_reason,
+                    include_software_packages: f.includes_software_packages(),
+                    excluded_packages: f.excluded_packages.clone(),
+                    software_packages_rechecking: f.software_packages_rechecking,
                     photo_path_opted_in: f.photo_path_opted_in == Some(true),
                     photo_interpretation,
                     keep_originals,
@@ -4470,9 +4909,16 @@ impl Engine {
                 temp.plan_metadata_probes(&pending.all_walked, &pending.photo_walked, false)
             } else {
                 let ps = self.photo_states.entry(folder_id.clone()).or_default();
+                let mut state_changed = false;
+                if !ps.uncovered_software_prefixes.is_empty() && !ps.has_photo_history_opted_in() {
+                    state_changed |= ps.hold_out_uncovered_software_photos(
+                        &pending.all_walked,
+                        &pending.mounts_out,
+                    );
+                }
                 let probes =
                     ps.plan_metadata_probes(&pending.all_walked, &pending.photo_walked, false);
-                if !probes.is_empty() {
+                if state_changed || !probes.is_empty() {
                     self.save_photo_state(&folder_id);
                 }
                 probes
@@ -4486,6 +4932,7 @@ impl Engine {
                 mounts: pending.mounts,
                 mounts_out: pending.mounts_out,
                 probes,
+                software_choice_epoch: pending.software_choice_epoch,
             });
         }
         plans
@@ -4500,7 +4947,10 @@ impl Engine {
         let Some(folder) = self.ledger.folders.iter().find(|f| f.id == plan.folder_id) else {
             return;
         };
-        if !self.shared_photo_path_active(folder) || !folder.kinds.photos {
+        if !self.shared_photo_path_active(folder)
+            || !folder.kinds.photos
+            || folder.software_choice_epoch != plan.software_choice_epoch
+        {
             return;
         }
         let is_new = !self.photo_states.contains_key(&plan.folder_id);
@@ -4508,7 +4958,11 @@ impl Engine {
         if is_new {
             ps.prepare_new_folder_setup();
         }
-        let changed = ps.apply_walk_and_probes(
+        let mut changed = false;
+        if !ps.uncovered_software_prefixes.is_empty() && !ps.has_photo_history_opted_in() {
+            changed |= ps.hold_out_uncovered_software_photos(&plan.all_walked, &plan.mounts_out);
+        }
+        changed |= ps.apply_walk_and_probes(
             &plan.all_walked,
             &plan.photo_walked,
             results,
@@ -4517,6 +4971,10 @@ impl Engine {
             &plan.mounts_out,
             false,
         );
+        if !ps.uncovered_software_prefixes.is_empty() {
+            changed |=
+                ps.complete_uncovered_software_prefixes(&plan.photo_walked, &plan.mounts_out);
+        }
         if changed || is_new {
             self.save_photo_state(&plan.folder_id);
         }
@@ -4814,6 +5272,7 @@ impl Engine {
         if !ps.needs_full_scan
             || ps.needs_walk_before_full_scan
             || ps.needs_initial_seed_reconcile
+            || !ps.uncovered_software_prefixes.is_empty()
             || ps.retry_after_ms.is_some_and(|at| at > now_ms)
         {
             return None;
@@ -5899,6 +6358,16 @@ pub struct ExistingFiles {
 /// opting into the shared photo path without history.
 #[must_use]
 pub fn walk_existing_files_for_opt_in(root: &Path, platform: &dyn FolderPlatform) -> ExistingFiles {
+    walk_existing_files_for_opt_in_with_options(root, platform, false)
+}
+
+/// Like `walk_existing_files_for_opt_in`, honoring `include_software_packages`.
+#[must_use]
+pub fn walk_existing_files_for_opt_in_with_options(
+    root: &Path,
+    platform: &dyn FolderPlatform,
+    include_software_packages: bool,
+) -> ExistingFiles {
     walk_folder_with_options(
         root,
         platform,
@@ -5907,11 +6376,13 @@ pub fn walk_existing_files_for_opt_in(root: &Path, platform: &dyn FolderPlatform
             read_ads: false,
             unchanged_tracked: None,
             screenshot_probes: None,
+            include_software_packages,
         },
     )
     .map(|mut walk| {
         let (files, _) = walked_to_photo_files(&walk.files, &walk.mounts);
-        let complete = walk.complete && walk.mounts_out.is_empty();
+        let complete =
+            walk.complete && walk.mounts_out.is_empty() && walk.unreachable_prefixes.is_empty();
         walk.mounts.append(&mut walk.mounts_out);
         ExistingFiles {
             files: files.iter().map(PreOptInEntry::of).collect(),
@@ -6191,7 +6662,7 @@ fn queue_note_change(
         .find(|ev| ev.rel_path == rel_path && ev.verb == ActivityVerb::Added);
     let sight = folder
         .inventory
-        .sight(&rel_path, change.metadata.modified_ms, now_ms, true);
+        .sight_ci(&rel_path, change.metadata.modified_ms, now_ms, true);
     let already_there = original.map_or(sight.already_there, |ev| ev.already_there);
     let mut event_ms = change_ms(sight.at_ms, last, now_ms);
     if let Some(ev) = original
@@ -6515,17 +6986,151 @@ fn event_id_for(folder_id: &str, rel_path: &str, verb: ActivityVerb, event_ms: i
     sha256_hex(raw.as_bytes())
 }
 
+fn prefix_overlaps_blocked_ci(prefix: &str, blocked: &BTreeSet<String>) -> bool {
+    blocked
+        .iter()
+        .any(|b| path_in_prefix_ci(prefix, b) || path_in_prefix_ci(b, prefix))
+}
+
+/// Merge fresh walk exclusions with previously-excluded prefixes that overlap
+/// downed mounts or unreachable/cloud-deferred directories, returning
+/// `(excluded_packages, silent_excluded_packages, effective_retire)`.
+fn reconcile_excluded_packages(
+    folder: &FolderRecord,
+    walk: &WalkOutcome,
+    blocked_prefixes: &BTreeSet<String>,
+) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let mut next_excluded = walk.excluded_packages.clone();
+    let mut next_silent = walk.silent_excluded_packages.clone();
+    if !blocked_prefixes.is_empty() {
+        for prev in &folder.excluded_packages {
+            if prefix_overlaps_blocked_ci(prev, blocked_prefixes) {
+                next_excluded.push(prev.clone());
+            }
+        }
+        for prev in &folder.silent_excluded_packages {
+            if prefix_overlaps_blocked_ci(prev, blocked_prefixes) {
+                next_silent.push(prev.clone());
+            }
+        }
+        next_excluded = merge_package_prefixes(next_excluded);
+        next_silent.retain(|p| !path_under_prefixes_ci(p, &next_excluded));
+        next_silent = merge_package_prefixes(next_silent);
+    }
+    let mut retire = walk.retire_prefixes.clone();
+    retire.extend(next_excluded.iter().cloned());
+    retire.extend(next_silent.iter().cloned());
+    let effective_retire = merge_package_prefixes(retire);
+    (next_excluded, next_silent, effective_retire)
+}
+
+/// Silently retire pending events and tracked files beneath `retire_prefixes`
+/// while `include_software_packages` is off. Delivered records remain in
+/// `folder.files` with `excluded_software_package = true` so zero `removed`
+/// lines fire and toggling back on does not duplicate already-delivered items.
+fn retire_software_packages(folder: &mut FolderRecord, retire_prefixes: &[String]) -> bool {
+    if retire_prefixes.is_empty() {
+        return false;
+    }
+    let mut changed = false;
+    let before_pending = folder.pending.len();
+    let mut dropped_backfill = 0u64;
+    folder.pending.retain(|ev| {
+        if path_under_prefixes_ci(&ev.rel_path, retire_prefixes) {
+            if ev.backfill {
+                dropped_backfill += 1;
+            }
+            return false;
+        }
+        true
+    });
+    if folder.pending.len() != before_pending {
+        changed = true;
+        if dropped_backfill > 0 {
+            folder.backfill_total = folder.backfill_total.saturating_sub(dropped_backfill);
+            if !folder.pending.iter().any(|ev| ev.backfill) {
+                folder.backfill_total = 0;
+                folder.backfill_done = 0;
+            }
+        }
+    }
+
+    let mut drop_undelivered = Vec::new();
+    for (rel, tracked) in &mut folder.files {
+        if !path_under_prefixes_ci(rel, retire_prefixes) {
+            continue;
+        }
+        if !tracked.delivered_to_journal {
+            drop_undelivered.push(rel.clone());
+        } else if !tracked.excluded_software_package
+            || tracked.pending_revision_save_ms.is_some()
+            || tracked.pending_revision_hash.is_some()
+            || tracked.fetched_from_cloud
+        {
+            tracked.excluded_software_package = true;
+            tracked.pending_revision_save_ms = None;
+            tracked.pending_revision_hash = None;
+            tracked.fetched_from_cloud = false;
+            changed = true;
+        }
+    }
+    for rel in drop_undelivered {
+        folder.files.remove(&rel);
+        changed = true;
+    }
+
+    let before_req = folder.cloud_requested.len();
+    folder
+        .cloud_requested
+        .retain(|r| !path_under_prefixes_ci(&r.rel_path, retire_prefixes));
+    if folder.cloud_requested.len() != before_req {
+        changed = true;
+    }
+    changed
+}
+
 struct WalkOptions<'a> {
     allow_cloud_dir_list: bool,
     read_ads: bool,
     unchanged_tracked: Option<&'a BTreeMap<String, TrackedFile>>,
     screenshot_probes: Option<&'a mut HashMap<String, (u64, i128, bool)>>,
+    include_software_packages: bool,
 }
 
-/// Recursively walk `root`, including online-only cloud placeholders without
-/// hydrating file contents or reading ADS metadata on them, descending into
-/// placeholder folders, skipping partial downloads / junk / hidden-system
-/// entries, and confining symlinks/junctions inside `canonical_root`.
+struct DirWork {
+    dir: PathBuf,
+    prefix: String,
+    name: String,
+    sibling_dirs: Arc<Vec<String>>,
+    sibling_files: Arc<Vec<String>>,
+}
+
+struct PendingSubdir {
+    canon_raw: PathBuf,
+    canon_clean: PathBuf,
+    rel_path: String,
+    name: String,
+    is_disk: bool,
+    is_placeholder: bool,
+}
+
+struct RawFileEntry {
+    rel_path: String,
+    abs_path: PathBuf,
+    file_id: Option<String>,
+    size_bytes: u64,
+    mtime_ns: i128,
+    base_meta: PlatformMetadata,
+    fs_meta: fs::Metadata,
+    is_placeholder: bool,
+}
+
+/// Recursively walk `root` in three stages:
+/// 1. Metadata-only directory traversal + Phase A software-package pruning.
+/// 2. Phase B tree-level software-package detection & filtering (before ANY
+///    Zone.Identifier ADS read, PNG content probe, or cloud-entry accounting).
+/// 3. Post-filter ADS, screenshot-content, and privacy-interval probes ONLY on
+///    surviving non-package files.
 fn walk_folder_with_options(
     root: &Path,
     platform: &dyn FolderPlatform,
@@ -6557,14 +7162,44 @@ fn walk_folder_with_options(
         saw_cloud_entries: false,
         mounts: BTreeSet::new(),
         mounts_out: BTreeSet::new(),
+        unreachable_prefixes: BTreeSet::new(),
+        excluded_packages: Vec::new(),
+        silent_excluded_packages: Vec::new(),
+        retire_prefixes: Vec::new(),
     };
-    let mut stack: Vec<(PathBuf, String)> = vec![(canonical_raw.clone(), String::new())];
+    let empty_sibs: Arc<Vec<String>> = Arc::new(Vec::new());
+    let mut stack: Vec<DirWork> = vec![DirWork {
+        dir: canonical_raw.clone(),
+        prefix: String::new(),
+        name: String::new(),
+        sibling_dirs: Arc::clone(&empty_sibs),
+        sibling_files: Arc::clone(&empty_sibs),
+    }];
     let mut visited_dirs: BTreeSet<PathBuf> = BTreeSet::new();
     visited_dirs.insert(canonical_root.clone());
 
-    while let Some((dir, prefix)) = stack.pop() {
-        let dir_ids = platform.file_ids_in_dir(&dir);
-        let result = visit_directory(&dir, |entry| {
+    let mut phase_a_shown: Vec<String> = Vec::new();
+    let mut phase_a_silent: Vec<String> = Vec::new();
+    let mut raw_files: Vec<RawFileEntry> = Vec::new();
+    let mut empty_dirs: Vec<String> = Vec::new();
+    let mut placeholder_dirs: Vec<String> = Vec::new();
+    let mut broken_symlink_dirs: Vec<(String, u64)> = Vec::new();
+
+    while let Some(work) = stack.pop() {
+        let is_root = work.prefix.is_empty();
+        let dir_ids = platform.file_ids_in_dir(&work.dir);
+        let mut dir_had_entry_error = false;
+        let mut entry_errors: u64 = 0;
+        let mut dir_broken_symlinks: u64 = 0;
+        let mut child_dirs: Vec<String> = Vec::new();
+        let mut child_files: Vec<String> = Vec::new();
+        let mut pending_subdirs: Vec<PendingSubdir> = Vec::new();
+        let mut pending_files: Vec<RawFileEntry> = Vec::new();
+        let mut dir_mounts_out: Vec<String> = Vec::new();
+        let mut dir_deferred_cloud_subdirs: Vec<String> = Vec::new();
+        let mut dir_silent_cache_subdirs: Vec<String> = Vec::new();
+
+        let result = visit_directory(&work.dir, |entry| {
             let name_os = entry.file_name();
             let Some(name) = name_os.to_str() else {
                 return Ok(());
@@ -6576,9 +7211,18 @@ fn walk_folder_with_options(
                 return Ok(());
             }
             let abs_path = entry.path();
+            let rel_path = if is_root {
+                name.to_owned()
+            } else {
+                format!("{}/{name}", work.prefix)
+            };
             let Ok(sym_meta) = entry.metadata() else {
-                out.unreadable += 1;
-                out.complete = false;
+                if is_root || opts.include_software_packages {
+                    entry_errors += 1;
+                    out.unreachable_prefixes.insert(rel_path);
+                } else {
+                    dir_had_entry_error = true;
+                }
                 return Ok(());
             };
             if platform.is_hidden_or_system(&sym_meta) {
@@ -6587,72 +7231,84 @@ fn walk_folder_with_options(
             let is_link = match platform.is_symlink_or_non_cloud_reparse(&abs_path, &sym_meta) {
                 Ok(v) => v,
                 Err(_) => {
-                    out.unreadable += 1;
-                    out.complete = false;
+                    if is_root || opts.include_software_packages {
+                        entry_errors += 1;
+                        out.unreachable_prefixes.insert(rel_path);
+                    } else {
+                        dir_had_entry_error = true;
+                    }
                     return Ok(());
                 }
-            };
-            let rel_path = if prefix.is_empty() {
-                name.to_owned()
-            } else {
-                format!("{prefix}/{name}")
             };
             let is_disk = is_link && platform.is_disk_mount(&abs_path);
             if is_link && !symlink_stays_inside(&canonical_root, &abs_path) {
                 // What was on a disk that is out isn't gone.
                 if is_disk && fs::canonicalize(&abs_path).is_err() {
-                    out.mounts_out.insert(rel_path);
+                    dir_mounts_out.push(rel_path);
                 }
                 return Ok(());
             }
             let meta = if is_link {
-                let Ok(target_meta) = fs::metadata(&abs_path) else {
-                    out.unreadable += 1;
-                    out.complete = false;
-                    return Ok(());
-                };
-                target_meta
+                match fs::metadata(&abs_path) {
+                    Ok(target_meta) => target_meta,
+                    Err(err) if err.kind() == io::ErrorKind::NotFound => {
+                        dir_broken_symlinks += 1;
+                        return Ok(());
+                    }
+                    Err(_) => {
+                        if is_root || opts.include_software_packages {
+                            entry_errors += 1;
+                            out.unreachable_prefixes.insert(rel_path);
+                        } else {
+                            dir_had_entry_error = true;
+                        }
+                        return Ok(());
+                    }
+                }
             } else {
                 sym_meta
             };
             let is_placeholder = platform.is_cloud_placeholder(&abs_path, &meta);
-            if is_placeholder {
-                out.saw_cloud_entries = true;
-            }
             if rel_path.len() > 1024
                 || rel_path.contains('\\')
                 || rel_path.chars().any(char::is_control)
             {
                 return Ok(());
             }
-            // Check directory type BEFORE placeholder handling so cloud-only
-            // folders are walked (metadata-only) rather than skipped. While
-            // paused, metered, offline, or suspending, defer unpopulated cloud
-            // folders without marking their contents removed. Exclude photo
-            // library packages (`.photoslibrary`, `.lrdata`, etc.) completely.
             if meta.is_dir() {
                 if is_photo_library_package_dir(name) {
                     return Ok(());
                 }
+                child_dirs.push(name.to_owned());
+                if !opts.include_software_packages && is_silent_cache_dir_name(name) {
+                    dir_silent_cache_subdirs.push(rel_path);
+                    return Ok(());
+                }
                 if is_placeholder && !opts.allow_cloud_dir_list {
-                    out.complete = false;
+                    dir_deferred_cloud_subdirs.push(rel_path);
                     return Ok(());
                 }
                 match fs::canonicalize(&abs_path) {
                     Ok(canon_raw) => {
                         let canon_clean = strip_verbatim_prefix(&canon_raw);
-                        if crate::classify::path_starts_with_ci(&canon_clean, &canonical_root)
-                            && visited_dirs.insert(canon_clean)
-                        {
-                            if is_disk {
-                                out.mounts.insert(rel_path.clone());
-                            }
-                            stack.push((canon_raw, rel_path));
+                        if crate::classify::path_starts_with_ci(&canon_clean, &canonical_root) {
+                            pending_subdirs.push(PendingSubdir {
+                                canon_raw,
+                                canon_clean,
+                                rel_path,
+                                name: name.to_owned(),
+                                is_disk,
+                                is_placeholder,
+                            });
                         }
                     }
                     Err(_) => {
-                        out.unreadable += 1;
-                        out.complete = false;
+                        if is_root || opts.include_software_packages {
+                            entry_errors += 1;
+                            out.unreachable_prefixes.insert(rel_path);
+                        } else {
+                            dir_had_entry_error = true;
+                        }
                     }
                 }
                 return Ok(());
@@ -6660,6 +7316,7 @@ fn walk_folder_with_options(
             if !meta.is_file() {
                 return Ok(());
             }
+            child_files.push(name.to_owned());
             let size_bytes = meta.len();
             let mtime_ns = meta
                 .modified()
@@ -6669,84 +7326,16 @@ fn walk_folder_with_options(
                     Err(e) => -(e.duration().as_nanos() as i128),
                 })
                 .unwrap_or(0);
-            let by_name = platform.is_screenshot_by_name_with_own(&abs_path, own_folder.as_deref());
-            let (platform_meta, is_screenshot) = if is_placeholder {
-                if let Some(probes) = opts.screenshot_probes.as_deref_mut() {
-                    probes.remove(&rel_path);
-                }
-                // Never read Zone.Identifier ADS or file bytes on an online-only file.
-                (collect_metadata_no_ads(&abs_path, &meta), by_name)
-            } else {
-                let unchanged_tracked = opts
-                    .unchanged_tracked
-                    .and_then(|files| files.get(&rel_path))
-                    .is_some_and(|t| t.size_bytes == size_bytes && t.mtime_ns == mtime_ns);
-                let pm = if !opts.read_ads || unchanged_tracked {
-                    collect_metadata_no_ads(&abs_path, &meta)
-                } else {
-                    collect_metadata(root, &abs_path, &meta, platform)
-                };
-                let is_png = pm
-                    .extension
-                    .as_deref()
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case("png"));
-                let shot = if by_name {
-                    if let Some(probes) = opts.screenshot_probes.as_deref_mut() {
-                        probes.remove(&rel_path);
-                    }
-                    true
-                } else if !is_png {
-                    false
-                } else if let Some(probes) = opts.screenshot_probes.as_deref_mut() {
-                    if let Some(&(cached_size, cached_mtime, cached_shot)) = probes.get(&rel_path)
-                        && cached_size == size_bytes
-                        && cached_mtime == mtime_ns
-                    {
-                        seen_local_probes.insert(rel_path.clone());
-                        cached_shot
-                    } else if let Some(probed) =
-                        platform.is_screenshot_by_content(root, &abs_path, pm.extension.as_deref())
-                    {
-                        probes.insert(rel_path.clone(), (size_bytes, mtime_ns, probed));
-                        seen_local_probes.insert(rel_path.clone());
-                        probed
-                    } else {
-                        probes.remove(&rel_path);
-                        out.unreadable += 1;
-                        out.complete = false;
-                        return Ok(());
-                    }
-                } else if let Some(probed) =
-                    platform.is_screenshot_by_content(root, &abs_path, pm.extension.as_deref())
-                {
-                    probed
-                } else {
-                    out.unreadable += 1;
-                    out.complete = false;
-                    return Ok(());
-                };
-                (pm, shot)
-            };
-            if is_screenshot
-                && crate::platform::is_image_path(&abs_path)
-                && let Some(history) = platform.private_intervals()
-                && let Err(err) = history.check(&abs_path, &meta)
-            {
-                if err.kind() != io::ErrorKind::NotFound {
-                    out.complete = false;
-                    out.unreadable += 1;
-                }
-                return Ok(());
-            }
+            let base_meta = collect_metadata_no_ads(&abs_path, &meta);
             let file_id = dir_ids.get(&name_os).cloned();
-            out.files.push(WalkedFile {
+            pending_files.push(RawFileEntry {
                 rel_path,
                 abs_path,
                 file_id,
                 size_bytes,
                 mtime_ns,
-                metadata: platform_meta,
-                is_screenshot,
+                base_meta,
+                fs_meta: meta,
                 is_placeholder,
             });
             Ok(())
@@ -6754,17 +7343,222 @@ fn walk_folder_with_options(
 
         match result {
             Ok(()) => {}
-            Err(ListingError::Missing) if dir == canonical_raw => {
+            Err(ListingError::Missing) if is_root => {
                 return Err(ListingError::Missing);
             }
-            Err(ListingError::Incomplete(err)) if dir == canonical_raw => {
+            Err(ListingError::Incomplete(err)) if is_root => {
                 return Err(ListingError::Incomplete(err));
             }
             Err(_) => {
                 out.unreadable += 1;
                 out.complete = false;
+                out.unreachable_prefixes.insert(work.prefix);
+                continue;
             }
         }
+
+        if entry_errors > 0 {
+            out.unreadable += entry_errors;
+            out.complete = false;
+        }
+        // Complete-directory-only guard while filtering software packages:
+        // never classify a partial listing on non-symlink entry errors.
+        if !is_root && !opts.include_software_packages && dir_had_entry_error {
+            out.unreadable += 1;
+            out.complete = false;
+            out.unreachable_prefixes.insert(work.prefix);
+            continue;
+        }
+
+        if !is_root && !opts.include_software_packages {
+            let c_dirs: Vec<&str> = child_dirs.iter().map(String::as_str).collect();
+            let c_files: Vec<&str> = child_files.iter().map(String::as_str).collect();
+            let s_dirs: Vec<&str> = work.sibling_dirs.iter().map(String::as_str).collect();
+            let s_files: Vec<&str> = work.sibling_files.iter().map(String::as_str).collect();
+            match classify_immediate_dir(&work.name, &c_dirs, &c_files, &s_dirs, &s_files) {
+                ImmediateDirClass::SilentCache | ImmediateDirClass::ExcludeEmptyPackage => {
+                    phase_a_silent.push(work.prefix);
+                    continue;
+                }
+                ImmediateDirClass::ExcludePackage => {
+                    phase_a_shown.push(work.prefix);
+                    continue;
+                }
+                ImmediateDirClass::Keep => {}
+            }
+        }
+
+        if dir_broken_symlinks > 0 {
+            broken_symlink_dirs.push((work.prefix.clone(), dir_broken_symlinks));
+        }
+        for mount_out in dir_mounts_out {
+            out.mounts_out.insert(mount_out);
+        }
+        phase_a_silent.extend(dir_silent_cache_subdirs);
+        for deferred_cloud in dir_deferred_cloud_subdirs {
+            out.complete = false;
+            out.unreachable_prefixes.insert(deferred_cloud.clone());
+            placeholder_dirs.push(deferred_cloud);
+        }
+        if !is_root && child_dirs.is_empty() && child_files.is_empty() {
+            empty_dirs.push(format!("{}/", work.prefix));
+        }
+        raw_files.extend(pending_files);
+        let next_sib_dirs = Arc::new(child_dirs);
+        let next_sib_files = Arc::new(child_files);
+        for sub in pending_subdirs {
+            if sub.is_placeholder {
+                placeholder_dirs.push(sub.rel_path.clone());
+            }
+            if visited_dirs.insert(sub.canon_clean) {
+                if sub.is_disk {
+                    out.mounts.insert(sub.rel_path.clone());
+                }
+                stack.push(DirWork {
+                    dir: sub.canon_raw,
+                    prefix: sub.rel_path,
+                    name: sub.name,
+                    sibling_dirs: Arc::clone(&next_sib_dirs),
+                    sibling_files: Arc::clone(&next_sib_files),
+                });
+            }
+        }
+    }
+
+    // Stage 2: Phase B tree detection & filtering BEFORE any ADS, screenshot
+    // content, or cloud-placeholder accounting.
+    if !opts.include_software_packages {
+        let mut blocked = out.mounts_out.clone();
+        blocked.extend(out.unreachable_prefixes.iter().cloned());
+        let hits = detect_tree_packages(
+            raw_files
+                .iter()
+                .map(|f| f.rel_path.as_str())
+                .chain(empty_dirs.iter().map(String::as_str)),
+        );
+        let mut shown = phase_a_shown;
+        let mut silent = phase_a_silent;
+        for hit in hits {
+            if prefix_overlaps_blocked_ci(&hit.rel_path, &blocked) {
+                continue;
+            }
+            if hit.silent || hit.empty {
+                silent.push(hit.rel_path);
+            } else {
+                shown.push(hit.rel_path);
+            }
+        }
+        out.excluded_packages = merge_package_prefixes(shown);
+        silent.retain(|p| !path_under_prefixes_ci(p, &out.excluded_packages));
+        out.silent_excluded_packages = merge_package_prefixes(silent);
+        let mut retire = out.excluded_packages.clone();
+        retire.extend(out.silent_excluded_packages.iter().cloned());
+        out.retire_prefixes = merge_package_prefixes(retire);
+
+        if !out.retire_prefixes.is_empty() {
+            raw_files.retain(|f| !path_under_prefixes_ci(&f.rel_path, &out.retire_prefixes));
+            out.mounts
+                .retain(|d| !path_under_prefixes_ci(d, &out.retire_prefixes));
+            out.mounts_out
+                .retain(|d| !path_under_prefixes_ci(d, &out.retire_prefixes));
+            placeholder_dirs.retain(|d| !path_under_prefixes_ci(d, &out.retire_prefixes));
+            broken_symlink_dirs
+                .retain(|(d, _)| d.is_empty() || !path_under_prefixes_ci(d, &out.retire_prefixes));
+        }
+    }
+
+    // Stage 3: Post-filter ADS, screenshot-content, and cloud accounting ONLY
+    // on surviving non-package files.
+    let broken_symlinks: u64 = broken_symlink_dirs.into_iter().map(|(_, n)| n).sum();
+    if broken_symlinks > 0 {
+        out.unreadable += broken_symlinks;
+        out.complete = false;
+    }
+    out.saw_cloud_entries |= !placeholder_dirs.is_empty();
+    out.files.reserve(raw_files.len());
+    for raw in raw_files {
+        if raw.is_placeholder {
+            out.saw_cloud_entries = true;
+        }
+        let by_name = platform.is_screenshot_by_name_with_own(&raw.abs_path, own_folder.as_deref());
+        let (platform_meta, is_screenshot) = if raw.is_placeholder {
+            if let Some(probes) = opts.screenshot_probes.as_deref_mut() {
+                probes.remove(&raw.rel_path);
+            }
+            // Never read Zone.Identifier ADS or file bytes on an online-only file.
+            (raw.base_meta, by_name)
+        } else {
+            let unchanged_tracked = opts
+                .unchanged_tracked
+                .and_then(|files| files.get(&raw.rel_path))
+                .is_some_and(|t| t.size_bytes == raw.size_bytes && t.mtime_ns == raw.mtime_ns);
+            let pm = if !opts.read_ads || unchanged_tracked {
+                raw.base_meta
+            } else {
+                collect_metadata(root, &raw.abs_path, &raw.fs_meta, platform)
+            };
+            let is_png = pm
+                .extension
+                .as_deref()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("png"));
+            let shot = if by_name {
+                if let Some(probes) = opts.screenshot_probes.as_deref_mut() {
+                    probes.remove(&raw.rel_path);
+                }
+                true
+            } else if !is_png {
+                false
+            } else if let Some(probes) = opts.screenshot_probes.as_deref_mut() {
+                if let Some(&(cached_size, cached_mtime, cached_shot)) = probes.get(&raw.rel_path)
+                    && cached_size == raw.size_bytes
+                    && cached_mtime == raw.mtime_ns
+                {
+                    seen_local_probes.insert(raw.rel_path.clone());
+                    cached_shot
+                } else if let Some(probed) =
+                    platform.is_screenshot_by_content(root, &raw.abs_path, pm.extension.as_deref())
+                {
+                    probes.insert(raw.rel_path.clone(), (raw.size_bytes, raw.mtime_ns, probed));
+                    seen_local_probes.insert(raw.rel_path.clone());
+                    probed
+                } else {
+                    probes.remove(&raw.rel_path);
+                    out.unreadable += 1;
+                    out.complete = false;
+                    continue;
+                }
+            } else if let Some(probed) =
+                platform.is_screenshot_by_content(root, &raw.abs_path, pm.extension.as_deref())
+            {
+                probed
+            } else {
+                out.unreadable += 1;
+                out.complete = false;
+                continue;
+            };
+            (pm, shot)
+        };
+        if is_screenshot
+            && crate::platform::is_image_path(&raw.abs_path)
+            && let Some(history) = platform.private_intervals()
+            && let Err(err) = history.check(&raw.abs_path, &raw.fs_meta)
+        {
+            if err.kind() != io::ErrorKind::NotFound {
+                out.complete = false;
+                out.unreadable += 1;
+            }
+            continue;
+        }
+        out.files.push(WalkedFile {
+            rel_path: raw.rel_path,
+            abs_path: raw.abs_path,
+            file_id: raw.file_id,
+            size_bytes: raw.size_bytes,
+            mtime_ns: raw.mtime_ns,
+            metadata: platform_meta,
+            is_screenshot,
+            is_placeholder: raw.is_placeholder,
+        });
     }
     if out.complete
         && let Some(probes) = opts.screenshot_probes.as_deref_mut()

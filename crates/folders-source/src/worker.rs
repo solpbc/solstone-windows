@@ -25,7 +25,7 @@ use tokio::time::Instant;
 
 use crate::engine::{
     CLOUD_RELEASE_MAX_PER_PASS, DeliveryOutcome, Engine, ExistingFiles, OverlapContext,
-    record_photo_cloud_hydrated_sidecar, walk_existing_files_for_opt_in,
+    record_photo_cloud_hydrated_sidecar, walk_existing_files_for_opt_in_with_options,
 };
 use crate::platform::{FolderPlatform, OnCloudHydrated, PlatformPhotoEdge};
 use crate::types::{
@@ -754,16 +754,19 @@ async fn run_loop<T: FolderTransport>(
                                 None
                             } else {
                                 eng.folder_path(&id_lookup)
+                                    .map(|root| (root, eng.includes_software_packages(&id_lookup)))
                             }
                         })
                         .await
                         .ok()
                         .flatten()
                         .flatten();
-                        let listing = if let Some(root) = root_opt {
+                        let listing = if let Some((root, include_sw)) = root_opt {
                             let plat = Arc::clone(&platform);
                             tokio::task::spawn_blocking(move || {
-                                walk_existing_files_for_opt_in(&root, &*plat)
+                                walk_existing_files_for_opt_in_with_options(
+                                    &root, &*plat, include_sw,
+                                )
                             })
                             .await
                             .unwrap_or_default()
@@ -960,6 +963,9 @@ fn apply_action(engine: &mut Engine, req: FolderActionRequest) {
         }
         FolderActionRequest::SetDownloadsFromCloud { id, enabled } => {
             engine.set_downloads_from_cloud(&id, enabled);
+        }
+        FolderActionRequest::SetIncludeSoftwarePackages { id, enabled } => {
+            engine.set_include_software_packages(&id, enabled);
         }
         FolderActionRequest::Confirm { id, span } => {
             let _ = engine.confirm_folder(&id, span);

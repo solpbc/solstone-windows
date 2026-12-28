@@ -2200,6 +2200,67 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.folders.software.confirmaction": {
+    resourceKey: "m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.software.confirmbody": {
+    resourceKey: "m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.software.confirmtitle": {
+    resourceKey: "m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.software.heading": {
+    resourceKey: "m77696e646f77732e666f6c646572732e736f6674776172652e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.software.leftout": {
+    resourceKey: "m77696e646f77732e666f6c646572732e736f6674776172652e6c6566746f7574",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.software.offnote": {
+    resourceKey: "m77696e646f77732e666f6c646572732e736f6674776172652e6f66666e6f7465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.software.onnote": {
+    resourceKey: "m77696e646f77732e666f6c646572732e736f6674776172652e6f6e6e6f7465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.software.showall": {
+    resourceKey: "m77696e646f77732e666f6c646572732e736f6674776172652e73686f77616c6c",
+    formatIntent: "text",
+    arguments: [
+      { name: "count", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.software.staysnote": {
+    resourceKey: "m77696e646f77732e666f6c646572732e736f6674776172652e73746179736e6f7465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.software.toggle": {
+    resourceKey: "m77696e646f77732e666f6c646572732e736f6674776172652e746f67676c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.folders.spanall": {
     resourceKey: "m77696e646f77732e666f6c646572732e7370616e616c6c",
     formatIntent: "text",

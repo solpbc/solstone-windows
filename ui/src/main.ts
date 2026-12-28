@@ -1250,6 +1250,8 @@ let folderBringingOlder = false;
 let folderPendingCheck: PathCheckResultValue | null = null;
 let folderConfirmRemoveId: string | null = null;
 let folderConfirmCloudId: string | null = null;
+let folderConfirmSoftwareId: string | null = null;
+const folderExpandedSoftwareIds = new Set<string>();
 let folderPreviewLoadingId: string | null = null;
 let folderPhotoOpenError: string | null = null;
 
@@ -13413,6 +13415,7 @@ async function refreshFoldersStatus(): Promise<void> {
           folderBringingOlder = false;
           folderConfirmRemoveId = null;
           folderConfirmCloudId = null;
+          folderConfirmSoftwareId = null;
         }
         if (changed) {
           countersFor = null;
@@ -13464,6 +13467,7 @@ async function openFolderDetail(id: string): Promise<void> {
   folderPendingCheck = null;
   folderConfirmRemoveId = null;
   folderConfirmCloudId = null;
+  folderConfirmSoftwareId = null;
   folderPhotoOpenError = null;
   folderBringingOlder = false;
   requestRerender();
@@ -13539,6 +13543,158 @@ async function repointFolder(id: string): Promise<void> {
   await applyFoldersAction({ op: "repoint", id, path: chosen });
 }
 
+function formatWindowsPackagePath(relPath: string): string {
+  return relPath.replaceAll("/", "\\");
+}
+
+function renderSoftwarePackagesBlock(
+  folder: FolderSummaryValue,
+  inSetup: boolean,
+): HTMLElement | null {
+  const excluded = inSetup
+    ? (folder.preview?.excluded_packages ?? folder.excluded_packages ?? [])
+    : (folder.excluded_packages ?? []);
+  const included = Boolean(folder.include_software_packages);
+  const rechecking = Boolean(folder.software_packages_rechecking);
+  if (!included && excluded.length === 0 && !rechecking) {
+    return null;
+  }
+
+  const block = document.createElement(inSetup ? "div" : "section");
+  block.className = inSetup
+    ? "desk-folder-est desk-folder-software"
+    : "desk-folder-card desk-folder-software";
+  block.dataset.softwarePackages = inSetup ? "setup" : "detail";
+
+  if (!included) {
+    block.append(text(inSetup ? "h4" : "h3", t("windows.folders.software.leftout")));
+  } else if (!inSetup) {
+    block.append(text("h3", t("windows.folders.software.heading")));
+  }
+
+  if (!included && excluded.length > 0) {
+    const list = document.createElement("ul");
+    list.className = "desk-folder-software-list";
+    const expanded = folderExpandedSoftwareIds.has(folder.id);
+    const visible = !expanded && excluded.length >= 5 ? excluded.slice(0, 3) : excluded;
+    for (const relPath of visible) {
+      list.append(text("li", formatWindowsPackagePath(relPath)));
+    }
+    block.append(list);
+
+    if (!expanded && excluded.length >= 5) {
+      const showAllBtn = document.createElement("button");
+      showAllBtn.type = "button";
+      showAllBtn.className = "desk-folder-software-showall";
+      showAllBtn.dataset.softwareShowAll = "true";
+      showAllBtn.textContent = t("windows.folders.software.showall", {
+        count: number(excluded.length),
+      });
+      showAllBtn.onclick = () => {
+        folderExpandedSoftwareIds.add(folder.id);
+        requestRerender();
+      };
+      block.append(showAllBtn);
+    }
+  }
+
+  const noteIdBase = `folders-software-note-${folder.id}-${inSetup ? "setup" : "detail"}`;
+  const primaryNoteId = `${noteIdBase}-primary`;
+  const staysNoteId = `${noteIdBase}-stays`;
+  const showStaysNote = !included && (!inSetup || folder.returning);
+
+  const toggleRow = document.createElement("label");
+  toggleRow.className = "desk-folder-kind";
+  const toggleInput = document.createElement("input");
+  toggleInput.type = "checkbox";
+  toggleInput.dataset.softwareToggle = "true";
+  toggleInput.checked = included;
+  toggleInput.disabled = foldersBusy || (!historyAvailable() && !included);
+  toggleInput.setAttribute(
+    "aria-describedby",
+    showStaysNote ? `${primaryNoteId} ${staysNoteId}` : primaryNoteId,
+  );
+  toggleInput.onchange = () => {
+    if (toggleInput.checked) {
+      if (!inSetup) {
+        toggleInput.checked = false;
+        folderConfirmSoftwareId = folder.id;
+        requestRerender();
+        return;
+      }
+      folderConfirmSoftwareId = null;
+      void applyFoldersAction({
+        op: "set_include_software_packages",
+        id: folder.id,
+        enabled: true,
+      }).then((next) => {
+        if (next) {
+          void applyFoldersAction({ op: "preview", id: folder.id, span: folderSpan });
+        }
+      });
+      return;
+    }
+    folderConfirmSoftwareId = null;
+    void applyFoldersAction({
+      op: "set_include_software_packages",
+      id: folder.id,
+      enabled: false,
+    }).then((next) => {
+      if (next && (folder.mode === "setting_up" || folderBringingOlder)) {
+        void applyFoldersAction({ op: "preview", id: folder.id, span: folderSpan });
+      }
+    });
+  };
+  toggleRow.append(toggleInput, text("span", t("windows.folders.software.toggle")));
+  block.append(toggleRow);
+
+  if (!inSetup && folderConfirmSoftwareId === folder.id && !included) {
+    const confirmBox = document.createElement("div");
+    confirmBox.className = "desk-folder-est";
+    confirmBox.dataset.softwareConfirm = "true";
+    const confirmTitle = text("p", t("windows.folders.software.confirmtitle"));
+    confirmTitle.className = "desk-folder-est-label";
+    confirmBox.append(confirmTitle, screenshotsLine(t("windows.folders.software.confirmbody")));
+    const actions = document.createElement("div");
+    actions.className = "desk-actions";
+    const acceptBtn = deskAction(t("windows.folders.software.confirmaction"), () => {
+      folderConfirmSoftwareId = null;
+      void applyFoldersAction({
+        op: "set_include_software_packages",
+        id: folder.id,
+        enabled: true,
+      }).then((next) => {
+        if (next && folderBringingOlder) {
+          void applyFoldersAction({ op: "preview", id: folder.id, span: folderSpan });
+        }
+      });
+    });
+    const cancelBtn = deskAction(t("windows.import.cancelaction"), () => {
+      folderConfirmSoftwareId = null;
+      requestRerender();
+    });
+    acceptBtn.disabled = foldersBusy || !historyAvailable();
+    cancelBtn.disabled = foldersBusy;
+    actions.append(acceptBtn, cancelBtn);
+    confirmBox.append(actions);
+    block.append(confirmBox);
+  }
+
+  const primaryNote = screenshotsLine(
+    t(included ? "windows.folders.software.onnote" : "windows.folders.software.offnote"),
+  );
+  primaryNote.id = primaryNoteId;
+  block.append(primaryNote);
+
+  if (showStaysNote) {
+    const staysNote = screenshotsLine(t("windows.folders.software.staysnote"));
+    staysNote.id = staysNoteId;
+    block.append(staysNote);
+  }
+
+  return block;
+}
+
 function renderFolderPreviewCard(
   folder: FolderSummaryValue,
   doc: FoldersDocumentValue,
@@ -13550,9 +13706,12 @@ function renderFolderPreviewCard(
   automation(card, ids["settings.sources.folders.estimate"]);
   const heading = text("h3", t("windows.folders.preview"));
   card.append(heading);
+  const setupSoftwareBlock =
+    folder.mode === "setting_up" ? renderSoftwarePackagesBlock(folder, true) : null;
 
   if (loading || !preview) {
     card.append(screenshotsLine(t("windows.folders.checkingfolder")));
+    if (setupSoftwareBlock) card.append(setupSoftwareBlock);
     return card;
   }
   if (preview.failed) {
@@ -13564,6 +13723,7 @@ function renderFolderPreviewCard(
     );
     retry.disabled = foldersBusy;
     card.append(retry);
+    if (setupSoftwareBlock) card.append(setupSoftwareBlock);
     return card;
   }
 
@@ -13665,7 +13825,9 @@ function renderFolderPreviewCard(
     values.className = "desk-folder-est-values";
     estBox.append(estLabel, values, screenshotsLine(t("windows.folders.estgloss")));
   }
-  card.append(estBox, screenshotsLine(t("windows.folders.scopenote")));
+  card.append(estBox);
+  if (setupSoftwareBlock) card.append(setupSoftwareBlock);
+  card.append(screenshotsLine(t("windows.folders.scopenote")));
   return card;
 }
 
@@ -13839,6 +14001,7 @@ function renderFolderDetail(
     folderBringingOlder = false;
     folderConfirmRemoveId = null;
     folderConfirmCloudId = null;
+    folderConfirmSoftwareId = null;
     folderPhotoOpenError = null;
     requestRerender();
   };
@@ -14016,6 +14179,11 @@ function renderFolderDetail(
     kindsCard.append(screenshotsLine(t("windows.folders.kindsgoingforward")));
   }
   body.append(kindsCard);
+
+  if (folder.mode === "on" || folder.mode === "paused") {
+    const swCard = renderSoftwarePackagesBlock(folder, false);
+    if (swCard) body.append(swCard);
+  }
 
   // Capability-gated shared folder photo selection controls.
   const photoPres = photoSectionPresentation(doc, folder);
@@ -15224,6 +15392,8 @@ export const __test__ = {
     quarantinedRemovingName = null;
     quarantinedRemoveFailedName = null;
     folderConfirmCloudId = null;
+    folderConfirmSoftwareId = null;
+    folderExpandedSoftwareIds.clear();
     folderPreviewLoadingId = null;
     folderPhotoOpenError = null;
   },
@@ -15392,6 +15562,8 @@ export const __test__ = {
     quarantinedRemovingName = null;
     quarantinedRemoveFailedName = null;
     folderConfirmCloudId = null;
+    folderConfirmSoftwareId = null;
+    folderExpandedSoftwareIds.clear();
     folderPreviewLoadingId = null;
     folderPhotoOpenError = null;
     latestImport = null;

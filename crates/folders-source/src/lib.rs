@@ -26,7 +26,7 @@ pub use engine::{
     ExistingFiles, IntakeHook, MAX_ESTIMATE_ITEMS, MAX_UPLOAD_CONTENT_PARTS, OverlapContext,
     PendingEvent, PendingPhotoProbePlan, SegmentDelivery, SentParts, StagedContentFile,
     record_photo_cloud_hydrated_sidecar, stage_delivery, stage_with_parts,
-    walk_existing_files_for_opt_in,
+    walk_existing_files_for_opt_in, walk_existing_files_for_opt_in_with_options,
 };
 pub use platform::{
     ConvertedImage, FolderPlatform, MAX_PREVIEW_SOURCE_BYTES, OnCloudHydrated, PhotoStamp,
@@ -11348,5 +11348,1035 @@ mod tests {
 
         drop(handle);
         let _ = task.await;
+    }
+
+    fn write_sw_file(root: &Path, rel: &str, bytes: &[u8], mtime_ms: i64) {
+        let path = root.join(rel);
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).unwrap();
+        }
+        fs::write(&path, bytes).unwrap();
+        let at = std::time::UNIX_EPOCH + std::time::Duration::from_millis(mtime_ms as u64);
+        let file = fs::File::options().write(true).open(&path).unwrap();
+        file.set_modified(at).unwrap();
+    }
+
+    fn minimal_sw_png() -> Vec<u8> {
+        vec![
+            137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1,
+            8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 248, 207,
+            192, 240, 31, 0, 5, 0, 1, 255, 137, 153, 61, 29, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66,
+            96, 130,
+        ]
+    }
+
+    #[test]
+    fn software_packages_setup_preview_toggle_serialization_and_recheck_failure_clearing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().to_path_buf();
+        let root = tmp.path().join("MyWork");
+        let state = tmp.path().join("state");
+        let now_ms = 1_795_689_610_000i64;
+        let t = now_ms - 60_000;
+
+        write_sw_file(&root, "notes/todo.md", b"# todo\n", t);
+        write_sw_file(
+            &root,
+            "app/node_modules/pkg/index.js",
+            b"module.exports=1;",
+            t,
+        );
+        write_sw_file(&root, "app/__pycache__/m.cpython-312.pyc", b"pyc", t);
+        fs::create_dir_all(root.join("empty_app/node_modules")).unwrap();
+
+        let platform = FakePlatform::new(now_ms, 0, home);
+        let mut engine = Engine::open(state.clone(), platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+
+        let prev = engine.preview_folder(&id, Span::ThirtyDays).unwrap();
+        assert_eq!(prev.total_items, 1);
+        assert_eq!(prev.excluded_packages, vec!["app/node_modules".to_owned()]);
+        assert_eq!(
+            engine.folders()[0].excluded_packages,
+            vec!["app/node_modules".to_owned()]
+        );
+        assert!(!engine.folders()[0].includes_software_packages());
+
+        // Ledger omits default/false software-package fields when off.
+        let ledger_json = fs::read_to_string(state.join("ledger.json")).unwrap();
+        assert!(!ledger_json.contains("include_software_packages"));
+        assert!(!ledger_json.contains("software_span_prefixes"));
+        assert!(!ledger_json.contains("excluded_software_package"));
+
+        // Turning ON includes package files and clears excluded_packages.
+        assert!(engine.set_include_software_packages(&id, true));
+        assert!(engine.folders()[0].excluded_packages.is_empty());
+        assert!(!engine.folders()[0].software_packages_rechecking);
+        let prev_on = engine.preview_folder(&id, Span::ThirtyDays).unwrap();
+        assert_eq!(prev_on.total_items, 3);
+        assert!(prev_on.excluded_packages.is_empty());
+
+        // Turning OFF sets software_packages_rechecking until preview finishes.
+        assert!(engine.set_include_software_packages(&id, false));
+        assert!(engine.folders()[0].software_packages_rechecking);
+        let prev_off = engine.preview_folder(&id, Span::ThirtyDays).unwrap();
+        assert!(!engine.folders()[0].software_packages_rechecking);
+        assert_eq!(
+            prev_off.excluded_packages,
+            vec!["app/node_modules".to_owned()]
+        );
+
+        // Failed preview clears software_packages_rechecking so it never strands true.
+        assert!(engine.set_include_software_packages(&id, true));
+        assert!(engine.set_include_software_packages(&id, false));
+        assert!(engine.folders()[0].software_packages_rechecking);
+        fs::remove_dir_all(&root).unwrap();
+        let prev_fail = engine.preview_folder(&id, Span::ThirtyDays).unwrap();
+        assert!(prev_fail.failed);
+        assert!(!engine.folders()[0].software_packages_rechecking);
+
+        // Deserializing pre-change ledger.json bytes without new fields defaults cleanly.
+        let legacy_dir = tmp.path().join("legacy_state");
+        fs::create_dir_all(&legacy_dir).unwrap();
+        let legacy_root = tmp.path().join("LegacyFolder");
+        fs::create_dir_all(&legacy_root).unwrap();
+        let legacy_json = serde_json::json!({
+            "v": 1,
+            "folders": [{
+                "id": "legacy-12345678",
+                "path": legacy_root,
+                "name": "LegacyFolder",
+                "label": "LegacyFolder",
+                "mode": "on",
+                "returning": true,
+                "kinds": { "notes": true, "documents": true, "transcripts": true, "screenshots": true, "photos": true, "other": true },
+                "files": {
+                    "notes/a.md": {
+                        "rel_path": "notes/a.md",
+                        "size_bytes": 5,
+                        "mtime_ns": 1000,
+                        "kind": "note",
+                        "delivery": "content",
+                        "delivered_to_journal": true
+                    }
+                },
+                "pending": []
+            }]
+        });
+        fs::write(
+            legacy_dir.join("ledger.json"),
+            serde_json::to_vec_pretty(&legacy_json).unwrap(),
+        )
+        .unwrap();
+        let legacy_eng = Engine::open(legacy_dir, platform);
+        assert_eq!(legacy_eng.folders().len(), 1);
+        assert!(!legacy_eng.folders()[0].includes_software_packages());
+        assert!(legacy_eng.folders()[0].excluded_packages.is_empty());
+        assert!(!legacy_eng.folders()[0].files["notes/a.md"].excluded_software_package);
+    }
+
+    #[test]
+    fn software_packages_upgrade_zero_removed_both_phases_and_gc_twins() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().to_path_buf();
+        let root = tmp.path().join("UpgradeProj");
+        let state = tmp.path().join("state");
+        fs::create_dir_all(&state).unwrap();
+        let now_ms = 1_795_689_610_000i64;
+        let t = now_ms - 10 * 60_000;
+
+        // Phase-A board core (boards.txt + platform.txt markers)
+        write_sw_file(&root, "hardware/vendor/board-a/boards.txt", b"b", t);
+        write_sw_file(&root, "hardware/vendor/board-a/platform.txt", b"p", t);
+        write_sw_file(&root, "hardware/vendor/board-a/cores/a.c", b"c", t);
+        write_sw_file(&root, "hardware/vendor/board-a/variants/b.h", b"h", t);
+
+        // Phase-B-only board core (cores/ + variants/, >= 30 files, NO .txt markers)
+        for i in 0..16 {
+            write_sw_file(
+                &root,
+                &format!("hardware/vendor/board-b/cores/c{i:02}.c"),
+                b"int x;",
+                t,
+            );
+            write_sw_file(
+                &root,
+                &format!("hardware/vendor/board-b/variants/v{i:02}.h"),
+                b"int y;",
+                t,
+            );
+        }
+
+        // Owner files outside (one stays, one deleted from disk)
+        write_sw_file(&root, "sketch/my-note.md", b"# my note\n", t);
+
+        let canonical_root = classify::normalize_path(&root);
+        let seed = serde_json::json!({
+            "v": 1,
+            "folders": [{
+                "id": "upgrade-12345678",
+                "path": canonical_root,
+                "name": "UpgradeProj",
+                "label": "UpgradeProj",
+                "mode": "on",
+                "returning": true,
+                "folder_seen": true,
+                "kinds": { "notes": true, "documents": true, "transcripts": true, "screenshots": true, "photos": true, "other": true },
+                "files": {
+                    "hardware/vendor/board-a/cores/a.c": {
+                        "rel_path": "hardware/vendor/board-a/cores/a.c",
+                        "size_bytes": 1,
+                        "mtime_ns": i128::from(t) * 1_000_000,
+                        "kind": "other",
+                        "delivery": "metadata_only",
+                        "delivered_to_journal": true
+                    },
+                    "hardware/vendor/board-b/cores/c00.c": {
+                        "rel_path": "hardware/vendor/board-b/cores/c00.c",
+                        "size_bytes": 6,
+                        "mtime_ns": i128::from(t) * 1_000_000,
+                        "kind": "other",
+                        "delivery": "metadata_only",
+                        "delivered_to_journal": true
+                    },
+                    "sketch/my-note.md": {
+                        "rel_path": "sketch/my-note.md",
+                        "size_bytes": 10,
+                        "mtime_ns": i128::from(t) * 1_000_000,
+                        "kind": "note",
+                        "delivery": "content",
+                        "delivered_to_journal": true
+                    },
+                    "sketch/deleted.md": {
+                        "rel_path": "sketch/deleted.md",
+                        "size_bytes": 10,
+                        "mtime_ns": i128::from(t) * 1_000_000,
+                        "kind": "note",
+                        "delivery": "content",
+                        "delivered_to_journal": true
+                    }
+                },
+                "pending": [
+                    {
+                        "id": "ev-a",
+                        "rel_path": "hardware/vendor/board-a/cores/a.c",
+                        "verb": "edited",
+                        "kind": "other",
+                        "delivery": "metadata_only",
+                        "event_ms": t,
+                        "observed_ms": t,
+                        "offset_s": 0,
+                        "window": { "day": "2026-11-26", "segment": "0000" },
+                        "window_end_ms": t + 300_000,
+                        "metadata": { "size_bytes": 1, "modified_ms": t }
+                    },
+                    {
+                        "id": "ev-b",
+                        "rel_path": "hardware/vendor/board-b/cores/c00.c",
+                        "verb": "edited",
+                        "kind": "other",
+                        "delivery": "metadata_only",
+                        "event_ms": t,
+                        "observed_ms": t,
+                        "offset_s": 0,
+                        "window": { "day": "2026-11-26", "segment": "0000" },
+                        "window_end_ms": t + 300_000,
+                        "metadata": { "size_bytes": 6, "modified_ms": t }
+                    }
+                ]
+            }]
+        });
+        fs::write(
+            state.join("ledger.json"),
+            serde_json::to_vec_pretty(&seed).unwrap(),
+        )
+        .unwrap();
+
+        let platform = FakePlatform::new(now_ms, 0, home);
+        let mut engine = Engine::open(state, platform.clone());
+        engine.scan_all();
+
+        let folder = &engine.folders()[0];
+        let removed: Vec<&str> = folder
+            .pending
+            .iter()
+            .filter(|e| e.verb == ActivityVerb::Removed)
+            .map(|e| e.rel_path.as_str())
+            .collect();
+        assert_eq!(removed, vec!["sketch/deleted.md"]);
+        assert!(
+            !folder
+                .pending
+                .iter()
+                .any(|e| e.rel_path.starts_with("hardware/vendor/"))
+        );
+        assert_eq!(
+            folder.excluded_packages,
+            vec![
+                "hardware/vendor/board-a".to_owned(),
+                "hardware/vendor/board-b".to_owned(),
+            ]
+        );
+        assert!(folder.files["hardware/vendor/board-a/cores/a.c"].excluded_software_package);
+        assert!(folder.files["hardware/vendor/board-b/cores/c00.c"].excluded_software_package);
+
+        // GC negative twin: unreadable parent dir (`complete == false`) preserves retired records.
+        platform.set_reparse_error(&root.join("hardware"), true);
+        engine.scan_all();
+        assert!(!engine.folders()[0].last_walk_complete);
+        assert!(
+            engine.folders()[0]
+                .files
+                .contains_key("hardware/vendor/board-a/cores/a.c")
+        );
+        assert!(
+            engine.folders()[0]
+                .files
+                .contains_key("hardware/vendor/board-b/cores/c00.c")
+        );
+        assert_eq!(
+            engine.folders()[0].excluded_packages,
+            vec![
+                "hardware/vendor/board-a".to_owned(),
+                "hardware/vendor/board-b".to_owned(),
+            ]
+        );
+        platform.set_reparse_error(&root.join("hardware"), false);
+
+        // GC positive twin: delete both packages on disk while OFF -> zero removed, records reclaimed.
+        fs::remove_dir_all(root.join("hardware/vendor/board-a")).unwrap();
+        fs::remove_dir_all(root.join("hardware/vendor/board-b")).unwrap();
+        engine.scan_all();
+        let folder = &engine.folders()[0];
+        assert!(folder.last_walk_complete);
+        assert!(
+            !folder
+                .files
+                .contains_key("hardware/vendor/board-a/cores/a.c")
+        );
+        assert!(
+            !folder
+                .files
+                .contains_key("hardware/vendor/board-b/cores/c00.c")
+        );
+        assert!(
+            !folder
+                .pending
+                .iter()
+                .any(|e| e.rel_path.starts_with("hardware/vendor/"))
+        );
+    }
+
+    #[test]
+    fn software_packages_on_off_on_zero_duplicates_note_diff_revision_cancel_and_returning_confirm()
+    {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().to_path_buf();
+        let root = tmp.path().join("RoundTrip");
+        let state = tmp.path().join("state");
+        let mut now_ms = 1_795_689_610_000i64;
+        let t0 = now_ms - 10 * 60_000;
+
+        write_sw_file(&root, "pkg/boards.txt", b"b", t0);
+        write_sw_file(&root, "pkg/platform.txt", b"p", t0);
+        write_sw_file(&root, "pkg/cores/a.c", b"v1", t0);
+        write_sw_file(&root, "pkg/variants/b.h", b"h", t0);
+        write_sw_file(&root, "pkg/readme.md", b"line1\n", t0);
+        write_sw_file(&root, "pkg/guide.pdf", b"%PDF-1.4 v1", t0);
+
+        let platform = FakePlatform::new(now_ms, 0, home);
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        assert!(engine.set_include_software_packages(&id, true));
+        engine.confirm_folder(&id, Span::All).unwrap();
+
+        // Deliver initial batch.
+        now_ms += 10 * 60_000;
+        platform.ms.store(now_ms, Ordering::SeqCst);
+        while let Some(del) = engine.next_delivery(false) {
+            engine.record_outcome(&del, DeliveryOutcome::Delivered);
+        }
+
+        // Edit details-only file and deliver it as `edited`, and arm 1-hour revision on guide.pdf.
+        let t2 = now_ms - 10_000;
+        write_sw_file(&root, "pkg/cores/a.c", b"v2-edited", t2);
+        write_sw_file(&root, "pkg/guide.pdf", b"%PDF-1.4 v2-rev", t2);
+        engine.scan_all();
+        assert!(
+            engine.folders()[0].files["pkg/guide.pdf"]
+                .pending_revision_save_ms
+                .is_some()
+        );
+        now_ms += 10 * 60_000;
+        platform.ms.store(now_ms, Ordering::SeqCst);
+        while let Some(del) = engine.next_delivery(false) {
+            engine.record_outcome(&del, DeliveryOutcome::Delivered);
+        }
+
+        // Turn OFF -> scan -> zero removed, revision cancelled even after > 1 hour.
+        assert!(engine.set_include_software_packages(&id, false));
+        engine.scan_all();
+        assert!(engine.folders()[0].pending.is_empty());
+        assert!(
+            engine.folders()[0].files["pkg/guide.pdf"]
+                .pending_revision_save_ms
+                .is_none()
+        );
+        assert!(engine.folders()[0].files["pkg/cores/a.c"].excluded_software_package);
+
+        now_ms += 90 * 60_000;
+        platform.ms.store(now_ms, Ordering::SeqCst);
+        engine.scan_all();
+        assert!(engine.folders()[0].pending.is_empty());
+
+        // Edit pkg/readme.md while OFF, leave pkg/cores/a.c unchanged.
+        write_sw_file(&root, "pkg/readme.md", b"line1\nline2\n", now_ms - 10_000);
+        engine.scan_all();
+        assert!(engine.folders()[0].pending.is_empty());
+
+        // Turn ON -> scan -> zero duplicate for pkg/cores/a.c, net edit for pkg/readme.md.
+        assert!(engine.set_include_software_packages(&id, true));
+        engine.scan_all();
+        let pending = &engine.folders()[0].pending;
+        assert!(!pending.iter().any(|e| e.rel_path == "pkg/cores/a.c"));
+        let readme_ev = pending
+            .iter()
+            .find(|e| e.rel_path == "pkg/readme.md")
+            .expect("edited note should queue");
+        assert_eq!(readme_ev.verb, ActivityVerb::Edited);
+
+        // Deliver, turn folder OFF -> returning setup with include_software_packages = true ->
+        // previously delivered package files skipped in preview & confirm, subsequent edit queues.
+        now_ms += 10 * 60_000;
+        platform.ms.store(now_ms, Ordering::SeqCst);
+        while let Some(del) = engine.next_delivery(false) {
+            engine.record_outcome(&del, DeliveryOutcome::Delivered);
+        }
+        assert!(engine.set_include_software_packages(&id, false));
+        engine.scan_all();
+        assert!(engine.turn_off_folder(&id));
+        assert!(engine.turn_on_folder(&id));
+        assert!(engine.set_include_software_packages(&id, true));
+        let prev = engine.preview_folder(&id, Span::All).unwrap();
+        assert_eq!(prev.total_items, 0);
+        engine.confirm_folder(&id, Span::All).unwrap();
+        assert!(engine.folders()[0].pending.is_empty());
+        assert!(!engine.folders()[0].files["pkg/cores/a.c"].excluded_software_package);
+
+        now_ms += 10_000;
+        platform.ms.store(now_ms, Ordering::SeqCst);
+        write_sw_file(&root, "pkg/cores/a.c", b"v3-after-return", now_ms - 5_000);
+        engine.scan_all();
+        assert!(
+            engine.folders()[0]
+                .pending
+                .iter()
+                .any(|e| e.rel_path == "pkg/cores/a.c")
+        );
+    }
+
+    #[test]
+    fn software_packages_off_to_on_span_kinds_arrival_unsettled_yield_paused_and_late_package() {
+        const DAY_MS: i64 = 86_400_000;
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().to_path_buf();
+        let root = tmp.path().join("SpanProj");
+        let state = tmp.path().join("state");
+        let now_ms = 1_795_689_610_000i64;
+        let old_ms = now_ms - 60 * DAY_MS;
+        let recent_ms = now_ms - 5 * DAY_MS;
+
+        write_sw_file(&root, "owner.md", b"# owner\n", recent_ms);
+        write_sw_file(&root, "pkg/boards.txt", b"b", recent_ms);
+        write_sw_file(&root, "pkg/platform.txt", b"p", recent_ms);
+        write_sw_file(&root, "pkg/cores/a.c", b"c", recent_ms);
+        write_sw_file(&root, "pkg/variants/b.h", b"h", recent_ms);
+        write_sw_file(&root, "pkg/old.md", b"# old\n", old_ms);
+        write_sw_file(&root, "pkg/recent.md", b"# recent\n", recent_ms);
+        write_sw_file(&root, "pkg/doc.pdf", b"%PDF-1.4", recent_ms);
+        write_sw_file(&root, "pkg/fresh.md", b"# unsettled\n", now_ms - 500);
+        write_sw_file(&root, "sibling/s.md", b"# sib\n", recent_ms);
+
+        let platform = FakePlatform::new(now_ms, 0, home);
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        assert!(engine.set_kinds(
+            &id,
+            FolderKinds {
+                notes: true,
+                documents: false,
+                transcripts: false,
+                screenshots: false,
+                photos: false,
+                other: true,
+            },
+        ));
+        engine.confirm_folder(&id, Span::ThirtyDays).unwrap();
+        assert!(engine.folders()[0].last_walk_complete);
+
+        // Make unrelated sibling dir unreachable (`complete == false`), copy old file outside, flip ON.
+        platform.set_reparse_error(&root.join("sibling"), true);
+        write_sw_file(&root, "copied_in.md", b"# copied\n", old_ms);
+        assert!(engine.set_include_software_packages(&id, true));
+        engine.scan_all();
+
+        let folder = &engine.folders()[0];
+        assert!(folder.files["pkg/old.md"].excluded_before_span);
+        assert!(!folder.pending.iter().any(|e| e.rel_path == "pkg/old.md"));
+        let doc_ev = folder
+            .pending
+            .iter()
+            .find(|e| e.rel_path == "pkg/doc.pdf")
+            .expect("pdf falls back to metadata-only when documents=false, other=true");
+        assert_eq!(doc_ev.delivery, DeliveryMode::MetadataOnly);
+        let recent_ev = folder
+            .pending
+            .iter()
+            .find(|e| e.rel_path == "pkg/recent.md")
+            .unwrap();
+        assert_eq!(recent_ev.already_there, Some(true));
+        assert_eq!(recent_ev.event_ms, recent_ms);
+        let outside_ev = folder
+            .pending
+            .iter()
+            .find(|e| e.rel_path == "copied_in.md")
+            .unwrap();
+        assert_eq!(outside_ev.already_there, Some(false));
+        assert_eq!(outside_ev.event_ms, now_ms);
+        // Unsettled pkg/fresh.md keeps `pkg` in software_span_prefixes & inventory.outside.
+        assert!(folder.software_span_prefixes.contains("pkg"));
+        assert!(folder.inventory.has_outside_ci("pkg"));
+
+        // Advance past SETTLE_MS -> pkg/fresh.md settles with already_there=true and `pkg` clears
+        // even though unrelated `sibling` is still unreadable.
+        let settle_now = now_ms + 5_000;
+        platform.ms.store(settle_now, Ordering::SeqCst);
+        engine.scan_all();
+        let folder = &engine.folders()[0];
+        let fresh_ev = folder
+            .pending
+            .iter()
+            .find(|e| e.rel_path == "pkg/fresh.md")
+            .unwrap();
+        assert_eq!(fresh_ev.already_there, Some(true));
+        assert_eq!(fresh_ev.event_ms, now_ms - 500);
+        assert!(!folder.software_span_prefixes.contains("pkg"));
+        assert!(!folder.inventory.has_outside_ci("pkg"));
+        platform.set_reparse_error(&root.join("sibling"), false);
+
+        // Mid-scan `is_stopped` yield retention: flip OFF -> add second old package file -> flip ON ->
+        // interrupt mid-remaining_new via `on_open` -> `pkg2` stays in software_span_prefixes & outside!
+        assert!(engine.set_include_software_packages(&id, false));
+        write_sw_file(&root, "pkg2/boards.txt", b"b", recent_ms);
+        write_sw_file(&root, "pkg2/platform.txt", b"p", recent_ms);
+        write_sw_file(&root, "pkg2/cores/a.c", b"c", recent_ms);
+        write_sw_file(&root, "pkg2/variants/b.h", b"h", recent_ms);
+        write_sw_file(&root, "pkg2/a.md", b"# a\n", recent_ms);
+        write_sw_file(&root, "pkg2/z_old.md", b"# z old\n", old_ms);
+        engine.scan_all();
+        assert!(
+            engine.folders()[0]
+                .excluded_packages
+                .contains(&"pkg2".to_owned())
+        );
+        assert!(engine.set_include_software_packages(&id, true));
+
+        use std::sync::atomic::AtomicBool;
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop_hook = Arc::clone(&stop);
+        *platform.on_open.lock().unwrap() = Some(Box::new(move || {
+            stop_hook.store(true, Ordering::Release);
+        }));
+        engine.scan_all_with_options(false, CloudDownloadPauseReason::None, Some(&stop));
+        *platform.on_open.lock().unwrap() = None;
+        assert!(
+            engine.folders()[0].software_span_prefixes.contains("pkg2"),
+            "is_stopped yield must retain pkg2 in software_span_prefixes"
+        );
+        assert!(engine.folders()[0].inventory.has_outside_ci("pkg2"));
+
+        // Resume full scan -> z_old.md still gated by span_from_ms and pkg2 clears cleanly.
+        engine.scan_all();
+        assert!(engine.folders()[0].files["pkg2/z_old.md"].excluded_before_span);
+        assert!(!engine.folders()[0].software_span_prefixes.contains("pkg2"));
+
+        // Paused folder parity: flipping OFF/ON runs local scan/retirement with 0 uploads and 0 cloud fetches.
+        engine.set_downloads_from_cloud(&id, true);
+        let _ = platform.take_fetched();
+        assert!(engine.pause_folder(&id));
+        assert!(engine.set_include_software_packages(&id, false));
+        engine.scan_all();
+        assert!(
+            engine.folders()[0]
+                .excluded_packages
+                .contains(&"pkg".to_owned())
+        );
+        assert!(engine.next_delivery(false).is_none());
+        assert!(platform.take_fetched().is_empty());
+
+        // Paused OFF -> ON with downloads_from_cloud == true: old file excluded_before_span,
+        // recent settled file queued with already_there == Some(true) + own modified date,
+        // cloud placeholder inside pkg/ triggers 0 fetches while paused, and 0 uploads until resumed.
+        write_sw_file(&root, "pkg/paused_old.md", b"# paused old\n", old_ms);
+        write_sw_file(
+            &root,
+            "pkg/paused_recent.md",
+            b"# paused recent\n",
+            recent_ms,
+        );
+        write_sw_file(&root, "pkg/paused_cloud.md", b"# paused cloud\n", recent_ms);
+        platform.set_placeholder(&root.join("pkg/paused_cloud.md"), true);
+        assert!(engine.set_include_software_packages(&id, true));
+        engine.scan_all();
+        assert!(
+            engine.folders()[0].files["pkg/paused_old.md"].excluded_before_span,
+            "paused OFF->ON must still enforce span_from_ms"
+        );
+        let paused_recent = engine.folders()[0]
+            .pending
+            .iter()
+            .find(|ev| ev.rel_path == "pkg/paused_recent.md")
+            .expect("paused OFF->ON must queue recent settled package file locally");
+        assert_eq!(paused_recent.already_there, Some(true));
+        assert_eq!(paused_recent.event_ms, recent_ms);
+        assert!(
+            engine.next_delivery(false).is_none(),
+            "paused folder must emit 0 uploads on OFF->ON"
+        );
+        assert!(
+            platform.take_fetched().is_empty(),
+            "paused folder must trigger 0 cloud fetches even when downloads_from_cloud == true"
+        );
+
+        // Flip back OFF while still paused, then resume and verify late package exclusion.
+        assert!(engine.set_include_software_packages(&id, false));
+        engine.scan_all();
+        assert!(engine.resume_folder(&id));
+        write_sw_file(
+            &root,
+            "late/node_modules/a.js",
+            b"export {};",
+            settle_now - 5_000,
+        );
+        engine.scan_all();
+        let folder = &engine.folders()[0];
+        assert!(
+            folder
+                .excluded_packages
+                .contains(&"late/node_modules".to_owned())
+        );
+        assert!(
+            !folder
+                .pending
+                .iter()
+                .any(|e| e.rel_path.starts_with("late/node_modules/"))
+        );
+        assert!(folder.attention.is_none());
+    }
+
+    #[test]
+    fn software_packages_photo_path_off_to_on_none_and_30d_restart_timeout() {
+        use solstone_folder_sync::photo_contract::{
+            CollectionRangeEstimate, FolderPhotoUpgradeState, PhotoCollectionCounts,
+            PhotoCollectionRef, PhotoCollectionState, PhotoCollectionStatus,
+        };
+        use solstone_folder_sync::photo_metadata::{ExtractedPhotoMetadata, StillFormat};
+        use solstone_folder_sync::photo_sync::{PhotoEdgeMetadataResult, PhotoMetadataProbeResult};
+        use std::collections::BTreeMap;
+
+        const DAY_MS: i64 = 86_400_000;
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().to_path_buf();
+        let root = tmp.path().join("PhotoProj");
+        let state = tmp.path().join("state");
+        let now_ms = 1_795_689_610_000i64;
+        let old_ms = now_ms - 10 * DAY_MS;
+
+        write_sw_file(&root, "pkg/boards.txt", b"a", old_ms);
+        write_sw_file(&root, "pkg/platform.txt", b"b", old_ms);
+        write_sw_file(&root, "pkg/cores/a.c", b"c", old_ms);
+        write_sw_file(&root, "pkg/variants/b.h", b"d", old_ms);
+        write_sw_file(&root, "pkg/icon.png", &minimal_sw_png(), old_ms);
+        write_sw_file(&root, "pkg/icon2.png", &minimal_sw_png(), old_ms);
+        write_sw_file(&root, "outside.png", &minimal_sw_png(), old_ms);
+
+        // Opting into photo path while OFF must not walk excluded packages.
+        let opt_in_platform = FakePlatform::new(now_ms, 0, home.clone());
+        let opt_in = walk_existing_files_for_opt_in_with_options(&root, &*opt_in_platform, false);
+        assert!(opt_in.files.iter().any(|e| e.rel_path == "outside.png"));
+        assert!(!opt_in.files.iter().any(|e| e.rel_path.starts_with("pkg/")));
+
+        let platform = FakePlatform::new(now_ms, 0, home);
+        let mut engine = Engine::open(state.clone(), platform.clone());
+        engine.set_journal_lists_folder_photos(Some(true));
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        engine.run_pending_photo_probes();
+
+        let base_status = |opted_in_history: bool| {
+            let mut estimates = BTreeMap::new();
+            estimates.insert(
+                "30d".to_owned(),
+                CollectionRangeEstimate {
+                    photos: 1,
+                    days: 1,
+                    segments: 1,
+                    thoughts: 1,
+                    delta_photos: 1,
+                    delta_days: 1,
+                    delta_segments: 1,
+                    delta_thoughts: 1,
+                    covered: opted_in_history,
+                    earliest_date: None,
+                    left_out: 0,
+                    left_out_reasons: BTreeMap::new(),
+                },
+            );
+            PhotoCollectionStatus {
+                contract_version: 1,
+                collection: PhotoCollectionRef::Folder {
+                    device_cid: "dev_1".to_owned(),
+                    folder_id: id.clone(),
+                },
+                display_name: "PhotoProj".to_owned(),
+                state: PhotoCollectionState::On,
+                substate: "steady".to_owned(),
+                interpretation: Some(FolderInterpretation::Mixed),
+                keep_originals: false,
+                selection_revision: Some("rev-1".to_owned()),
+                attention: None,
+                device_attention: Vec::new(),
+                counts: PhotoCollectionCounts::default(),
+                history_estimates: estimates,
+                upgrade_state: FolderPhotoUpgradeState::SharedPhotoPathActive,
+                recognized_export: None,
+            }
+        };
+
+        assert!(engine.next_photo_full_scan(&id, "windows").is_some());
+        engine.mark_photo_full_scan_completed(&id, base_status(false));
+
+        // Case 1: range == "none" -> flipping ON holds pkg/icon.png in pre_opt_in_excluded
+        // BEFORE plan_metadata_probes -> 0 probes and 0 scan/changes.
+        assert!(engine.set_include_software_packages(&id, true));
+        engine.scan_all_with_options(false, CloudDownloadPauseReason::None, None);
+        let plans = engine.take_pending_photo_probes();
+        assert_eq!(plans.len(), 1);
+        assert!(
+            !plans[0].probes.iter().any(|p| p.rel_path == "pkg/icon.png"),
+            "range=none must emit 0 EXIF/header probes for uncovered package PNGs"
+        );
+        engine.apply_photo_probe_results(plans.into_iter().next().unwrap(), Vec::new());
+        assert!(
+            engine
+                .photo_state(&id)
+                .unwrap()
+                .is_pre_opt_in_excluded("pkg/icon.png")
+        );
+        assert!(engine.next_photo_changes(&id).iter().all(|c| {
+            c.added_or_updated
+                .iter()
+                .all(|u| u.relative_path != "pkg/icon.png")
+        }));
+
+        // Case 2: range == "30d" (persisted history_opted_in across restart with last_status == None).
+        assert!(engine.set_include_software_packages(&id, false));
+        engine.scan_all();
+        engine.mark_photo_status_reported(&id, "authorized".to_owned(), None, base_status(true));
+        let mut engine = Engine::open(state, platform);
+        engine.set_journal_lists_folder_photos(Some(true));
+        assert!(engine.photo_state(&id).unwrap().last_status.is_none());
+        assert!(
+            engine
+                .photo_state(&id)
+                .unwrap()
+                .has_photo_history_opted_in()
+        );
+
+        // Flip ON -> take probe plan -> simulate partial probe pass (only pkg/icon.png returns,
+        // pkg/icon2.png still pending) -> needs_full_scan is set from pkg/icon.png, yet
+        // next_photo_full_scan MUST stay None while uncovered_software_prefixes is non-empty.
+        assert!(engine.set_include_software_packages(&id, true));
+        engine.scan_all_with_options(false, CloudDownloadPauseReason::None, None);
+        let plan1 = engine
+            .take_pending_photo_probes()
+            .into_iter()
+            .next()
+            .unwrap();
+        let icon1_probe = plan1
+            .probes
+            .iter()
+            .find(|p| p.rel_path == "pkg/icon.png")
+            .cloned()
+            .expect("range=30d must plan probe for pkg/icon.png");
+        assert!(
+            plan1.probes.iter().any(|p| p.rel_path == "pkg/icon2.png"),
+            "range=30d must also plan probe for pkg/icon2.png"
+        );
+        let icon1_res = PhotoMetadataProbeResult {
+            request: icon1_probe,
+            outcome: PhotoEdgeMetadataResult::Extracted(Box::new(ExtractedPhotoMetadata {
+                format: Some(StillFormat::Png),
+                width: Some(1),
+                height: Some(1),
+                ..ExtractedPhotoMetadata::default()
+            })),
+        };
+        engine.apply_photo_probe_results(plan1, vec![icon1_res]);
+        assert!(engine.photo_state(&id).unwrap().needs_full_scan);
+        assert!(
+            !engine
+                .photo_state(&id)
+                .unwrap()
+                .uncovered_software_prefixes
+                .is_empty(),
+            "partial pass with pkg/icon2.png still unprobed must retain uncovered_software_prefixes"
+        );
+        assert!(
+            engine.next_photo_full_scan(&id, "windows").is_none(),
+            "next_photo_full_scan must stay blocked while uncovered_software_prefixes is non-empty"
+        );
+        assert!(engine.next_photo_changes(&id).iter().all(|c| {
+            c.added_or_updated
+                .iter()
+                .all(|u| !u.relative_path.starts_with("pkg/"))
+        }));
+
+        // Complete the second probe -> uncovered_software_prefixes clears and full scan includes both.
+        engine.scan_all_with_options(false, CloudDownloadPauseReason::None, None);
+        let plan2 = engine
+            .take_pending_photo_probes()
+            .into_iter()
+            .next()
+            .unwrap();
+        let icon2_probe = plan2
+            .probes
+            .iter()
+            .find(|p| p.rel_path == "pkg/icon2.png")
+            .cloned()
+            .expect("second pass must plan probe for pkg/icon2.png");
+        let icon2_res = PhotoMetadataProbeResult {
+            request: icon2_probe,
+            outcome: PhotoEdgeMetadataResult::Extracted(Box::new(ExtractedPhotoMetadata {
+                format: Some(StillFormat::Png),
+                width: Some(1),
+                height: Some(1),
+                ..ExtractedPhotoMetadata::default()
+            })),
+        };
+        engine.apply_photo_probe_results(plan2, vec![icon2_res]);
+        assert!(
+            engine
+                .photo_state(&id)
+                .unwrap()
+                .uncovered_software_prefixes
+                .is_empty()
+        );
+        let (_start, batches, _finish) = engine
+            .next_photo_full_scan(&id, "windows")
+            .expect("full scan must fire once all uncovered package PNGs finish probing");
+        let scanned_paths: BTreeSet<String> = batches
+            .iter()
+            .flat_map(|b| b.candidates.iter().map(|c| c.relative_path.clone()))
+            .collect();
+        assert!(scanned_paths.contains("pkg/icon.png"));
+        assert!(scanned_paths.contains("pkg/icon2.png"));
+
+        // Stale off-lock photo probe epoch discarded after ON -> OFF flip:
+        // create a fresh pkg/icon3.png so stale_plan has a real pending probe,
+        // flip OFF + scan, then deliver an Extracted probe result for stale_plan.
+        write_sw_file(&root, "pkg/icon3.png", &minimal_sw_png(), now_ms - 10_000);
+        engine.scan_all_with_options(false, CloudDownloadPauseReason::None, None);
+        let stale_plan = engine
+            .take_pending_photo_probes()
+            .into_iter()
+            .next()
+            .unwrap();
+        let icon3_probe = stale_plan
+            .probes
+            .iter()
+            .find(|p| p.rel_path == "pkg/icon3.png")
+            .cloned()
+            .expect("stale plan must include pending probe for pkg/icon3.png");
+        assert!(engine.set_include_software_packages(&id, false));
+        engine.scan_all();
+        assert!(
+            !engine
+                .photo_state(&id)
+                .unwrap()
+                .items
+                .values()
+                .any(|item| item.rel_path.starts_with("pkg/")),
+            "flipping OFF must retire package photos from photo_state.items"
+        );
+        let stale_res = PhotoMetadataProbeResult {
+            request: icon3_probe,
+            outcome: PhotoEdgeMetadataResult::Extracted(Box::new(ExtractedPhotoMetadata {
+                format: Some(StillFormat::Png),
+                width: Some(1),
+                height: Some(1),
+                ..ExtractedPhotoMetadata::default()
+            })),
+        };
+        engine.apply_photo_probe_results(stale_plan, vec![stale_res]);
+        assert!(
+            !engine
+                .photo_state(&id)
+                .unwrap()
+                .items
+                .values()
+                .any(|item| item.rel_path == "pkg/icon3.png"),
+            "stale photo probe plan from before ON->OFF must be discarded"
+        );
+    }
+
+    #[test]
+    fn software_packages_stage1_to_3_zero_probes_on_tier2_with_negative_twin_and_entry_errors() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().to_path_buf();
+        let root = tmp.path().join("SdkProj");
+        let state = tmp.path().join("state");
+        let now_ms = 1_795_689_610_000i64;
+        let t = now_ms - 60_000;
+
+        // Tier-2 SDK (bin/ + lib/ + include/, >= 30 files, NO Tier-1 markers) with local PNG + placeholder.
+        for i in 0..12 {
+            write_sw_file(&root, &format!("sdk/bin/tool{i:02}"), b"exe", t);
+            write_sw_file(&root, &format!("sdk/lib/lib{i:02}.lib"), b"lib", t);
+            write_sw_file(&root, &format!("sdk/include/h{i:02}.h"), b"#pragma once", t);
+        }
+        write_sw_file(&root, "sdk/include/diagram.png", &minimal_sw_png(), t);
+        write_sw_file(&root, "sdk/lib/cloud.bin", b"placeholder", t);
+
+        let platform = FakePlatform::new(now_ms, 0, home);
+        platform.set_placeholder(&root.join("sdk/lib/cloud.bin"), true);
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+
+        platform.reset_walk_probe_counts();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        assert_eq!(
+            engine.folders()[0].excluded_packages,
+            vec!["sdk".to_owned()]
+        );
+        assert_eq!(platform.zone_read_count(), 0);
+        assert_eq!(platform.content_screenshot_probe_count(), 0);
+        assert!(!engine.folders()[0].is_cloud_folder);
+        assert!(engine.folders()[0].files.is_empty());
+
+        // Negative twin 1: add local PNG + cloud placeholder OUTSIDE sdk/ -> probes run only on owner files.
+        write_sw_file(&root, "owner.png", &minimal_sw_png(), t);
+        write_sw_file(&root, "owner_cloud.txt", b"cloud", t);
+        platform.set_placeholder(&root.join("owner_cloud.txt"), true);
+        platform.reset_walk_probe_counts();
+        engine.scan_all();
+        assert_eq!(platform.content_screenshot_probe_count(), 1);
+        assert_eq!(platform.zone_read_count(), 1);
+        assert!(engine.folders()[0].is_cloud_folder);
+
+        // Negative twin 2: toggle ON -> probes inside sdk/ run.
+        assert!(engine.set_include_software_packages(&id, true));
+        platform.reset_walk_probe_counts();
+        engine.scan_all();
+        assert!(platform.content_screenshot_probe_count() >= 1);
+        assert!(platform.zone_read_count() >= 36);
+
+        // Per-entry reparse error inside candidate `node_modules` prevents partial classification
+        // and records `node_modules` unreachable (`complete == false`).
+        assert!(engine.set_include_software_packages(&id, false));
+        write_sw_file(&root, "node_modules/a.js", b"1", t);
+        platform.set_reparse_error(&root.join("node_modules/a.js"), true);
+        engine.scan_all();
+        assert!(!engine.folders()[0].last_walk_complete);
+        assert!(
+            !engine.folders()[0]
+                .excluded_packages
+                .contains(&"node_modules".to_owned())
+        );
+        platform.set_reparse_error(&root.join("node_modules/a.js"), false);
+        engine.scan_all();
+        assert!(
+            engine.folders()[0]
+                .excluded_packages
+                .contains(&"node_modules".to_owned())
+        );
+    }
+
+    #[test]
+    fn software_packages_preserved_tier2_with_blocked_subdir_never_leaks_files_or_photos() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().to_path_buf();
+        let root = tmp.path().join("BlockedSdk");
+        let state = tmp.path().join("state");
+        let now_ms = 1_795_689_610_000i64;
+        let t = now_ms - 600_000;
+
+        // Tier-2 SDK (bin/ + lib/ + include/, >= 30 files, no Tier-1 markers) + PNG + owner note.
+        for i in 0..12 {
+            write_sw_file(&root, &format!("sdk/bin/tool{i:02}"), b"exe", t);
+            write_sw_file(&root, &format!("sdk/lib/lib{i:02}.lib"), b"lib", t);
+            write_sw_file(&root, &format!("sdk/include/h{i:02}.h"), b"#pragma once", t);
+        }
+        write_sw_file(&root, "sdk/include/diagram.png", &minimal_sw_png(), t);
+        write_sw_file(&root, "owner.md", b"# owner\n", t);
+
+        let platform = FakePlatform::new(now_ms, 0, home);
+        let mut engine = Engine::open(state, platform.clone());
+        engine.set_journal_lists_folder_photos(Some(true));
+        let id = engine.begin_setup(&root, None).unwrap();
+
+        // Start ON so sdk/bin/tool00 is delivered, then flip OFF so sdk is retired & excluded.
+        assert!(engine.set_include_software_packages(&id, true));
+        engine.confirm_folder(&id, Span::All).unwrap();
+        engine.run_pending_photo_probes();
+        platform.advance_ms(600_000);
+        while let Some(d) = engine.next_delivery(false) {
+            engine.record_outcome(&d, DeliveryOutcome::Delivered);
+        }
+        assert!(engine.folders()[0].files["sdk/bin/tool00"].delivered_to_journal);
+
+        assert!(engine.set_include_software_packages(&id, false));
+        engine.scan_all();
+        engine.run_pending_photo_probes();
+        assert_eq!(
+            engine.folders()[0].excluded_packages,
+            vec!["sdk".to_owned()]
+        );
+        assert!(engine.folders()[0].files["sdk/bin/tool00"].excluded_software_package);
+
+        // Add a brand-new readable file inside sdk/include/ and mark sdk/lib as a cloud-placeholder
+        // dir scanned under MeteredNetwork (allow_cloud_dir_list == false) so sdk/lib enters
+        // unreachable_prefixes and Stage 2 skips "sdk".
+        write_sw_file(&root, "sdk/include/new_header.h", b"// new\n", t + 10_000);
+        platform.set_placeholder(&root.join("sdk/lib"), true);
+        engine.scan_all_with_options(false, CloudDownloadPauseReason::MeteredNetwork, None);
+        engine.run_pending_photo_probes();
+
+        let folder = &engine.folders()[0];
+        assert_eq!(
+            folder.excluded_packages,
+            vec!["sdk".to_owned()],
+            "sdk must remain preserved in excluded_packages while sdk/lib is cloud-deferred"
+        );
+        assert!(
+            folder.files["sdk/bin/tool00"].excluded_software_package,
+            "delivered sdk file must keep excluded_software_package == true"
+        );
+        assert!(
+            !folder
+                .pending
+                .iter()
+                .any(|ev| ev.rel_path.starts_with("sdk/")),
+            "readable sibling files under preserved sdk must never leak into pending"
+        );
+        assert!(
+            !engine
+                .photo_state(&id)
+                .unwrap()
+                .items
+                .values()
+                .any(|item| item.rel_path.starts_with("sdk/")),
+            "readable images under preserved sdk must never leak into photo_state.items"
+        );
     }
 }

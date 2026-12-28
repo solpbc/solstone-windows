@@ -721,6 +721,26 @@ m77696e646f77732e666f6c646572732e726573756d656c6162656c = सिंक फिर
 
 m77696e646f77732e666f6c646572732e73636f70656e6f7465 = सबफ़ोल्डर शामिल हैं। अधूरे डाउनलोड पूरे होने तक प्रतीक्षा में रहते हैं। छिपी हुई फ़ाइलें छोड़ दी जाती हैं।
 
+m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e = bring them in
+
+m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d626f6479 = anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later.
+
+m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65 = bring in software packages?
+
+m77696e646f77732e666f6c646572732e736f6674776172652e68656164696e67 = software packages
+
+m77696e646f77732e666f6c646572732e736f6674776172652e6c6566746f7574 = software packages left out
+
+m77696e646f77732e666f6c646572732e736f6674776172652e6f66666e6f7465 = toolkits, code libraries and build output usually aren't your own work, so they stay out unless you turn this on.
+
+m77696e646f77732e666f6c646572732e736f6674776172652e6f6e6e6f7465 = toolkits, code libraries and build output come in too, but only what matches the kinds and range you chose.
+
+m77696e646f77732e666f6c646572732e736f6674776172652e73686f77616c6c = show all { $count }
+
+m77696e646f77732e666f6c646572732e736f6674776172652e73746179736e6f7465 = what's already in your journal stays.
+
+m77696e646f77732e666f6c646572732e736f6674776172652e746f67676c65 = bring in software packages
+
 m77696e646f77732e666f6c646572732e7370616e616c6c = सब कुछ
 
 m77696e646f77732e666f6c646572732e7370616e6e6f7468696e67 = आज से पहले का कुछ नहीं

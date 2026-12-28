@@ -1201,4 +1201,189 @@ describe("the folders page, detail view, and tile", () => {
     );
     await flush();
   });
+
+  it("renders software packages in setup preview and active folder page with backslash paths, show-all, staysnote, and confirmation", async () => {
+    // Hidden on off folder and when neither included nor any excluded packages.
+    const plain = makeFolder({ mode: "setting_up", returning: false, preview: { span: "thirty_days", total_items: 1, content_items: 1, content_bytes: 100, metadata_only_items: 0, notes: 1, documents: 0, transcripts: 0, screenshots: 0, photos: 0, other: 0, unreadable: 0, failed: false } });
+    renderDesk(makeDoc({ folders: [plain] }), { selected: plain.id });
+    expect(pane().querySelector("[data-software-packages]")).toBeNull();
+
+    const offWithPkgs = makeFolder({ mode: "off", excluded_packages: ["app/node_modules"] });
+    renderDesk(makeDoc({ folders: [offWithPkgs] }), { selected: offWithPkgs.id });
+    expect(pane().querySelector("[data-software-packages]")).toBeNull();
+
+    // First setup with 5 excluded packages: shows first 3 with `\` separators + show-all button, no staysnote, no confirmation.
+    const fivePkgs = [
+      "a/node_modules",
+      "b/node_modules",
+      "c/target",
+      "d/venv",
+      "e/build",
+    ];
+    const firstSetup = makeFolder({
+      mode: "setting_up",
+      returning: false,
+      excluded_packages: fivePkgs,
+      preview: {
+        span: "thirty_days",
+        total_items: 2,
+        content_items: 2,
+        content_bytes: 200,
+        metadata_only_items: 0,
+        notes: 2,
+        documents: 0,
+        transcripts: 0,
+        screenshots: 0,
+        photos: 0,
+        other: 0,
+        unreadable: 0,
+        failed: false,
+        excluded_packages: fivePkgs,
+      },
+    });
+    renderDesk(makeDoc({ folders: [firstSetup] }), { selected: firstSetup.id });
+    const setupBlock = pane().querySelector<HTMLElement>('[data-software-packages="setup"]')!;
+    expect(setupBlock).not.toBeNull();
+    expect(setupBlock.querySelector("h4")?.textContent).toBe(t("windows.folders.software.leftout"));
+    expect(Array.from(setupBlock.querySelectorAll("li")).map((li) => li.textContent)).toEqual([
+      "a\\node_modules",
+      "b\\node_modules",
+      "c\\target",
+    ]);
+    expect(setupBlock.textContent).toContain(t("windows.folders.software.offnote"));
+    expect(setupBlock.textContent).not.toContain(t("windows.folders.software.staysnote"));
+
+    // Expanding show-all reveals all 5 paths in place.
+    const showAll = setupBlock.querySelector<HTMLButtonElement>('[data-software-show-all="true"]')!;
+    expect(showAll.textContent).toBe(t("windows.folders.software.showall", { count: "5" }));
+    showAll.click();
+    const expandedBlock = pane().querySelector<HTMLElement>('[data-software-packages="setup"]')!;
+    expect(expandedBlock.querySelectorAll("li")).toHaveLength(5);
+    expect(expandedBlock.querySelector('[data-software-show-all="true"]')).toBeNull();
+
+    // Turning ON in setup has no confirmation and refreshes preview.
+    invokeMock.mockClear();
+    const setupEnabled = makeFolder({
+      ...firstSetup,
+      include_software_packages: true,
+      excluded_packages: [],
+      preview: { ...firstSetup.preview!, excluded_packages: [] },
+    });
+    invokeMock.mockImplementation((cmd: string) =>
+      Promise.resolve(cmd === "folders_action" ? makeDoc({ folders: [setupEnabled] }) : null),
+    );
+    const setupToggle = expandedBlock.querySelector<HTMLInputElement>('[data-software-toggle="true"]')!;
+    setupToggle.checked = true;
+    setupToggle.dispatchEvent(new Event("change", { bubbles: true }));
+    await flush();
+    expect(invokeMock).toHaveBeenCalledWith("folders_action", {
+      request: { op: "set_include_software_packages", id: firstSetup.id, enabled: true },
+    });
+    expect(invokeMock).toHaveBeenCalledWith("folders_action", {
+      request: { op: "preview", id: firstSetup.id, span: "thirty_days" },
+    });
+
+    // Setup ON state omits heading and list, keeps switch ON + onnote, and stays visible during loading/failed preview.
+    const loadingOn = makeFolder({ ...setupEnabled, preview: null });
+    renderDesk(makeDoc({ folders: [loadingOn] }), { selected: loadingOn.id });
+    const loadingBlock = pane().querySelector<HTMLElement>('[data-software-packages="setup"]')!;
+    expect(loadingBlock).not.toBeNull();
+    expect(loadingBlock.querySelector("h4")).toBeNull();
+    expect(loadingBlock.querySelector("ul")).toBeNull();
+    expect(loadingBlock.textContent).toContain(t("windows.folders.software.onnote"));
+
+    // Returning setup with software_packages_rechecking stays visible with staysnote on its own element.
+    const recheckingSetup = makeFolder({
+      mode: "setting_up",
+      returning: true,
+      include_software_packages: false,
+      excluded_packages: [],
+      software_packages_rechecking: true,
+      preview: null,
+    });
+    renderDesk(makeDoc({ folders: [recheckingSetup] }), { selected: recheckingSetup.id });
+    const recheckBlock = pane().querySelector<HTMLElement>('[data-software-packages="setup"]')!;
+    expect(recheckBlock).not.toBeNull();
+    const noteEls = Array.from(recheckBlock.querySelectorAll("p")).map((p) => p.textContent);
+    expect(noteEls).toContain(t("windows.folders.software.offnote"));
+    expect(noteEls).toContain(t("windows.folders.software.staysnote"));
+
+    // Active folder page: shows section after kinds with staysnote, requires confirmation to turn ON,
+    // and is NOT duplicated inside "bring in older files" preview while refreshing it on confirm.
+    const activeOff = makeFolder({
+      mode: "on",
+      returning: true,
+      include_software_packages: false,
+      excluded_packages: ["sdk/cores"],
+    });
+    renderDesk(makeDoc({ folders: [activeOff] }), { selected: activeOff.id });
+    const detailBlock = pane().querySelector<HTMLElement>('[data-software-packages="detail"]')!;
+    expect(detailBlock).not.toBeNull();
+    expect(detailBlock.querySelector("h3")?.textContent).toBe(t("windows.folders.software.leftout"));
+    expect(detailBlock.querySelector("li")?.textContent).toBe("sdk\\cores");
+    const detailNotes = Array.from(detailBlock.querySelectorAll("p")).map((p) => p.textContent);
+    expect(detailNotes).toContain(t("windows.folders.software.offnote"));
+    expect(detailNotes).toContain(t("windows.folders.software.staysnote"));
+
+    // Open "bring in older files": software block stays ONLY in detail, not duplicated in preview card.
+    invokeMock.mockResolvedValue(makeDoc({ folders: [activeOff] }));
+    const bringOlderBtn = Array.from(pane().querySelectorAll("button")).find(
+      (b) => b.textContent === t("windows.folders.bringinolder"),
+    )!;
+    bringOlderBtn.click();
+    await flush();
+    expect(pane().querySelectorAll("[data-software-packages]")).toHaveLength(1);
+    expect(pane().querySelector('[data-software-packages="setup"]')).toBeNull();
+
+    // Toggling ON shows inline confirmation card without invoking yet.
+    invokeMock.mockClear();
+    const detailToggle = pane().querySelector<HTMLInputElement>('[data-software-toggle="true"]')!;
+    detailToggle.checked = true;
+    detailToggle.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(invokeMock).not.toHaveBeenCalled();
+    const confirmBox = pane().querySelector<HTMLElement>('[data-software-confirm="true"]')!;
+    expect(confirmBox).not.toBeNull();
+    expect(confirmBox.textContent).toContain(t("windows.folders.software.confirmtitle"));
+    expect(confirmBox.textContent).toContain(t("windows.folders.software.confirmbody"));
+
+    // Confirming invokes set_include_software_packages(true) and refreshes open older-files preview.
+    const activeOn = makeFolder({
+      ...activeOff,
+      include_software_packages: true,
+      excluded_packages: [],
+    });
+    invokeMock.mockImplementation((cmd: string) =>
+      Promise.resolve(cmd === "folders_action" ? makeDoc({ folders: [activeOn] }) : null),
+    );
+    const confirmBtn = Array.from(confirmBox.querySelectorAll("button")).find(
+      (b) => b.textContent === t("windows.folders.software.confirmaction"),
+    )!;
+    confirmBtn.click();
+    await flush();
+    expect(invokeMock).toHaveBeenCalledWith("folders_action", {
+      request: { op: "set_include_software_packages", id: activeOff.id, enabled: true },
+    });
+    expect(invokeMock).toHaveBeenCalledWith("folders_action", {
+      request: { op: "preview", id: activeOff.id, span: "thirty_days" },
+    });
+
+    // Active ON shows heading (`software packages`), no list, onnote, and turns OFF immediately.
+    const onBlock = pane().querySelector<HTMLElement>('[data-software-packages="detail"]')!;
+    expect(onBlock.querySelector("h3")?.textContent).toBe(t("windows.folders.software.heading"));
+    expect(onBlock.querySelector("ul")).toBeNull();
+    expect(onBlock.textContent).toContain(t("windows.folders.software.onnote"));
+    invokeMock.mockClear();
+    invokeMock.mockImplementation((cmd: string) =>
+      Promise.resolve(cmd === "folders_action" ? makeDoc({ folders: [activeOff] }) : null),
+    );
+    const onToggle = onBlock.querySelector<HTMLInputElement>('[data-software-toggle="true"]')!;
+    onToggle.checked = false;
+    onToggle.dispatchEvent(new Event("change", { bubbles: true }));
+    await flush();
+    expect(invokeMock).toHaveBeenCalledWith("folders_action", {
+      request: { op: "set_include_software_packages", id: activeOff.id, enabled: false },
+    });
+    expect(pane().querySelector('[data-software-confirm="true"]')).toBeNull();
+    invokeMock.mockResolvedValue(null);
+  });
 });

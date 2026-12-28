@@ -375,6 +375,8 @@ pub struct PreviewSummary {
     pub newest_ms: Option<i64>,
     pub unreadable: u64,
     pub failed: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub excluded_packages: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub estimate: Option<BackfillEstimate>,
 }
@@ -484,6 +486,12 @@ pub struct FolderSummary {
     pub cloud_waiting_bytes: u64,
     #[serde(default)]
     pub cloud_pause_reason: CloudDownloadPauseReason,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub include_software_packages: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub excluded_packages: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub software_packages_rechecking: bool,
     #[serde(default)]
     pub photo_path_opted_in: bool,
     #[serde(default)]
@@ -549,6 +557,10 @@ pub enum FolderActionRequest {
         facet: Option<FacetOption>,
     },
     SetDownloadsFromCloud {
+        id: String,
+        enabled: bool,
+    },
+    SetIncludeSoftwarePackages {
         id: String,
         enabled: bool,
     },

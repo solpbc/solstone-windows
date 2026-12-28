@@ -886,6 +886,21 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   ],
   "windows.folders.resumelabel": [],
   "windows.folders.scopenote": [],
+  "windows.folders.software.confirmaction": [],
+  "windows.folders.software.confirmbody": [],
+  "windows.folders.software.confirmtitle": [],
+  "windows.folders.software.heading": [],
+  "windows.folders.software.leftout": [],
+  "windows.folders.software.offnote": [],
+  "windows.folders.software.onnote": [],
+  "windows.folders.software.showall": [
+    [
+      "count",
+      "string"
+    ]
+  ],
+  "windows.folders.software.staysnote": [],
+  "windows.folders.software.toggle": [],
   "windows.folders.spanall": [],
   "windows.folders.spannothing": [],
   "windows.folders.spansixmonths": [],
