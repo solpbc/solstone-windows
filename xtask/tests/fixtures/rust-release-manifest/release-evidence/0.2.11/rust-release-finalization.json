@@ -8,7 +8,7 @@
   "ui_package_lock_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
   "companion_manifest": {
     "filename": "solstone-windows-x86_64-pc-windows-msvc.rust-release-manifest.json",
-    "sha256": "3f4ceb1217b62973bdea1e7d82da2c842d0b01277921a6a202fc333872cfbd0d"
+    "sha256": "7dc9017df723da7cc13c58b3a626a1493815728ae9e12a614019cb346ebb5ee0"
   },
   "candidate": {
     "relative_path": "target/release-candidate/0.2.11",

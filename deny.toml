@@ -129,10 +129,20 @@ unmaintained = "workspace"
 # and a `[patch]` can't cross plist's semver requirement. Remove BOTH ids and verify
 # the real bump (`cargo update -p plist` then `cargo update -p quick-xml`) once plist
 # ships a release accepting quick-xml >=0.41. Not silenced globally — the whole graph
-# is still gated; only these two known-transitive quick-xml ids are waived.
+# is still gated; these two ids waive only the known-transitive quick-xml pair.
+#
+# TEMPORARY, tracked for removal. RUSTSEC-2026-0724 (2026-12-26): zbus before
+# 6.9.0 stops reading a D-Bus connection at an unknown header field (local
+# denial of service). zbus reaches this lock only through tauri-plugin-opener's
+# Linux/BSD target dependency, so the Windows app never compiles it (check:
+# `cargo tree --target x86_64-pc-windows-msvc -i zbus` prints nothing). The fix
+# is zbus >=6.9.0 and no tauri-plugin-opener release accepts zbus 6 yet. Remove
+# the id once one does or a patched 5.x ships, and before any non-Windows
+# build of this app ships.
 ignore = [
     { id = "RUSTSEC-2026-0194", reason = "quick-xml 0.39.4 O(N^2) attribute dup-check DoS; transitive via plist<-Tauri; no upstream release with the >=0.41 fix yet (plist 1.9.0 pins ^0.39.2). Remove once plist bumps quick-xml. Owner: sol pbc engineering." },
     { id = "RUSTSEC-2026-0195", reason = "quick-xml 0.39.4 unbounded namespace-decl growth DoS; transitive via plist<-Tauri; no upstream release with the >=0.41 fix yet (plist 1.9.0 pins ^0.39.2). Remove once plist bumps quick-xml. Owner: sol pbc engineering." },
+    { id = "RUSTSEC-2026-0724", reason = "zbus 5.x local D-Bus denial of service; reached only through tauri-plugin-opener on Linux/BSD, never compiled into the Windows app; fix is zbus >=6.9.0, which no tauri-plugin-opener release accepts yet. Remove once one does or a patched zbus 5.x ships, and before any non-Windows build ships. Owner: sol pbc engineering." },
 ]
 
 [sources]
