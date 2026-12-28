@@ -375,6 +375,7 @@ fn deterministic_advisory_config_is_byte_exact() {
         "ignore = [\n",
         "  { id = \"RUSTSEC-2026-0194\", reason = \"quick-xml 0.39.4 O(N^2) attribute dup-check DoS; transitive via plist<-Tauri; no upstream release with the >=0.41 fix yet (plist 1.9.0 pins ^0.39.2). Remove once plist bumps quick-xml. Owner: sol pbc engineering.\" },\n",
         "  { id = \"RUSTSEC-2026-0195\", reason = \"quick-xml 0.39.4 unbounded namespace-decl growth DoS; transitive via plist<-Tauri; no upstream release with the >=0.41 fix yet (plist 1.9.0 pins ^0.39.2). Remove once plist bumps quick-xml. Owner: sol pbc engineering.\" },\n",
+        "  { id = \"RUSTSEC-2026-0724\", reason = \"zbus 5.x local D-Bus denial of service; reached only through tauri-plugin-opener on Linux/BSD, never compiled into the Windows app; fix is zbus >=6.9.0, which no tauri-plugin-opener release accepts yet. Remove once one does or a patched zbus 5.x ships, and before any non-Windows build ships. Owner: sol pbc engineering.\" },\n",
         "]\n"
     )
     .replace(

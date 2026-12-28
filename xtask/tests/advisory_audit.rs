@@ -139,7 +139,7 @@ impl Fixture {
         .expect("write synthetic lockfile");
         fs::write(
             checkout.join("deny.toml"),
-            b"[advisories]\nyanked = \"deny\"\nunmaintained = \"workspace\"\nignore = [\n  { id = \"RUSTSEC-2026-0194\", reason = \"Synthetic policy fixture.\" },\n  { id = \"RUSTSEC-2026-0195\", reason = \"Synthetic policy fixture.\" },\n]\n",
+            b"[advisories]\nyanked = \"deny\"\nunmaintained = \"workspace\"\nignore = [\n  { id = \"RUSTSEC-2026-0194\", reason = \"Synthetic policy fixture.\" },\n  { id = \"RUSTSEC-2026-0195\", reason = \"Synthetic policy fixture.\" },\n  { id = \"RUSTSEC-2026-0724\", reason = \"Synthetic policy fixture.\" },\n]\n",
         )
         .expect("write synthetic policy");
         for relative in [
@@ -1496,7 +1496,7 @@ fn write_consumer(root: &Path) {
     .expect("write consumer lockfile");
     fs::write(
         root.join("deny.toml"),
-        b"[advisories]\nyanked = \"deny\"\nunmaintained = \"workspace\"\nignore = [\n  { id = \"RUSTSEC-2026-0194\", reason = \"Synthetic policy fixture.\" },\n  { id = \"RUSTSEC-2026-0195\", reason = \"Synthetic policy fixture.\" },\n]\n",
+        b"[advisories]\nyanked = \"deny\"\nunmaintained = \"workspace\"\nignore = [\n  { id = \"RUSTSEC-2026-0194\", reason = \"Synthetic policy fixture.\" },\n  { id = \"RUSTSEC-2026-0195\", reason = \"Synthetic policy fixture.\" },\n  { id = \"RUSTSEC-2026-0724\", reason = \"Synthetic policy fixture.\" },\n]\n",
     )
     .expect("write consumer policy");
 }
