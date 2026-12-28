@@ -4,12 +4,12 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.87] - 2026-12-28
 
 ### Fixed
 
 - after you visited many pages with the solstone extension, new pages could stop reaching your journal even when none were waiting to be sent.
-- on windows, if you changed a file twice and your journal couldn't read one version, the solstone app could retry both versions with just the file details, even though your journal already had one.
+- if you changed a file twice and your journal couldn't read one version, the solstone app could retry both versions with just the file details, even though your journal already had one.
 - if you paused a download just as you started or resumed it, the app could keep downloading your journal even though it said it was paused.
 - a floating window from an app you excluded could still appear in your journal. the solstone app could also miss an excluded word when a window title changed, couldn't be read or used a capital letter like É.
 - if this PC couldn't save your pause, intake could start again when you reopened the solstone app. the app now warns you and keeps trying to save your choice while it's open.
@@ -30,6 +30,8 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - if this PC couldn't save the change when you turned audio off and you chose "retry", home could say audio was off while your microphone and computer sound were still on, and that audio still went into your journal. now both turn off as soon as the change is saved, and computer sound stays off when you turn audio back on, if you had it off.
 - if turning audio off didn't save, a warning could say your microphone or computer sound was off while it was still on.
 - if the app couldn't save your choice when you turned off a folder, your screenshots or Obsidian, it could come back on the next time the app started. now the app tells you it couldn't save, and keeps trying while it's open.
+- if you turned off a folder while the app was still looking through it, then quit or shut down, the app could forget you turned it off. now it saves your choice before it closes.
+- if a folder was paused or turned off while you were confirming older files to bring in, confirming could resume it or turn it back on. now it stays paused or off.
 - if you edited a chat export in a folder you've added, an earlier copy could go into your journal as a note even with transcripts off. the app now checks each copy against your folder settings. if another app had the file open, your journal could also miss an edit. the app now tries again when it can read the file.
 - with "choose photos with your journal" on for a folder, a photo could still go into your journal whole if it was already waiting when you turned that on, or if the solstone app started while your journal was offline. now only its details go, unless your journal asks for the photo.
 - if part of a folder couldn't be reached when you turned on "choose photos with your journal", such as a drive that wasn't connected, older photos there could later come into your journal as if they were new. if you turn it on now, your journal doesn't choose from them until you scan older photos.
@@ -53,6 +55,8 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - in a folder you've added, if you edited a picture before it had gone into your journal, or cut a long note short, that file and others saved around the same time could get stuck waiting. now they go into your journal as usual.
 - if the app closed while syncing an online-only photo, the copy it downloaded could keep taking up space on your computer.
 - after you paired again, the waiting count could leave out files that were already waiting to sync. the count now includes them while you finish setting up the folder.
+- if you took out a drive mounted inside a folder you've added, your journal could be told the files on it were deleted or renamed. now the app leaves them as they were.
+- after you reopened the app, it could say it was up to date based on an earlier check. now it shows when it last checked, until it checks again.
 
 ## [2.0.85] - 2026-12-26
 
