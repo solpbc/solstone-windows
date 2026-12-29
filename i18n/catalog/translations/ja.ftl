@@ -3209,3 +3209,23 @@ windows.ui.yousaidthismarkdoesntmatch = このしるしはジャーナルに表�
 windows.updates.lastcheckedunknown = 最終確認の日時: 不明
 
 windows.window.exitfullscreen = 全画面表示を終了
+
+windows.folders.software.confirmaction = 取り込む
+
+windows.folders.software.confirmbody = ソフトウェアパッケージの中にあるもののうち、選んだ種類と期間に合うものがジャーナルに入ります。数千個のファイルになることもあり、あとでこれをオフにしても、ジャーナルに残ります。
+
+windows.folders.software.confirmtitle = ソフトウェアパッケージを取り込みますか？
+
+windows.folders.software.heading = ソフトウェアパッケージ
+
+windows.folders.software.leftout = 除外中のソフトウェアパッケージ
+
+windows.folders.software.offnote = ツールキット、コードライブラリ、ビルドの生成物は、通常は自分で作ったものではないため、これをオンにしない限り除外されます。
+
+windows.folders.software.onnote = ツールキット、コードライブラリ、ビルドの生成物も入りますが、選んだ種類と期間に合うものだけです。
+
+windows.folders.software.showall = { $count }個をすべて表示
+
+windows.folders.software.staysnote = すでにジャーナルにあるものは残ります。
+
+windows.folders.software.toggle = ソフトウェアパッケージを取り込む
