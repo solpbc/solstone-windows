@@ -75,7 +75,7 @@ windows.addmore.localscreenshotsdesc = या PC वर सेव्ह के�
 
 windows.addmore.needsjournal = जर्नल आवश्यक आहे
 
-windows.addmore.offlinenote = आत्ता तुमच्या जर्नलशी संपर्क होत नाही. या PC वरील स्रोत आणि फाइल इंपोर्ट अजूनही सुरू आहेत.
+windows.addmore.offlinenote = आत्ता तुमच्या जर्नलशी संपर्क होत नाही. या PC वरील स्रोत आणि फाइल इंपोर्ट अजूनही चालतात.
 
 windows.addmore.openfailed = आत्ता तुमचे जर्नल उघडता आले नाही. पुन्हा प्रयत्न करा.
 
@@ -91,7 +91,7 @@ windows.addmore.searchclear = शोध साफ करा
 
 windows.addmore.searchplaceholder = स्रोत, ॲप्स किंवा एक्सपोर्ट शोधा
 
-windows.addmore.sectionimports = दुसऱ्या ॲपमधून इंपोर्ट करा
+windows.addmore.sectionimports = दुसऱ्या ॲपमधून इंपोर्ट
 
 windows.addmore.sectionlocal = या PC वर
 
@@ -99,7 +99,7 @@ windows.addmore.sectionlocalactive = या PC वर आधीच आहे
 
 windows.addmore.sectionotherdevices = तुमच्या इतर डिव्हाइसवर उपलब्ध
 
-windows.addmore.sectionsyncs = तुमच्या जर्नलशी कनेक्ट करा
+windows.addmore.sectionsyncs = तुमच्या जर्नलशी कनेक्शन
 
 windows.addmore.setup = सेट अप करा
 
@@ -109,17 +109,17 @@ windows.addmore.unsupportednote = येथे जर्नलचे स्र�
 
 windows.addmore.usedon = { $devices } वर वापरले जाते
 
-windows.agents.automationwarning = हे फक्त तुम्ही स्वतः टाइप करता त्या सेशनसाठी वापरा. येथे दुसरे टूल { $agent } चालवत असेल किंवा त्याच्याभोवती रॅपर म्हणून काम करत असेल तर हे टाळा, कारण ऑटोमॅटिक इनपुट तुमच्यासारखेच दिसते.
+windows.agents.automationwarning = हे फक्त तुम्ही स्वतः टाइप करता त्या सेशनसाठी वापरा. येथे दुसरे टूल { $agent } चालवत असेल किंवा त्याच्याभोवती रॅपर म्हणून काम करत असेल तर हे टाळा, कारण ऑटोमॅटिक इनपुट तुमच्या इनपुटसारखेच दिसते.
 
 windows.agents.checking = सेशन तपासत आहे…
 
-windows.agents.checkingdetail = तुमचे { $agent } सेशन तपासत आहे…
+windows.agents.checkingdetail = तुमची { $agent } सेशन तपासत आहे…
 
 windows.agents.choicehelper = "चालू ठेवा" निवडल्यास तुमचा आधीचा इतिहास जर्नलमध्ये जातो आणि नवीन सेशनसाठी हा स्रोत चालू राहतो. "एकदा इंपोर्ट करा" निवडल्यास तुमचा आधीचा इतिहास एकदा जर्नलमध्ये येतो आणि हा स्रोत बंद राहतो.
 
-windows.agents.claudecodebreath = तुम्ही Claude Code मध्ये जे टाइप केले ते आणि त्याआधीचे उत्तर, तसेच सेशन 30 मिनिटे शांत राहिल्यावर त्याचे शेवटचे उत्तर solstone ॲप घेते. हे सर्व तुमच्या जर्नलमध्ये जाते. टूल आउटपुट आणि इंटरॲक्टिव्ह नसलेली किंवा SDK सेशन यात येत नाहीत. Claude Code ने ठेवलेल्या ट्रान्सक्रिप्टपेक्षा जुने प्रॉम्प्ट उत्तराशिवाय येतात.
+windows.agents.claudecodebreath = तुम्ही Claude Code मध्ये जे टाइप केले ते आणि त्याआधीचे उत्तर, तसेच सेशन 30 मिनिटे शांत राहिल्यावर त्याचे शेवटचे उत्तर solstone ॲप घेते. हे सर्व तुमच्या जर्नलमध्ये जाते. टूल आउटपुट आणि इंटरॅक्टिव्ह नसलेली किंवा SDK सेशन यात येत नाहीत. Claude Code ने ठेवलेल्या ट्रान्सक्रिप्टपेक्षा जुने प्रॉम्प्ट उत्तराशिवाय येतात.
 
-windows.agents.codexbreath = तुम्ही Codex मध्ये जे टाइप केले ते आणि त्याआधीचे उत्तर, तसेच सेशन 30 मिनिटे शांत राहिल्यावर त्याचे शेवटचे उत्तर solstone ॲप घेते. हे सर्व तुमच्या जर्नलमध्ये जाते. टूल आउटपुट आणि इंटरॲक्टिव्ह नसलेली किंवा SDK सेशन यात येत नाहीत.
+windows.agents.codexbreath = तुम्ही Codex मध्ये जे टाइप केले ते आणि त्याआधीचे उत्तर, तसेच सेशन 30 मिनिटे शांत राहिल्यावर त्याचे शेवटचे उत्तर solstone ॲप घेते. हे सर्व तुमच्या जर्नलमध्ये जाते. टूल आउटपुट आणि इंटरॅक्टिव्ह नसलेली किंवा SDK सेशन यात येत नाहीत.
 
 windows.agents.importing = इतिहास इंपोर्ट होत आहे…
 
@@ -180,7 +180,7 @@ windows.dashboardlock.reason = तुमच्या जर्नलचा ड�
 
 windows.dashboardlock.retry = अनलॉक पूर्ण झाले नाही. पुन्हा प्रयत्न करा.
 
-windows.dashboardlock.setup = येथे डिव्हाइस अनलॉक करणे वापरण्यासाठी windows sign-in options मध्ये Windows Hello सेट अप करा. तुम्ही तुमच्या जर्नलच्या सेटिंग्जमध्ये जर्नल PIN देखील सेट करू शकता.
+windows.dashboardlock.setup = येथे डिव्हाइस अनलॉक करण्याचा पर्याय वापरण्यासाठी windows sign-in options मध्ये Windows Hello सेट अप करा. तुम्ही तुमच्या जर्नलच्या सेटिंग्जमध्ये जर्नल PIN देखील सेट करू शकता.
 
 windows.dashboardlock.toggle = Windows Hello ने अनलॉक करा
 
@@ -354,7 +354,7 @@ windows.desktop.shared.setup.wizardpausefailure2 = पुन्हा सुर�
 
 windows.desktop.shared.updates.automaticupdates = ऑटोमॅटिक अपडेट
 
-windows.desktop.shared.updates.checkforupdatesautomatically = अपडेटसाठी आपोआप तपासा
+windows.desktop.shared.updates.checkforupdatesautomatically = आपोआप अपडेट तपासा
 
 windows.desktop.shared.updates.checknow = आता तपासा
 
@@ -372,7 +372,7 @@ windows.desktop.shared.updates.everyweek = दर आठवड्याला
 
 windows.desktop.shared.updates.howoften = किती वेळा
 
-windows.desktop.shared.updates.nevercheckedforupdates = अपडेट कधीही तपासले नाहीत
+windows.desktop.shared.updates.nevercheckedforupdates = अपडेट कधीही तपासली नाहीत
 
 windows.desktop.shared.updates.textcontent = संपूर्ण नोट्स ऑनलाइन वाचा
 
@@ -400,7 +400,7 @@ windows.folders.alreadyadded = { $folder } आधीच जोडलेले �
 
 windows.folders.back = फोल्डर
 
-windows.folders.backfillstatus = जुने दिवस अलीकडच्या दिवसांनंतर प्रोसेस होतील. तुमच्या जर्नलमधील स्थितीवर प्रगती पहा.
+windows.folders.backfillstatus = जुने दिवस अलीकडच्या दिवसांनंतर प्रोसेस होतील. तुमच्या जर्नलमधील स्थिती पेजवर प्रगती पहा.
 
 windows.folders.bringinmany = { $count } आयटम जर्नलमध्ये आणा
 
@@ -418,7 +418,7 @@ windows.folders.chooseatleastone = जर्नलमध्ये आणण्�
 
 windows.folders.cloud.confirmaction = फक्त ऑनलाइन असलेल्या फाइल डाउनलोड करा
 
-windows.folders.cloud.confirmbody = हे चालू केल्यावर ज्या फाइलचा मजकूर येऊ शकतो त्या डाउनलोड होतात, म्हणजे त्या तुमच्या जर्नलमध्ये जाऊ शकतील. फाइल तुमच्या जर्नलमध्ये आल्यावर आणि ती बदललेली नसल्यास, solstone ॲप windows ला डाउनलोड केलेली कॉपी काढून जागा मोकळी करायला सांगते. तुमच्याकडे आधीपासून असलेल्या किंवा तुम्ही या PC वर ठेवायचे ठरवलेल्या फाइल तशाच राहतात. मीटर केलेल्या कनेक्शनवर आणि बॅटरी सेव्हर चालू असताना डाउनलोड पॉज होतात.
+windows.folders.cloud.confirmbody = हे चालू केल्यावर ज्या फाइलचा कंटेंट येऊ शकतो त्या डाउनलोड होतात, म्हणजे त्या तुमच्या जर्नलमध्ये जाऊ शकतील. फाइल तुमच्या जर्नलमध्ये आल्यावर आणि ती बदललेली नसल्यास, solstone ॲप windows ला डाउनलोड केलेली कॉपी काढून जागा मोकळी करायला सांगते. तुमच्याकडे आधीपासून असलेल्या किंवा तुम्ही या PC वर ठेवायचे ठरवलेल्या फाइल तशाच राहतात. मीटर केलेल्या कनेक्शनवर आणि बॅटरी सेव्हर चालू असताना डाउनलोड पॉज होतात.
 
 windows.folders.cloud.confirmsize = डाउनलोड करण्यासाठी सुमारे { $size }.
 
@@ -432,7 +432,7 @@ windows.folders.cloud.heading = फक्त ऑनलाइन असलेल�
 
 windows.folders.cloud.offnote = तुम्ही या PC वर त्या उघडेपर्यंत किंवा हे चालू करेपर्यंत फक्त ऑनलाइन असलेल्या फाइल क्लाउडवरच राहतात. प्रकार किंवा आकारामुळे फक्त तपशील म्हणून येणाऱ्या फाइल डाउनलोड न करताही येतात.
 
-windows.folders.cloud.onnote = ज्या फाइलचा मजकूर येऊ शकतो फक्त त्याच डाउनलोड होतात. फाइल तुमच्या जर्नलमध्ये आल्यावर आणि ती बदललेली नसल्यास, solstone ॲप windows ला डाउनलोड केलेली कॉपी काढून जागा मोकळी करायला सांगते. मीटर केलेल्या कनेक्शनवर आणि बॅटरी सेव्हर चालू असताना डाउनलोड पॉज होतात.
+windows.folders.cloud.onnote = ज्या फाइलचा कंटेंट येऊ शकतो फक्त त्याच डाउनलोड होतात. फाइल तुमच्या जर्नलमध्ये आल्यावर आणि ती बदललेली नसल्यास, solstone ॲप windows ला डाउनलोड केलेली कॉपी काढून जागा मोकळी करायला सांगते. मीटर केलेल्या कनेक्शनवर आणि बॅटरी सेव्हर चालू असताना डाउनलोड पॉज होतात.
 
 windows.folders.cloud.pausedbatterymany = फक्त ऑनलाइन असलेल्या { $count } फाइल प्रतीक्षेत आहेत. बॅटरी सेव्हर चालू असताना डाउनलोड पॉज होतात.
 
@@ -446,9 +446,9 @@ windows.folders.cloud.pausedofflinemany = हा PC ऑनलाइन होऊ
 
 windows.folders.cloud.pausedofflineone = हा PC ऑनलाइन होऊन तुमच्या जर्नलशी कनेक्ट होईपर्यंत फक्त ऑनलाइन असलेली 1 फाइल प्रतीक्षेत आहे.
 
-windows.folders.cloud.previewoffmany = आणखी { $count } फाइल फक्त ऑनलाइन आहेत ({ $size }). तुम्ही त्या या PC वर उघडल्या नाहीत किंवा डाउनलोडला अनुमती दिली नाही, तर त्या येणार नाहीत.
+windows.folders.cloud.previewoffmany = आणखी { $count } फाइल फक्त ऑनलाइन आहेत ({ $size }). तुम्ही त्या या PC वर उघडल्या किंवा डाउनलोडला अनुमती दिली तरच त्या येतील.
 
-windows.folders.cloud.previewoffone = आणखी 1 फाइल फक्त ऑनलाइन आहे ({ $size }). तुम्ही ती या PC वर उघडली नाही किंवा डाउनलोडला अनुमती दिली नाही, तर ती येणार नाही.
+windows.folders.cloud.previewoffone = आणखी 1 फाइल फक्त ऑनलाइन आहे ({ $size }). तुम्ही ती या PC वर उघडली किंवा डाउनलोडला अनुमती दिली तरच ती येईल.
 
 windows.folders.cloud.previewonmany = यापैकी { $count } फाइल आधी या PC वर डाउनलोड होतात ({ $size }).
 
@@ -498,9 +498,9 @@ windows.folders.facetoffline = तुमच्या जर्नलमधून
 
 windows.folders.facetunpaired = पैलू निवडण्यासाठी जर्नल कनेक्ट करा.
 
-windows.folders.fallbackmany = { $count } फाइलचा मजकूर जोडता आला नाही, त्यामुळे फक्त त्यांचा तपशील जर्नलमध्ये आला.
+windows.folders.fallbackmany = { $count } फाइलचा कंटेंट जोडता आला नाही, त्यामुळे फक्त त्यांचा तपशील जर्नलमध्ये आला.
 
-windows.folders.fallbackone = 1 फाइलचा मजकूर जोडता आला नाही, त्यामुळे फक्त तिचा तपशील जर्नलमध्ये आला.
+windows.folders.fallbackone = 1 फाइलचा कंटेंट जोडता आला नाही, त्यामुळे फक्त तिचा तपशील जर्नलमध्ये आला.
 
 windows.folders.finishsetup = { $folder } सेट अप करणे पूर्ण करा.
 
@@ -522,7 +522,7 @@ windows.folders.kind.notes.desc = Markdown आणि मजकूर नोट�
 
 windows.folders.kind.other = इतर फाइल (फक्त नावे आणि तपशील)
 
-windows.folders.kind.other.desc = इंस्टॉलर, ऑडिओ, व्हिडिओ आणि इतर फाइल. फक्त नावे, आकार आणि फाइलचा तपशील जर्नलमध्ये येतो, फाइलमधील मजकूर कधीही येत नाही.
+windows.folders.kind.other.desc = इंस्टॉलर, ऑडिओ, व्हिडिओ आणि इतर फाइल. फक्त नावे, आकार आणि फाइलचा तपशील जर्नलमध्ये येतो, फाइलमधील कंटेंट कधीही येत नाही.
 
 windows.folders.kind.photos = फोटो
 
@@ -597,7 +597,7 @@ windows.folders.pausedfolder = तुम्ही या फोल्डरच�
 
 windows.folders.pauselabel = सिंक पॉज करा
 
-windows.folders.photos.chooseinjournal = काय येते ते निवडा
+windows.folders.photos.chooseinjournal = काय यावे ते निवडा
 
 windows.folders.photos.chooseolderinjournal = तुमच्या जर्नलमध्ये जुने फोटो निवडा
 
@@ -625,7 +625,7 @@ windows.folders.photos.personal = वैयक्तिक फोटो सं�
 
 windows.folders.photos.scanolder = जुने फोटो स्कॅन करा
 
-windows.folders.photos.setupintro = पूर्ण फाइल वाचण्याआधी येथे काय आहे हे तुमचे जर्नल मोजू शकेल, म्हणून solstone ॲप आधी फोटोचा तपशील स्कॅन करते. नवीन जुळणारे फोटो यापुढे येत राहतात आणि किती मागच्या दिवसांपर्यंत घ्यायचे ते तुम्ही जर्नलमध्ये निवडत नाही तोपर्यंत जुने फोटो तसेच राहतात.
+windows.folders.photos.setupintro = येथे काय आहे हे तुमचे जर्नल मोजू शकेल, म्हणून solstone ॲप आधी फोटोचा तपशील स्कॅन करते. नवीन जुळणारे फोटो यापुढे येत राहतात आणि किती मागच्या दिवसांपर्यंत घ्यायचे ते तुम्ही जर्नलमध्ये निवडत नाही तोपर्यंत जुने फोटो तसेच राहतात.
 
 windows.folders.photos.spanactivityonly = हा कालावधी या फोल्डरमधील इतर सर्व गोष्टींसाठी आहे. जुने फोटो जसे आहेत तसेच राहतात.
 
@@ -634,7 +634,7 @@ windows.folders.photos.status = { $count ->
    *[other] { $selected } पैकी { $inJournal } निवडलेले फोटो तुमच्या जर्नलमध्ये
 }
 
-windows.folders.photos.statuschoose = स्कॅन पूर्ण झाले. संख्या पाहण्यासाठी आणि काय येते ते निवडण्यासाठी तुमचे जर्नल उघडा.
+windows.folders.photos.statuschoose = स्कॅन पूर्ण झाले. संख्या पाहण्यासाठी आणि काय यावे ते निवडण्यासाठी तुमचे जर्नल उघडा.
 
 windows.folders.photos.statusinjournal = { $count ->
     [one] 1 फोटो तुमच्या जर्नलमध्ये
@@ -672,7 +672,7 @@ windows.folders.photos.unavailablecount = { $count ->
 
 windows.folders.photos.useselection = तुमच्या जर्नलसोबत फोटो निवडा
 
-windows.folders.photos.useselectionoff = आधीचे फोटो जसे आहेत तसेच राहतात. हे चालू केल्यावर ते फक्त यापुढे जोडलेल्या नवीन फोटोंना लागू होते.
+windows.folders.photos.useselectionoff = आधीचे फोटो जसे आहेत तसेच राहतात. हे चालू केल्यावर ते फक्त यापुढे जोडल्या जाणाऱ्या नवीन फोटोंना लागू होते.
 
 windows.folders.photos.useselectionon = पूर्ण फाइल वाचण्याआधी कोणते फोटो आणायचे हे तुमचे जर्नल निवडू शकेल, म्हणून solstone ॲप फोटोचा तपशील वाचते.
 
@@ -687,9 +687,9 @@ windows.folders.preview = प्रीव्ह्यू
 
 windows.folders.previewboth = { $content } · { $meta }
 
-windows.folders.previewcontentone = मजकुरासह 1 फाइल ({ $size })
+windows.folders.previewcontentone = कंटेंटसह 1 फाइल ({ $size })
 
-windows.folders.previewcontentonly = मजकुरासह { $content } फाइल ({ $size })
+windows.folders.previewcontentonly = कंटेंटसह { $content } फाइल ({ $size })
 
 windows.folders.previewcount = { $count } आयटम
 
@@ -697,7 +697,7 @@ windows.folders.previewcountone = 1 आयटम
 
 windows.folders.previewfailed = आत काय आहे ते मोजण्यासाठी हे फोल्डर वाचता आले नाही.
 
-windows.folders.previewfrom = { $date } पासून
+windows.folders.previewfrom = { $date } या तारखेपासून
 
 windows.folders.previewmetaone = आणखी 1 फाइल (फक्त तपशील)
 
@@ -723,13 +723,13 @@ windows.folders.scopenote = सबफोल्डर समाविष्ट �
 
 windows.folders.software.confirmaction = ती जर्नलमध्ये आणा
 
-windows.folders.software.confirmbody = त्यामधील जे काही तुम्ही निवडलेल्या प्रकार आणि कालावधीशी जुळेल ते तुमच्या जर्नलमध्ये जाईल. त्या हजारो फाइल असू शकतात आणि तुम्ही नंतर हे बंद केले तरी त्या तेथेच राहतात.
+windows.folders.software.confirmbody = त्यांमधील जे काही तुम्ही निवडलेल्या प्रकार आणि कालावधीशी जुळेल ते तुमच्या जर्नलमध्ये जाईल. त्या हजारो फाइल असू शकतात आणि तुम्ही नंतर हे बंद केले तरी त्या तेथेच राहतात.
 
-windows.folders.software.confirmtitle = सॉफ्टवेअर पॅकेजेस जर्नलमध्ये आणायची का?
+windows.folders.software.confirmtitle = सॉफ्टवेअर पॅकेज जर्नलमध्ये आणायची का?
 
-windows.folders.software.heading = सॉफ्टवेअर पॅकेजेस
+windows.folders.software.heading = सॉफ्टवेअर पॅकेज
 
-windows.folders.software.leftout = वगळलेली सॉफ्टवेअर पॅकेजेस
+windows.folders.software.leftout = वगळलेली सॉफ्टवेअर पॅकेज
 
 windows.folders.software.offnote = टूलकिट, कोड लायब्ररी आणि बिल्ड आउटपुट हे सहसा तुमचे स्वतःचे काम नसते, त्यामुळे तुम्ही हे चालू करेपर्यंत ते बाहेरच राहतात.
 
@@ -739,7 +739,7 @@ windows.folders.software.showall = सर्व { $count } दाखवा
 
 windows.folders.software.staysnote = तुमच्या जर्नलमध्ये जे आधीच आहे ते तसेच राहते.
 
-windows.folders.software.toggle = सॉफ्टवेअर पॅकेजेस जर्नलमध्ये आणा
+windows.folders.software.toggle = सॉफ्टवेअर पॅकेज जर्नलमध्ये आणा
 
 windows.folders.spanall = सर्व काही
 
@@ -805,7 +805,7 @@ windows.glow.guide.tile.type.caption.desktop = मधोमध क्लिक �
 
 windows.glow.guide.tile.type.title = त्याऐवजी टाइप करा
 
-windows.glow.guide.tile.voice.caption.winlinux = कडेवर क्लिक करा किंवा Ctrl+Shift+M
+windows.glow.guide.tile.voice.caption.winlinux = कडेला क्लिक करा किंवा Ctrl+Shift+M
 
 windows.glow.guide.tile.voice.title = व्हॉइसवर परत जा
 
@@ -880,7 +880,7 @@ windows.glow.state.sendconflict = ग्लो तुमच्या जर्�
 windows.home.addmoresub = हा PC, जर्नल, इंपोर्ट
 
 windows.home.allpausedcount = { $count ->
-    [one] पॉज केले ({ $display })
+    [one] पॉज केला ({ $display })
    *[other] पॉज केले ({ $display })
 }
 
@@ -894,8 +894,8 @@ windows.home.discoverynotnow = आत्ता नको
 windows.home.discoveryobsidianheading = या PC वर आढळले: Obsidian
 
 windows.home.discoveryobsidianmany = { $count ->
-    [one] या PC वर { $display } Obsidian vault आढळले.
-   *[other] या PC वर { $display } Obsidian vault आढळली.
+    [one] या PC वर { $display } Obsidian vault आढळला.
+   *[other] या PC वर { $display } Obsidian vault आढळले.
 }
 
 windows.home.discoveryobsidianone = { $vault } मधून नोट्स तुमच्या जर्नलमध्ये आणण्यासाठी Obsidian चालू करा.
@@ -903,7 +903,7 @@ windows.home.discoveryobsidianone = { $vault } मधून नोट्स त�
 windows.home.discoveryturnon = चालू करा
 
 windows.home.pausedcount = { $count ->
-    [one] { $display } पॉज केले
+    [one] { $display } पॉज केला
    *[other] { $display } पॉज केले
 }
 
@@ -918,7 +918,7 @@ windows.home.tile.a11y.hint = ही टाइल उघडते
 
 windows.home.tile.a11y.kind = टाइल
 
-windows.home.tile.a11y.moved = { $count } पैकी { $position } व्या जागी हलवले
+windows.home.tile.a11y.moved = { $count } पैकी { $position } क्रमांकावर हलवले
 
 windows.home.tile.menu.earlier = आधी हलवा
 
@@ -928,9 +928,9 @@ windows.home.tile.menu.unpin = होमवरून काढून टाक�
 
 windows.home.tile.offline = कनेक्ट झाल्यावर उघडते
 
-windows.home.tile.origin.agent = { $agent } ने तयार केले
+windows.home.tile.origin.agent = { $agent } ने तयार केलेली
 
-windows.home.tile.origin.file = फाइलमधून जोडले
+windows.home.tile.origin.file = फाइलमधून जोडलेली
 
 windows.home.tile.origin.record = @{ $handle } कडून
 
@@ -1022,9 +1022,9 @@ windows.import.discovery.confirmmixedbloggersized = हा इंपोर्ट
 
 windows.import.discovery.confirmmixedbloggerunsized = हा इंपोर्ट फक्त Blogger आणत असला तरी ही संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-windows.import.discovery.confirmmixedgeminisized = हा इंपोर्ट फक्त Gemini ॲक्टिव्हिटी आणत असला तरी ही संपूर्ण { $size } फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमच्या जर्नलमध्ये Gemini साठी "मूळ फाइल ठेवा" चालू नसेल, तर तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+windows.import.discovery.confirmmixedgeminisized = हा इंपोर्ट फक्त Gemini ॲक्टिव्हिटी आणत असला तरी ही संपूर्ण { $size } फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमचे जर्नल तिची तपासणी करते. तुमच्या जर्नलमध्ये Gemini साठी "मूळ फाइल ठेवा" चालू नसेल, तर इंपोर्ट पूर्ण होताच ते अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-windows.import.discovery.confirmmixedgeminiunsized = हा इंपोर्ट फक्त Gemini ॲक्टिव्हिटी आणत असला तरी ही संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमच्या जर्नलमध्ये Gemini साठी "मूळ फाइल ठेवा" चालू नसेल, तर तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+windows.import.discovery.confirmmixedgeminiunsized = हा इंपोर्ट फक्त Gemini ॲक्टिव्हिटी आणत असला तरी ही संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमचे जर्नल तिची तपासणी करते. तुमच्या जर्नलमध्ये Gemini साठी "मूळ फाइल ठेवा" चालू नसेल, तर इंपोर्ट पूर्ण होताच ते अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
 windows.import.discovery.confirmmixedkeepbloggersized = हा इंपोर्ट फक्त Google Keep आणि Blogger आणत असला तरी ही संपूर्ण { $size } फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
@@ -1038,21 +1038,21 @@ windows.import.discovery.confirmregularautoremovesized = ही { $size } फा
 
 windows.import.discovery.confirmregularautoremoveunsized = ही फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-windows.import.discovery.confirmregularkeepablesized = ही { $size } फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमच्या जर्नलमध्ये या फॉरमॅटसाठी "मूळ फाइल ठेवा" चालू नसेल, तर तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+windows.import.discovery.confirmregularkeepablesized = ही { $size } फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमचे जर्नल तिची तपासणी करते. तुमच्या जर्नलमध्ये या फॉरमॅटसाठी "मूळ फाइल ठेवा" चालू नसेल, तर इंपोर्ट पूर्ण होताच ते अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-windows.import.discovery.confirmregularkeepableunsized = ही फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमच्या जर्नलमध्ये या फॉरमॅटसाठी "मूळ फाइल ठेवा" चालू नसेल, तर तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+windows.import.discovery.confirmregularkeepableunsized = ही फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमचे जर्नल तिची तपासणी करते. तुमच्या जर्नलमध्ये या फॉरमॅटसाठी "मूळ फाइल ठेवा" चालू नसेल, तर इंपोर्ट पूर्ण होताच ते अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-windows.import.discovery.confirmwithphotosbloggersized = Google Photos सह संपूर्ण { $size } फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Blogger आणतो, Google Photos नाही. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+windows.import.discovery.confirmwithphotosbloggersized = Google Photos सह संपूर्ण { $size } फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Blogger आणतो, Google Photos कधीच नाही. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-windows.import.discovery.confirmwithphotosbloggerunsized = Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Blogger आणतो, Google Photos नाही. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+windows.import.discovery.confirmwithphotosbloggerunsized = Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Blogger आणतो, Google Photos कधीच नाही. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-windows.import.discovery.confirmwithphotoskeepbloggersized = Google Photos सह संपूर्ण { $size } फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Google Keep आणि Blogger आणतो, Google Photos नाही. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+windows.import.discovery.confirmwithphotoskeepbloggersized = Google Photos सह संपूर्ण { $size } फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Google Keep आणि Blogger आणतो, Google Photos कधीच नाही. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-windows.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Google Keep आणि Blogger आणतो, Google Photos नाही. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+windows.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Google Keep आणि Blogger आणतो, Google Photos कधीच नाही. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-windows.import.discovery.confirmwithphotoskeepsized = Google Photos सह संपूर्ण { $size } फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Google Keep आणतो, Google Photos नाही. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+windows.import.discovery.confirmwithphotoskeepsized = Google Photos सह संपूर्ण { $size } फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Google Keep आणतो, Google Photos कधीच नाही. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-windows.import.discovery.confirmwithphotoskeepunsized = Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Google Keep आणतो, Google Photos नाही. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+windows.import.discovery.confirmwithphotoskeepunsized = Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Google Keep आणतो, Google Photos कधीच नाही. तुमचे जर्नल तिची तपासणी करते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
 windows.import.discovery.defermark = एक्सपोर्ट शोधण्याआधी तुमच्या जर्नलच्या खुणेची पुष्टी करा. तुम्ही अजूनही फाइल स्वतः निवडू शकता.
 
@@ -1062,9 +1062,9 @@ windows.import.discovery.deferunpaired = येथे एक्सपोर्�
 
 windows.import.discovery.deferunsupported = येथे सपोर्ट असलेले एक्सपोर्ट शोधण्यासाठी तुमचे जर्नल अपडेट करा. तुम्ही अजूनही फाइल स्वतः निवडू शकता.
 
-windows.import.discovery.detailsb1 = फक्त तुम्ही निवडलेल्या फोल्डरमधील थेट फाइल आणि तेथील लोकल ZIP फाइलमधील सूची पाहते.
+windows.import.discovery.detailsb1 = फक्त तुम्ही निवडलेल्या फोल्डरमध्ये थेट असलेल्या फाइल आणि तेथील लोकल ZIP फाइलमधील सूची पाहते.
 
-windows.import.discovery.detailsb2 = आतील मजकूर कधीही वाचत नाही, आर्काइव्ह कधीही अनपॅक करत नाही आणि फाइलची नावे, पाथ किंवा जुळण्या या कॉम्प्युटरच्या बाहेर कधीही पाठवत नाही.
+windows.import.discovery.detailsb2 = आतील कंटेंट कधीही वाचत नाही, आर्काइव्ह कधीही अनपॅक करत नाही आणि फाइलची नावे, पाथ किंवा जुळण्या या कॉम्प्युटरच्या बाहेर कधीही पाठवत नाही.
 
 windows.import.discovery.detailsb3 = फक्त क्लाउडवर असलेल्या फाइल, सुरू असलेले डाउनलोड, लपवलेल्या फाइल, लिंक आणि एन्क्रिप्टेड किंवा न वाचता येणारे आर्काइव्ह वगळते.
 
@@ -1112,17 +1112,17 @@ windows.import.discovery.metaunsized = { $folder } · { $date }
 
 windows.import.discovery.mixedcaveatgemini = मिश्र ZIP · हे निवडल्याने संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते; तुमच्या जर्नलमध्ये Gemini साठी "मूळ फाइल ठेवा" चालू नसेल, तर काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
 
-windows.import.discovery.mixedcaveatphotosdualblogger = फोटो स्कॅन करणे संपूर्ण फाइल कॉपी न करता आहे तिथेच होते आणि फक्त आठवणीतले फोटो जर्नलमध्ये येतात. Blogger इंपोर्ट करण्यासाठी Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते आणि फक्त Blogger येते.
+windows.import.discovery.mixedcaveatphotosdualblogger = फोटोंचे स्कॅनिंग संपूर्ण फाइल कॉपी न करता आहे तिथेच होते आणि फक्त संस्मरणीय फोटो जर्नलमध्ये येतात. Blogger इंपोर्ट करण्यासाठी Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते आणि फक्त Blogger येते.
 
-windows.import.discovery.mixedcaveatphotosdualkeep = फोटो स्कॅन करणे संपूर्ण फाइल कॉपी न करता आहे तिथेच होते आणि फक्त आठवणीतले फोटो जर्नलमध्ये येतात. Google Keep इंपोर्ट करण्यासाठी Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते आणि फक्त Google Keep येते.
+windows.import.discovery.mixedcaveatphotosdualkeep = फोटोंचे स्कॅनिंग संपूर्ण फाइल कॉपी न करता आहे तिथेच होते आणि फक्त संस्मरणीय फोटो जर्नलमध्ये येतात. Google Keep इंपोर्ट करण्यासाठी Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते आणि फक्त Google Keep येते.
 
-windows.import.discovery.mixedcaveatphotosdualkeepblogger = फोटो स्कॅन करणे संपूर्ण फाइल कॉपी न करता आहे तिथेच होते आणि फक्त आठवणीतले फोटो जर्नलमध्ये येतात. Google Keep आणि Blogger इंपोर्ट करण्यासाठी Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते आणि फक्त Google Keep आणि Blogger येतात.
+windows.import.discovery.mixedcaveatphotosdualkeepblogger = फोटोंचे स्कॅनिंग संपूर्ण फाइल कॉपी न करता आहे तिथेच होते आणि फक्त संस्मरणीय फोटो जर्नलमध्ये येतात. Google Keep आणि Blogger इंपोर्ट करण्यासाठी Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते आणि फक्त Google Keep आणि Blogger येतात.
 
-windows.import.discovery.mixedcaveatphotosnotesblogger = मिश्र ZIP · तुम्ही हे निवडल्यास Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Blogger आणतो, Google Photos नाही आणि काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
+windows.import.discovery.mixedcaveatphotosnotesblogger = मिश्र ZIP · तुम्ही हे निवडल्यास Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Blogger आणतो, Google Photos कधीच नाही, आणि काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
 
-windows.import.discovery.mixedcaveatphotosnoteskeep = मिश्र ZIP · तुम्ही हे निवडल्यास Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Google Keep आणतो, Google Photos नाही आणि काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
+windows.import.discovery.mixedcaveatphotosnoteskeep = मिश्र ZIP · तुम्ही हे निवडल्यास Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Google Keep आणतो, Google Photos कधीच नाही, आणि काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
 
-windows.import.discovery.mixedcaveatphotosnoteskeepblogger = मिश्र ZIP · तुम्ही हे निवडल्यास Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Google Keep आणि Blogger आणतो, Google Photos नाही आणि काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
+windows.import.discovery.mixedcaveatphotosnoteskeepblogger = मिश्र ZIP · तुम्ही हे निवडल्यास Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. हा इंपोर्ट फक्त Google Keep आणि Blogger आणतो, Google Photos कधीच नाही, आणि काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
 
 windows.import.discovery.mixedcaveattakeout = मिश्र ZIP · हे निवडल्याने संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते; काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
 
@@ -1132,13 +1132,13 @@ windows.import.discovery.onetimecloudbody = या कॉम्प्युट�
 
 windows.import.discovery.onetimecloudheadline = solstone ॲप { $folder } तपासू शकत नाही
 
-windows.import.discovery.otherheader = एकदा तपासणी · { $folder }
+windows.import.discovery.otherheader = एकदाच तपासणी · { $folder }
 
 windows.import.discovery.othersubnote = नियमित तपासणी { $repeatfolder } वर सुरू राहते.
 
-windows.import.discovery.overlaponetime = { $folder } फोल्डरमध्येही सिंक होत आहे. येथे एक्सपोर्ट तपासणे वेगळे आहे आणि फोल्डरमधील सिंकवर त्याचा परिणाम होत नाही.
+windows.import.discovery.overlaponetime = "फोल्डर" मध्येही { $folder } सिंक होत आहे. येथे एक्सपोर्ट तपासणे वेगळे आहे आणि "फोल्डर" मधील सिंकवर त्याचा परिणाम होत नाही.
 
-windows.import.discovery.overlaprepeat = { $folder } फोल्डरमध्येही सिंक होत आहे. येथे एक्सपोर्ट तपासणे वेगळे आहे; हे बंद केले तरी ते फोल्डरमध्ये सिंक होत राहते.
+windows.import.discovery.overlaprepeat = "फोल्डर" मध्येही { $folder } सिंक होत आहे. येथे एक्सपोर्ट तपासणे वेगळे आहे; हे बंद केले तरी ते "फोल्डर" मध्ये सिंक होत राहते.
 
 windows.import.discovery.oversizechip = खूप मोठी
 
@@ -1172,13 +1172,13 @@ windows.import.discovery.reasonkeep = ZIP सूची Google Keep एक्स�
 
 windows.import.discovery.reasonkeepblogger = ZIP सूची Google Keep आणि Blogger शी जुळते.
 
-windows.import.discovery.reasonmixedblogger = ZIP सूची इतर फाइलसोबत Blogger शी जुळते.
+windows.import.discovery.reasonmixedblogger = ZIP सूची Blogger शी जुळते; सोबत इतर फाइलही आहेत.
 
-windows.import.discovery.reasonmixedgemini = ZIP सूची इतर फाइलसोबत Gemini ॲक्टिव्हिटीशी जुळते.
+windows.import.discovery.reasonmixedgemini = ZIP सूची Gemini ॲक्टिव्हिटीशी जुळते; सोबत इतर फाइलही आहेत.
 
-windows.import.discovery.reasonmixedkeep = ZIP सूची इतर फाइलसोबत Google Keep शी जुळते.
+windows.import.discovery.reasonmixedkeep = ZIP सूची Google Keep शी जुळते; सोबत इतर फाइलही आहेत.
 
-windows.import.discovery.reasonmixedkeepblogger = ZIP सूची इतर फाइलसोबत Google Keep आणि Blogger शी जुळते.
+windows.import.discovery.reasonmixedkeepblogger = ZIP सूची Google Keep आणि Blogger शी जुळते; सोबत इतर फाइलही आहेत.
 
 windows.import.discovery.reasonphotosblogger = ZIP सूची Google Photos आणि Blogger शी जुळते.
 
@@ -1192,21 +1192,21 @@ windows.import.discovery.repeatmeta = शेवटचे तपासले { $w
 
 windows.import.discovery.repeatmetapartial = शेवटचे तपासले { $when } · काही आयटम वगळले
 
-windows.import.discovery.repeatoptinempty = तुम्ही मागवलेला एक्सपोर्ट अजून आला नसेल, तर solstone ॲप सुरू होताना, हा कॉम्प्युटर पुन्हा जागा झाल्यावर, तुम्ही इंपोर्ट उघडता तेव्हा आणि ॲप सुरू असताना दर सुमारे 15 मिनिटांनी { $folder } पुन्हा तपासू शकते. नियमित तपासणी येथेही लोकल ZIP फाइलमधील सूची तपासते आणि नवीन एक्सपोर्ट आल्यावर इंपोर्टवर संख्या दाखवते.
+windows.import.discovery.repeatoptinempty = तुम्ही मागवलेला एक्सपोर्ट अजून आला नसेल, तर solstone ॲप सुरू होताना, हा कॉम्प्युटर पुन्हा जागा झाल्यावर, तुम्ही इंपोर्ट उघडता तेव्हा आणि ॲप सुरू असताना सुमारे दर 15 मिनिटांनी { $folder } पुन्हा तपासू शकते. नियमित तपासणी येथेही लोकल ZIP फाइलमधील सूची तपासते आणि नवीन एक्सपोर्ट आल्यावर इंपोर्टवर संख्या दाखवते.
 
 windows.import.discovery.repeatoptinenable = { $folder } तपासत राहा
 
 windows.import.discovery.repeatoptinheading = { $folder } तपासत राहायचे का?
 
-windows.import.discovery.repeatoptinmatches = solstone ॲप सुरू होताना, हा कॉम्प्युटर पुन्हा जागा झाल्यावर, तुम्ही इंपोर्ट उघडता तेव्हा आणि ॲप सुरू असताना दर सुमारे 15 मिनिटांनी { $folder } पुन्हा तपासू शकते. नियमित तपासणी येथेही लोकल ZIP फाइलमधील सूची तपासते. या तपासणीचे निकाल तसेच राहतात; फक्त नंतर येणाऱ्या नवीन एक्सपोर्टची संख्या इंपोर्टवर दिसते.
+windows.import.discovery.repeatoptinmatches = solstone ॲप सुरू होताना, हा कॉम्प्युटर पुन्हा जागा झाल्यावर, तुम्ही इंपोर्ट उघडता तेव्हा आणि ॲप सुरू असताना सुमारे दर 15 मिनिटांनी { $folder } पुन्हा तपासू शकते. नियमित तपासणी येथेही लोकल ZIP फाइलमधील सूची तपासते. या तपासणीचे निकाल तसेच राहतात; फक्त नंतर येणाऱ्या नवीन एक्सपोर्टची संख्या इंपोर्टवर दिसते.
 
 windows.import.discovery.repeatoptinnotnow = आत्ता नको
 
-windows.import.discovery.scopedefault = तुमचे जर्नल इंपोर्ट करू शकतील अशा एक्सपोर्टसाठी { $folder } तपासा. तपासणी फाइलची नावे आणि तेथील लोकल ZIP फाइलमधील सूची वाचते (इतर ZIP फाइलसह); आतील मजकूर बंदच राहतो आणि तुम्ही एखादा आयटम निवडल्याशिवाय काहीही तुमच्या जर्नलमध्ये जात नाही.
+windows.import.discovery.scopedefault = तुमचे जर्नल इंपोर्ट करू शकेल अशा एक्सपोर्टसाठी { $folder } तपासा. तपासणी फाइलची नावे आणि तेथील लोकल ZIP फाइलमधील सूची वाचते (इतर ZIP फाइलसह); आतील कंटेंट बंदच राहतो आणि तुम्ही एखादा आयटम निवडल्याशिवाय काहीही तुमच्या जर्नलमध्ये जात नाही.
 
-windows.import.discovery.scopemanual = तुमचे जर्नल इंपोर्ट करू शकतील अशा एक्सपोर्टसाठी तपासण्यासाठी लोकल फोल्डर निवडा. तपासणी फाइलची नावे आणि तेथील लोकल ZIP फाइलमधील सूची वाचते (इतर ZIP फाइलसह); आतील मजकूर बंदच राहतो आणि तुम्ही एखादा आयटम निवडल्याशिवाय काहीही तुमच्या जर्नलमध्ये जात नाही.
+windows.import.discovery.scopemanual = तुमचे जर्नल इंपोर्ट करू शकेल असे एक्सपोर्ट शोधण्यासाठी लोकल फोल्डर निवडा. तपासणी फाइलची नावे आणि तेथील लोकल ZIP फाइलमधील सूची वाचते (इतर ZIP फाइलसह); आतील कंटेंट बंदच राहतो आणि तुम्ही एखादा आयटम निवडल्याशिवाय काहीही तुमच्या जर्नलमध्ये जात नाही.
 
-windows.import.discovery.skippedbody = काहीही आपोआप डाउनलोड होऊ नये म्हणून solstone ॲप फक्त क्लाउडवर असलेल्या फाइल, सुरू असलेले डाउनलोड, लिंक, लपवलेले आयटम, एन्क्रिप्टेड किंवा न वाचता येणाऱ्या ZIP फाइल, सूचीच्या मर्यादेपलीकडील आर्काइव्ह आणि खूप मोठ्या फोल्डरने तपासणी मर्यादा गाठल्यास उरलेले आयटम वगळते.
+windows.import.discovery.skippedbody = solstone ॲप फक्त क्लाउडवर असलेल्या फाइल वगळते, म्हणजे काहीही आपोआप डाउनलोड होत नाही. सुरू असलेले डाउनलोड, लिंक, लपवलेले आयटम, एन्क्रिप्टेड किंवा न वाचता येणाऱ्या ZIP फाइल, सूचीच्या मर्यादेपलीकडील आर्काइव्ह आणि खूप मोठ्या फोल्डरने तपासणी मर्यादा गाठल्यास उरलेले आयटमही वगळते.
 
 windows.import.discovery.skippedcounted = { $count ->
     [one] { $folder } मधील न तपासता आलेला { $count } आयटम वगळला.
@@ -1234,9 +1234,9 @@ windows.import.discovery.splitunknown = { $count ->
    *[other] फक्त भाग { $parts } येथे आहेत आणि एकूण भागांची संख्या माहीत नाही. solstone ॲप भाग आपोआप एकत्र करत नाही.
 }
 
-windows.import.discovery.stopped = { $folder } तपासणे थांबवले आणि त्याच्या सेव्ह केलेल्या सुचवलेल्या गोष्टी व डिसमिस केलेल्या नोंदी साफ केल्या. तुम्ही आधी निवडलेल्या इंपोर्टवर त्याचा परिणाम होत नाही.
+windows.import.discovery.stopped = { $folder } तपासणे थांबवले आणि त्याच्या सेव्ह केलेल्या सुचवलेल्या गोष्टी आणि डिसमिस केलेल्या नोंदी साफ केल्या. तुम्ही आधी निवडलेल्या इंपोर्टवर त्याचा परिणाम होत नाही.
 
-windows.import.discovery.switchbody = { $oldfolder } तपासणे थांबेल आणि त्याच्या सेव्ह केलेल्या डिसमिस केलेल्या नोंदी साफ होतील. तुम्ही आधी निवडलेल्या इंपोर्टवर त्याचा परिणाम होत नाही.
+windows.import.discovery.switchbody = { $oldfolder } तपासणे थांबेल आणि त्याच्या डिसमिसच्या सेव्ह केलेल्या नोंदी साफ होतील. तुम्ही आधी निवडलेल्या इंपोर्टवर त्याचा परिणाम होत नाही.
 
 windows.import.discovery.switchconfirm = फोल्डर बदला
 
@@ -1246,9 +1246,9 @@ windows.import.discovery.switchkeep = { $oldfolder } ठेवा
 
 windows.import.discovery.xdghome = या कॉम्प्युटरवर वेगळे Downloads फोल्डर सेट केलेले नाही. solstone ॲप तुमचे संपूर्ण होम फोल्डर तपासणार नाही; त्याऐवजी एखादे विशिष्ट फोल्डर निवडा.
 
-windows.import.errorchecksum = फाइल अखंड पोहोचली नाही. ती पुन्हा पाठवण्याचा प्रयत्न करा.
+windows.import.errorchecksum = फाइल जशीच्या तशी पोहोचली नाही. ती पुन्हा पाठवण्याचा प्रयत्न करा.
 
-windows.import.errorexpired = हा अपूर्ण इंपोर्ट आता तुमच्या जर्नलमध्ये उघडा नाही. पुन्हा सुरू करण्यासाठी पुन्हा प्रयत्न करा.
+windows.import.errorexpired = हा अपूर्ण इंपोर्ट आता तुमच्या जर्नलमध्ये उघडा नाही. सुरुवातीपासून सुरू करण्यासाठी पुन्हा प्रयत्न करा.
 
 windows.import.errornospace = या फाइलसाठी तुमचे जर्नल जिथे आहे तिथे पुरेशी जागा नाही, किंवा तेथे खूप अपूर्ण इंपोर्ट प्रतीक्षेत आहेत. जागा मोकळी करा किंवा इतर इंपोर्ट पूर्ण करा, मग पुन्हा प्रयत्न करा.
 
@@ -1296,7 +1296,7 @@ windows.import.reviewexpired = तुमच्या जर्नलमधील
 
 windows.import.rowchecking = संपूर्ण फाइल तपासत आहे
 
-windows.import.rowpaused = { $total } पैकी { $sent } येथे पॉज केले आहे. पुढे सुरू ठेवता येईल तेव्हा ते येथूनच पुढे जाईल.
+windows.import.rowpaused = { $total } पैकी { $sent } वर पॉज केले आहे. पुढे सुरू ठेवता येईल तेव्हा ते येथूनच पुढे जाईल.
 
 windows.import.rowprogress = { $total } पैकी { $sent } ({ $percent }%)
 
@@ -1304,9 +1304,9 @@ windows.import.rowsending = तुमच्या जर्नलमध्ये
 
 windows.import.sectionreview = तुमच्या तपासणीच्या प्रतीक्षेत
 
-windows.import.sendagainaction = पुन्हा तपासणीसाठी पाठवा
+windows.import.sendagainaction = तपासणीसाठी पुन्हा पाठवा
 
-windows.import.sendagainactiona11y = { $name } पुन्हा तपासणीसाठी पाठवा
+windows.import.sendagainactiona11y = { $name } तपासणीसाठी पुन्हा पाठवा
 
 windows.import.stageddays = { $count ->
     [one] { $display } दिवस तुमच्या जर्नलमध्ये तपासण्यासाठी तयार.
@@ -1403,7 +1403,7 @@ windows.local.existing = माझ्याकडे आधीच जर्न�
 
 windows.local.failed = या कॉम्प्युटरवर सेटअप पेज उघडता आले नाही. तुम्ही खालील लिंक कॉपी करू शकता.
 
-windows.local.help = तुमचे जर्नल ज्या कॉम्प्युटरवर सुरू आहे तेथे किंवा त्याच्याशी आधीच पेअर केलेल्या कोणत्याही डिव्हाइसवर जर्नलचा डॅशबोर्ड उघडा. छोट्या स्क्रीनवर "अधिक" ने सुरू करा. नेटवर्क व्ह्यूमध्ये डिव्हाइसपर्यंत स्क्रोल करा आणि डिव्हाइस पेअर करा निवडा.
+windows.local.help = तुमचे जर्नल ज्या कॉम्प्युटरवर सुरू आहे तेथे किंवा त्याच्याशी आधीच पेअर केलेल्या कोणत्याही डिव्हाइसवर जर्नलचा डॅशबोर्ड उघडा. छोट्या स्क्रीनवर "अधिक" ने सुरू करा. नेटवर्क व्ह्यूमध्ये डिव्हाइसपर्यंत स्क्रोल करा आणि "डिव्हाइस पेअर करा" निवडा.
 
 windows.local.history = आधी तुमचे जर्नल कनेक्ट करा, म्हणजे किती मागच्या दिवसांपर्यंत जायचे ते फक्त एकदाच निवडावे लागेल.
 
@@ -1474,11 +1474,11 @@ windows.notice.solstoneisstilloneverythingissaved = solstone अजून चा
 
 windows.notice.theisback = { $value } पुन्हा सुरू आहे
 
-windows.notice.theneedsyourpermission = { $value } ला तुमची परवानगी हवी आहे
+windows.notice.theneedsyourpermission = { $value } वापरण्यासाठी तुमची परवानगी हवी आहे
 
 windows.notice.thesolstoneiconinthetaskbarsays = टास्कबारमधील solstone आयकन काय चुकले ते सांगतो.
 
-windows.notice.windowsprivacysettingsareblockingitturn = windows गोपनीयता सेटिंग्ज ते रोखत आहेत. डेस्कटॉप ॲप्ससाठी { $value } चा ॲक्सेस चालू करा, म्हणजे ते पुन्हा तुमच्या जर्नलमध्ये जाईल.
+windows.notice.windowsprivacysettingsareblockingitturn = windows गोपनीयता सेटिंग्ज ते रोखत आहेत. डेस्कटॉप ॲप्ससाठी { $value } ॲक्सेस चालू करा, म्हणजे ते पुन्हा तुमच्या जर्नलमध्ये जाईल.
 
 windows.notice.yourjournalisbackinreach = तुमच्या जर्नलशी पुन्हा संपर्क होत आहे
 
@@ -1504,7 +1504,7 @@ windows.notices.device.permission.recovered = परवानगीची चे
 
 windows.notices.device.permission.title = या PC वरील एका स्रोताला परवानगीची गरज होती
 
-windows.notices.device.resolved = सुटले
+windows.notices.device.resolved = सुटली
 
 windows.notices.device.stopped.body = डेटा घेताना समस्या आली. ती निघून गेली नसेल तर टास्कबारमधील solstone आयकन पहा.
 
@@ -1538,17 +1538,17 @@ windows.obsidian.chooseobsidianvault = तुमचा Obsidian vault निव�
 
 windows.obsidian.vault = vault
 
-windows.obsidian.warning = तुमच्या जर्नलमध्ये दुसऱ्या डिव्हाइसवरून आलेले { $vault } नावाचे vault आधीच आहे. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
+windows.obsidian.warning = तुमच्या जर्नलमध्ये दुसऱ्या डिव्हाइसवरून आलेला { $vault } नावाचा vault आधीच आहे. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
 
-windows.obsidian.warningdate = तुमच्या जर्नलमध्ये दुसऱ्या डिव्हाइसवरून आलेले { $vault } नावाचे vault आधीच आहे, शेवटचे अपडेट { $date }. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
+windows.obsidian.warningdate = तुमच्या जर्नलमध्ये दुसऱ्या डिव्हाइसवरून आलेला { $vault } नावाचा vault आधीच आहे, शेवटचे अपडेट { $date }. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
 
-windows.obsidian.warningdevice = तुमच्या जर्नलमध्ये { $device } वरून आलेले { $vault } नावाचे vault आधीच आहे. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
+windows.obsidian.warningdevice = तुमच्या जर्नलमध्ये { $device } वरून आलेला { $vault } नावाचा vault आधीच आहे. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
 
-windows.obsidian.warningdevicedate = तुमच्या जर्नलमध्ये { $device } वरून आलेले { $vault } नावाचे vault आधीच आहे, शेवटचे अपडेट { $date }. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
+windows.obsidian.warningdevicedate = तुमच्या जर्नलमध्ये { $device } वरून आलेला { $vault } नावाचा vault आधीच आहे, शेवटचे अपडेट { $date }. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
 
-windows.pair.abandon = पेअरिंग पुन्हा सुरू करायचे का?
+windows.pair.abandon = पेअरिंग सुरुवातीपासून सुरू करायचे का?
 
-windows.pair.abandonbody = पुन्हा सुरू केल्यास येथील हे अपूर्ण पेअरिंग साफ होईल. तुम्हाला तुमच्या जर्नलमधून नवीन लिंक लागेल.
+windows.pair.abandonbody = सुरुवातीपासून सुरू केल्यास येथील हे अपूर्ण पेअरिंग साफ होईल. तुम्हाला तुमच्या जर्नलमधून नवीन लिंक लागेल.
 
 windows.pair.alreadypaired = हा PC आधीच पेअर केलेला आहे. तुमचे सध्याचे पेअरिंग बदललेले नाही.
 
@@ -1598,7 +1598,7 @@ windows.pair.mismatch = खुणा जुळत नाहीत. तुमच�
 
 windows.pair.pending = तुमची प्रगती या डिव्हाइसवर आहे. पेअरिंग पूर्ण करण्यासाठी पुन्हा प्रयत्न करा.
 
-windows.pair.restart = पेअरिंग पुन्हा सुरू करा
+windows.pair.restart = पेअरिंग सुरुवातीपासून सुरू करा
 
 windows.pair.retained = तुमचे पेअरिंग अजूनही या डिव्हाइसवर आहे. तुमचे जर्नल सुरू आहे याची खात्री करा आणि पुन्हा प्रयत्न करा.
 
@@ -1685,7 +1685,7 @@ windows.quantity.screenshots = { $count ->
    *[other] { $display } स्क्रीनशॉट
 }
 
-windows.screen.activitydegradeddetail = या PC वर ॲक्टिव्हिटी घेणे थांबले. तुम्हाला आत्ता त्याची गरज नसेल तर ॲक्टिव्हिटी बंद करा.
+windows.screen.activitydegradeddetail = या PC वर ॲक्टिव्हिटी घेणे थांबले. तुम्हाला आत्ता तिची गरज नसेल तर ॲक्टिव्हिटी बंद करा.
 
 windows.screen.activityfaultdetail = पुन्हा प्रयत्न करूनही ॲक्टिव्हिटी घेणे थांबले. पुन्हा प्रयत्न करण्यासाठी डेटा घेणे रीस्टार्ट करा.
 
@@ -1695,7 +1695,7 @@ windows.screen.faultdetail = पुन्हा प्रयत्न करू�
 
 windows.screen.faulttile = स्क्रीन डेटा घेणे थांबले.
 
-windows.screen.policyfaultdetail = तुमची वगळलेल्यांची सूची वाचता येत नसल्याने स्क्रीन डेटा घेणे आणि ॲप, विंडो व पेज तपशील थांबतात. ती डीफॉल्ट सूचीवर रीसेट करा.
+windows.screen.policyfaultdetail = तुमची वगळलेल्यांची सूची वाचता येत नसताना स्क्रीन डेटा घेणे, तसेच ॲप, विंडो आणि पेजचा तपशील घेणे थांबते. ती डीफॉल्ट सूचीवर रीसेट करा.
 
 windows.screen.policyfaulttile = तुमची वगळलेल्यांची सूची वाचता आली नाही.
 
@@ -1736,7 +1736,7 @@ windows.share.uncertain = पुन्हा शेअर करण्याआ�
 
 windows.share.unsupported = मजकूर, इमेज किंवा फाइल शेअर करा.
 
-windows.sharedsources.also = या डिव्हाइसवरही
+windows.sharedsources.also = इतरत्रही आहे
 
 windows.sharedsources.labelage = { $label } · { $relative }
 
@@ -1774,7 +1774,7 @@ windows.technical.listfailed = बाजूला ठेवलेले आय�
 
 windows.technical.onthisdevice = या PC वर
 
-windows.technical.quarantinenote = जे आयटम सेव्ह होऊ शकले नाहीत किंवा तुमच्या जर्नलमध्ये जाऊ शकले नाहीत. तुम्ही ते हटवेपर्यंत ते येथेच राहतात.
+windows.technical.quarantinenote = सेव्ह होऊ न शकलेले किंवा तुमच्या जर्नलमध्ये जाऊ न शकलेले आयटम. तुम्ही हटवेपर्यंत ते येथेच राहतात.
 
 windows.technical.refusedcount = { $count ->
     [one] पुन्हा प्रयत्न करण्यापूर्वी { $count } कॉपी जास्त वेळ प्रतीक्षेत आहे.
@@ -1787,7 +1787,7 @@ windows.technical.removeconfirm = या PC वरून हटवायचे �
 
 windows.technical.removefailed = हा आयटम आत्ता हटवता आला नाही.
 
-windows.tile.menu.manage = टाइलमध्ये व्यवस्थापित करा
+windows.tile.menu.manage = "टाइल" मध्ये व्यवस्थापित करा
 
 windows.tile.menu.moreoptions = अधिक पर्याय
 
@@ -1824,7 +1824,7 @@ windows.time.checkedminute = { $count ->
    *[other] { $display } मिनिटांपूर्वी तपासले
 }
 
-windows.time.nextsave = { $minutes }:{ $seconds } मध्ये
+windows.time.nextsave = { $minutes }:{ $seconds } नंतर
 
 windows.time.takenhours = { $count ->
     [one] { $display } तासापूर्वी
@@ -1860,7 +1860,7 @@ windows.tray.storagefaultforowner = या PC वर सेव्ह करत�
 
 windows.tray.text = { $tooltip } { $notice }
 
-windows.tray.theneedspermissioninwindowssettings = { $value } साठी windows सेटिंग्जमध्ये परवानगी आवश्यक आहे
+windows.tray.theneedspermissioninwindowssettings = { $value } वापरण्यासाठी windows सेटिंग्जमध्ये परवानगी आवश्यक आहे
 
 windows.tray.thestoppedgoingintoyourjournal = { $value } तुमच्या जर्नलमध्ये जाणे थांबले
 
@@ -1888,7 +1888,7 @@ windows.ui.activity = ॲक्टिव्हिटी
 
 windows.ui.activityisstillon = ॲक्टिव्हिटी अजून चालू आहे.
 
-windows.ui.addappnameswindowtitlesandpage = ॲपची नावे, विंडोची शीर्षके आणि पेजचे पत्ते, तसेच तुम्ही सक्रिय आहात की वापरात नाही किंवा हा PC लॉक आहे का हे तुमच्या जर्नलमध्ये जोडा. स्क्रीन चालू असताना हे चालू असते आणि त्यासोबतच पॉज होते. पेजच्या पत्त्यांमध्ये साइट आणि पाथ असतो, ? किंवा # नंतर काहीही नाही.
+windows.ui.addappnameswindowtitlesandpage = ॲपची नावे, विंडोची शीर्षके आणि पेजचे पत्ते, तसेच तुम्ही सक्रिय आहात की निष्क्रिय किंवा हा PC लॉक आहे का हे तुमच्या जर्नलमध्ये जोडा. स्क्रीन चालू असताना हे चालू असते आणि त्यासोबतच पॉज होते. पेजच्या पत्त्यांमध्ये साइट आणि पाथ असतो, ? किंवा # नंतर काहीही नाही.
 
 windows.ui.addmore = आणखी जोडा
 
@@ -1906,11 +1906,11 @@ windows.ui.allofit = सर्व काही
 
 windows.ui.allsourceson = सर्व स्रोत चालू
 
-windows.ui.alouderinputforquietmicrophoneschanges = मंद मायक्रोफोनसाठी मोठा इनपुट आवाज. बदल लगेच लागू होतात. जास्त बूस्टमुळे शांत खोलीत पार्श्वभूमीचा जास्त आवाज येऊ शकतो.
+windows.ui.alouderinputforquietmicrophoneschanges = कमी आवाज येणाऱ्या मायक्रोफोनसाठी मोठा इनपुट आवाज. बदल लगेच लागू होतात. जास्त बूस्टमुळे शांत खोलीत पार्श्वभूमीचा जास्त आवाज येऊ शकतो.
 
 windows.ui.alreadyonhome = आधीच होमवर आहे
 
-windows.ui.amountsince = { $date } पासून { $total }
+windows.ui.amountsince = { $date } या तारखेपासून { $total }
 
 windows.ui.anewlinkfromyourjournalcanbepastedhere = तुमच्या जर्नलमधील नवीन लिंक येथे पेस्ट करता येते.
 
@@ -1925,7 +1925,7 @@ windows.ui.arg0arg1 = { $arg0 }
 
 windows.ui.arg0arg1arg2 = { $arg0 } { $arg1 }, { $arg2 }
 
-windows.ui.arg0bytes = { $arg0 } बाइट्स
+windows.ui.arg0bytes = { $arg0 } बाइट
 
 windows.ui.arg0gb = { $arg0 } GB
 
@@ -1939,7 +1939,7 @@ windows.ui.arg0mbxff882f00 = { $arg0 } MB
 
 windows.ui.arg0minago = { $arg0 } मि आधी
 
-windows.ui.arg0needsattention = { $arg0 } कडे लक्ष देण्याची गरज आहे
+windows.ui.arg0needsattention = { $arg0 }: लक्ष देण्याची गरज आहे
 
 windows.ui.arg0ofarg1inyourjournal = { $arg1 } पैकी { $arg0 } तुमच्या जर्नलमध्ये
 
@@ -2011,7 +2011,7 @@ windows.ui.closenavigation = नेव्हिगेशन बंद करा
 
 windows.ui.computersound = कॉम्प्युटरचा आवाज
 
-windows.ui.computersoundlevel = कॉम्प्युटर आवाजाची पातळी
+windows.ui.computersoundlevel = कॉम्प्युटरच्या आवाजाची पातळी
 
 windows.ui.confirmthemark = खुणेची पुष्टी करा
 
@@ -2021,7 +2021,7 @@ windows.ui.connectajournal = जर्नल कनेक्ट करा
 
 windows.ui.connected = कनेक्ट झाले
 
-windows.ui.connectedto = { $value } शी कनेक्ट झाले
+windows.ui.connectedto = कनेक्ट झाले: { $value }
 
 windows.ui.connecting = कनेक्ट होत आहे…
 
@@ -2045,19 +2045,19 @@ windows.ui.couldnotresumetryagain = पुन्हा सुरू करता
 
 windows.ui.couldnotsavethischoiceitmay = ही निवड सेव्ह करता आली नाही. रीस्टार्टनंतर ती बदलू शकते. पुन्हा प्रयत्न करा.
 
-windows.ui.couldnotsavethisdismissaltryagain = हे डिसमिस करणे सेव्ह करता आले नाही. पुन्हा प्रयत्न करा.
+windows.ui.couldnotsavethisdismissaltryagain = हे डिसमिस केल्याचा बदल सेव्ह करता आला नाही. पुन्हा प्रयत्न करा.
 
-windows.ui.couldnotsaveturningthisoffitisoffnowbutmayturnon = हे बंद करणे सेव्ह करता आले नाही. ते आत्ता बंद आहे, पण रीस्टार्टनंतर पुन्हा चालू होऊ शकते. पुन्हा प्रयत्न करा.
+windows.ui.couldnotsaveturningthisoffitisoffnowbutmayturnon = हे बंद केल्याचा बदल सेव्ह करता आला नाही. ते आत्ता बंद आहे, पण रीस्टार्टनंतर पुन्हा चालू होऊ शकते. पुन्हा प्रयत्न करा.
 
-windows.ui.couldnotsaveturningthisonitstaysofftryagain = हे चालू करणे सेव्ह करता आले नाही. ते बंदच राहते. पुन्हा प्रयत्न करा.
+windows.ui.couldnotsaveturningthisonitstaysofftryagain = हे चालू केल्याचा बदल सेव्ह करता आला नाही. ते बंदच राहते. पुन्हा प्रयत्न करा.
 
 windows.ui.couldnotsaveyoursetupprogresstry = तुमची सेटअप प्रगती सेव्ह करता आली नाही. पुन्हा प्रयत्न करा.
 
 windows.ui.couldnotupdatestartatlogin = लॉग इन केल्यावर उघडण्याचे सेटिंग अपडेट करता आले नाही
 
-windows.ui.couldntcheckforupdates = अपडेट तपासता आले नाहीत
+windows.ui.couldntcheckforupdates = अपडेट तपासता आली नाहीत
 
-windows.ui.couldntcheckforupdatessolstonewas = अपडेट तपासता आले नाहीत. solstone { $v } आधी आढळले होते
+windows.ui.couldntcheckforupdatessolstonewas = अपडेट तपासता आली नाहीत. solstone { $v } आधी आढळले होते
 
 windows.ui.couldntcountyourscreenshots = तुमचे स्क्रीनशॉट मोजता आले नाहीत.
 
@@ -2129,13 +2129,13 @@ windows.ui.edgeandfirefoxsettoenglish = Edge आणि Firefox इंग्र�
 
 windows.ui.enable = चालू करा
 
-windows.ui.enablethepauseresumeshortcut = पॉज / पुन्हा सुरू करा शॉर्टकट चालू करा
+windows.ui.enablethepauseresumeshortcut = पॉज / पुन्हा सुरू करण्याचा शॉर्टकट चालू करा
 
 windows.ui.errorword = त्रुटी
 
 windows.ui.esctocancel = रद्द करण्यासाठी esc
 
-windows.ui.everypicturesavedinarg0comesinnotonlyyourscreens = { $arg0 } मध्ये सेव्ह केलेले प्रत्येक चित्र जर्नलमध्ये येते, फक्त तुमचे स्क्रीनशॉट नाहीत.
+windows.ui.everypicturesavedinarg0comesinnotonlyyourscreens = { $arg0 } मध्ये सेव्ह केलेले फक्त तुमचे स्क्रीनशॉटच नाही, तर प्रत्येक चित्र जर्नलमध्ये येते.
 
 windows.ui.everythingisinyourjournal = सर्व काही तुमच्या जर्नलमध्ये आहे
 
@@ -2223,7 +2223,7 @@ windows.ui.inyourjournal = तुमच्या जर्नलमध्ये 
 
 windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = तुमच्या जर्नलमध्ये "डिव्हाइस पेअर करा" निवडा आणि लिंक येथे पेस्ट करा.
 
-windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = तुम्ही windows मध्ये साइन इन करताना तसेच पुढच्या वेळी solstone ॲप सुरू झाल्यावर ते इंस्टॉल होते
+windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = पुढच्या वेळी solstone ॲप सुरू झाल्यावर ते इंस्टॉल होते, windows मध्ये साइन इन करताना ॲप सुरू झाले तरीही
 
 windows.ui.itslargerthanyourjournaltakes = ही तुमच्या जर्नलच्या मर्यादेपेक्षा मोठी आहे
 
@@ -2305,9 +2305,9 @@ windows.ui.moreaboutthis = याविषयी अधिक माहिती
 
 windows.ui.moreimports = आणखी इंपोर्ट
 
-windows.ui.movedown = { $name } खाली हलवा
+windows.ui.movedown = { $name } खालच्या बाजूला हलवा
 
-windows.ui.moveup = { $name } वर हलवा
+windows.ui.moveup = { $name } वरच्या बाजूला हलवा
 
 windows.ui.n1passwordbitwardenandtheotherpasswordmanager = 1Password, Bitwarden आणि सेटिंग्जमध्ये सूचीत असलेली इतर पासवर्ड मॅनेजर ॲप्स वगळली जातात, पण तुमच्या ब्राउझरमधील पासवर्ड मॅनेजर वगळला जात नाही. तुम्ही कधीही पॉज करू शकता.
 
@@ -2351,7 +2351,7 @@ windows.ui.nosoundoutputfound = कोणतेही साउंड आउट�
 
 windows.ui.nosoundoutputisavailableconnectorenableoneinwind = कोणतेही साउंड आउटपुट उपलब्ध नाही. windows साउंड सेटिंग्जमध्ये एखादे कनेक्ट करा किंवा चालू करा. solstone ॲप ते आपोआप वापरायला सुरुवात करते.
 
-windows.ui.not = नाही
+windows.ui.not = दाखवलेली
 
 windows.ui.notanswered = उत्तर दिलेले नाही
 
@@ -2359,7 +2359,7 @@ windows.ui.notavailable = उपलब्ध नाही
 
 windows.ui.notavailablerightnow = आत्ता उपलब्ध नाही.
 
-windows.ui.notcheckedforupdatesyet = अपडेट अजून तपासले नाहीत
+windows.ui.notcheckedforupdatesyet = अपडेट अजून तपासली नाहीत
 
 windows.ui.notesinjournal = { $count ->
     [one] { $found } पैकी { $sent } नोट तुमच्या जर्नलमध्ये
@@ -2418,7 +2418,7 @@ windows.ui.pageaddressesedgeandchrome = पेजचे पत्ते (Edge �
 
 windows.ui.pairagain = पुन्हा पेअर करा
 
-windows.ui.pairedwith = { $value } शी पेअर केले
+windows.ui.pairedwith = पेअर केले: { $value }
 
 windows.ui.pairing = पेअरिंग
 
@@ -2434,7 +2434,7 @@ windows.ui.pairtodelivertoyourjournal = तुमच्या जर्नलम
 
 windows.ui.pairwithyourjournalfirst = आधी तुमच्या जर्नलशी पेअर करा
 
-windows.ui.partvaultcantberead = या vault चा काही भाग वाचता येत नाही. त्यातील फोल्डरच्या परवानग्या तपासा. उर्वरित vault तुमच्या जर्नलमध्ये जात राहते.
+windows.ui.partvaultcantberead = या vault चा काही भाग वाचता येत नाही. त्यातील फोल्डरच्या परवानग्या तपासा. उर्वरित vault तुमच्या जर्नलमध्ये जात राहतो.
 
 windows.ui.pausedhoursleft = { $count ->
     [one] पॉज केले, { $count } ता बाकी
@@ -2471,11 +2471,11 @@ windows.ui.placeholder = तुमच्या जर्नलमधील प�
 
 windows.ui.placeholder2 = कीवर्ड, उदा. banking
 
-windows.ui.presented = दाखवली
+windows.ui.presented = नाही
 
 windows.ui.pressyourshortcut = तुमचा शॉर्टकट दाबा…
 
-windows.ui.previewpaused = प्रीव्ह्यू पॉज केले
+windows.ui.previewpaused = प्रीव्ह्यू पॉज केला
 
 windows.ui.privacy = गोपनीयता
 
@@ -2509,7 +2509,7 @@ windows.ui.savingonthisdevicearg0ofarg1 = या डिव्हाइसवर 
 
 windows.ui.screen = स्क्रीन
 
-windows.ui.screenalsoaddstheappsyouuse = तुम्ही वापरत असलेली ॲप्स, विंडोची शीर्षके आणि पेजचे पत्तेही स्क्रीन तुमच्या जर्नलमध्ये जोडते. तुम्ही हे सेटिंग्जमध्ये बंद करू शकता.
+windows.ui.screenalsoaddstheappsyouuse = स्क्रीन तुमच्या जर्नलमध्ये तुम्ही वापरत असलेली ॲप्स, विंडोची शीर्षके आणि पेजचे पत्तेही जोडते. तुम्ही हे सेटिंग्जमध्ये बंद करू शकता.
 
 windows.ui.screenarg0computersoundarg1micarg2desktopactivit = स्क्रीन: { $arg0 } · कॉम्प्युटरचा आवाज: { $arg1 } · माइक: { $arg2 } · डेस्कटॉपवरील ॲक्टिव्हिटी: { $arg3 }
 
@@ -2526,7 +2526,7 @@ windows.ui.screenshotsinjournal = { $count ->
 
 windows.ui.screenshotsyoutakewhileitspauseddontcomein = पॉज केले असताना तुम्ही घेतलेले स्क्रीनशॉट जर्नलमध्ये येत नाहीत.
 
-windows.ui.segmentsthathavenotreachedyourjournal = तुमच्या जर्नलपर्यंत न पोहोचलेले भाग या PC वर राहतात, जोपर्यंत तुमचे जर्नल पोचपावतीची पुष्टी करत नाही किंवा तुम्ही तांत्रिक तपशिलात जाऊन बाजूला ठेवलेला आयटम हटवायचे ठरवत नाही.
+windows.ui.segmentsthathavenotreachedyourjournal = तुमच्या जर्नलपर्यंत न पोहोचलेले भाग या PC वर राहतात, जोपर्यंत तुमचे जर्नल ते मिळाल्याची पुष्टी करत नाही किंवा तुम्ही तांत्रिक तपशिलात जाऊन बाजूला ठेवलेला आयटम हटवायचे ठरवत नाही.
 
 windows.ui.selecteddevice = निवडलेले डिव्हाइस
 
@@ -2540,11 +2540,11 @@ windows.ui.set = सेट
 
 windows.ui.settingupword = सेट अप होत आहे
 
-windows.ui.setupconnectionchanged = सेट अप सुरू असताना कनेक्शन बदलले. तुमच्या जर्नलमधून पुन्हा सुरू करा.
+windows.ui.setupconnectionchanged = सेट अप सुरू असताना कनेक्शन बदलले. तुमच्या जर्नलमधून पुन्हा सुरुवात करा.
 
 windows.ui.setupisbusytryagainina = सेटअप व्यस्त आहे. थोड्या वेळाने पुन्हा प्रयत्न करा.
 
-windows.ui.setupprogresscouldnotbesaved = या PC वर सेटअप प्रगती सेव्ह करता आली नाही. मोकळी जागा तपासा, पुन्हा प्रयत्न करा.
+windows.ui.setupprogresscouldnotbesaved = या PC वर सेटअप प्रगती सेव्ह करता आली नाही. मोकळी जागा तपासा आणि पुन्हा प्रयत्न करा.
 
 windows.ui.setupsequenceisunavailableinthisbuild = solstone ॲपच्या या आवृत्तीत मार्गदर्शित सेटअप उपलब्ध नाही. त्याऐवजी तुमच्या जर्नलमधून कनेक्ट करा.
 
@@ -2562,15 +2562,15 @@ windows.ui.skip = वगळा
 
 windows.ui.sofar = आत्तापर्यंत
 
-windows.ui.solstoneappcantreadvault = solstone ॲप हे vault वाचू शकत नाही. त्याचे फोल्डर आहे आणि ते ज्या ड्राइव्हवर आहे तो कनेक्ट केलेला आहे याची खात्री करा. ते संपर्काबाहेर असेपर्यंत तुमच्या जर्नलमध्ये काहीही बदलत नाही.
+windows.ui.solstoneappcantreadvault = solstone ॲप हा vault वाचू शकत नाही. त्याचे फोल्डर आहे आणि ते ज्या ड्राइव्हवर आहे तो कनेक्ट केलेला आहे याची खात्री करा. तो संपर्काबाहेर असेपर्यंत तुमच्या जर्नलमध्ये काहीही बदलत नाही.
 
-windows.ui.solstoneappcouldntsaveits = solstone ॲपला या vault साठी स्वतःची जागा सेव्ह करता आली नाही. या कॉम्प्युटरवर मोकळी जागा आहे का ते तपासा.
+windows.ui.solstoneappcouldntsaveits = solstone ॲपला या vault मध्ये ते कुठपर्यंत आले आहे हे सेव्ह करता आले नाही. या कॉम्प्युटरवर मोकळी जागा आहे का ते तपासा.
 
-windows.ui.solstoneappdidntfindvault = solstone ॲपला या कॉम्प्युटरवर कोणतेही vault आढळले नाही. त्याऐवजी त्याचे फोल्डर निवडा.
+windows.ui.solstoneappdidntfindvault = solstone ॲपला या कॉम्प्युटरवर कोणताही vault आढळला नाही. त्याऐवजी त्याचे फोल्डर निवडा.
 
-windows.ui.solstoneapptakesnotesonevault = solstone ॲप या कॉम्प्युटरवरील एका vault मधील नोट्स घेते. त्या सर्व तुमच्या जर्नलमध्ये जातात आणि त्यानंतर प्रत्येक नोट बदलताच जाते. तुमचे vault जसे आहे तसेच राहते.
+windows.ui.solstoneapptakesnotesonevault = solstone ॲप या कॉम्प्युटरवरील एका vault मधील नोट्स घेते. त्या सर्व तुमच्या जर्नलमध्ये जातात आणि त्यानंतर प्रत्येक नोट बदलताच जाते. तुमचा vault जसा आहे तसाच राहतो.
 
-windows.ui.solstonearg0installsthenexttimethesolstoneappsta = तुम्ही windows मध्ये साइन इन करताना तसेच पुढच्या वेळी solstone ॲप सुरू झाल्यावर solstone { $arg0 } इंस्टॉल होते
+windows.ui.solstonearg0installsthenexttimethesolstoneappsta = पुढच्या वेळी solstone ॲप सुरू झाल्यावर solstone { $arg0 } इंस्टॉल होते, windows मध्ये साइन इन करताना ॲप सुरू झाले तरीही
 
 windows.ui.solstoneisavailable = solstone { $v } उपलब्ध आहे
 
@@ -2600,7 +2600,7 @@ windows.ui.storage = स्टोरेज
 
 windows.ui.storagelocation = स्टोरेजचे ठिकाण
 
-windows.ui.storeappsallappsfromthemicrosoft = स्टोअर ॲप्स (सर्व). Microsoft Store मधील ॲप्सची एकच नोंद असते, त्यामुळे ती वगळल्याने ती सर्व वगळली जातात
+windows.ui.storeappsallappsfromthemicrosoft = स्टोअर ॲप्स (सर्व). Microsoft Store मधील ॲप्सची एकच नोंद असते, त्यामुळे ती नोंद वगळल्याने ती सर्व ॲप्स वगळली जातात
 
 windows.ui.storedlocally = { $value } लोकल सेव्ह केले
 
@@ -2660,11 +2660,11 @@ windows.ui.takeoutphotos.availability.featuredisabled = Google Takeout फोट
 
 windows.ui.takeoutphotos.availability.markunconfirmed = Google Takeout एक्सपोर्ट स्कॅन करण्याआधी तुमच्या जर्नलच्या खुणेची पुष्टी करा. तुम्ही पुष्टी करेपर्यंत काहीही तुमच्या जर्नलमध्ये जात नाही.
 
-windows.ui.takeoutphotos.availability.offline = आत्ता तुमच्या जर्नलशी संपर्क होत नाही. कोणते आठवणीतले फोटो आत आणायचे हे निवडण्यासाठी solstone ॲपला तुमच्या जर्नलची गरज आहे. कनेक्ट झाल्यावर पुन्हा प्रयत्न करा.
+windows.ui.takeoutphotos.availability.offline = आत्ता तुमच्या जर्नलशी संपर्क होत नाही. कोणते संस्मरणीय फोटो जर्नलमध्ये आणायचे हे निवडण्यासाठी solstone ॲपला तुमच्या जर्नलची गरज आहे. कनेक्ट झाल्यावर पुन्हा प्रयत्न करा.
 
 windows.ui.takeoutphotos.availability.serviceunavailable = Google Takeout फोटो स्कॅनिंग आत्ता उपलब्ध नाही. तुमचा एक्सपोर्ट आहे तिथेच राहतो आणि कॉपी केला जात नाही.
 
-windows.ui.takeoutphotos.availability.unpaired = Google Takeout मधील फोटो इंपोर्ट करण्यासाठी जर्नल कनेक्ट करा. कोणते आठवणीतले फोटो आत आणायचे हे तुमचे जर्नल निवडते.
+windows.ui.takeoutphotos.availability.unpaired = Google Takeout मधील फोटो इंपोर्ट करण्यासाठी जर्नल कनेक्ट करा. कोणते संस्मरणीय फोटो जर्नलमध्ये आणायचे हे तुमचे जर्नल निवडते.
 
 windows.ui.takeoutphotos.cancelconfirm.heading = फोटो जर्नलमध्ये आणणे थांबवायचे का?
 
@@ -2672,7 +2672,7 @@ windows.ui.takeoutphotos.cancelconfirm.keepgoing = पुढे सुरू ठ
 
 windows.ui.takeoutphotos.cancelconfirm.matched = { $count ->
     [one] 1 फोटो तुमच्या जर्नलमधील फोटोशी आधीच जुळला आहे आणि लिंक केलेला राहतो.
-   *[other] { $display } फोटो तुमच्या जर्नलमधील फोटोशी आधीच जुळले आहेत आणि लिंक केलेले राहतात.
+   *[other] { $display } फोटो तुमच्या जर्नलमधील फोटोंशी आधीच जुळले आहेत आणि लिंक केलेले राहतात.
 }
 
 windows.ui.takeoutphotos.cancelconfirm.received = { $count ->
@@ -2703,7 +2703,7 @@ windows.ui.takeoutphotos.cancelled.received = { $count ->
 windows.ui.takeoutphotos.cancelled.stoppedheading = इंपोर्ट थांबला
 
 windows.ui.takeoutphotos.completed.availability = { $count ->
-    [one] तुमचे जर्नल हा फोटो ठेवते तेव्हा, जर्नल त्याचे वर्णन करताच तो त्याच्या दिवसावर दिसतो.
+    [one] तुमच्या जर्नलने हा फोटो ठेवल्यास, जर्नल त्याचे वर्णन करताच तो त्याच्या दिवसावर दिसतो.
    *[other] तुमचे जर्नल जे फोटो ठेवते, जर्नल त्यांचे वर्णन करताच ते त्यांच्या दिवसांवर दिसतात.
 }
 
@@ -2718,14 +2718,14 @@ windows.ui.takeoutphotos.completed.maincopyreceived = तुमचा एक्�
 
 windows.ui.takeoutphotos.completed.matched.allbody = { $count ->
     [one] निवडलेला 1 फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोशी जुळला आणि दुसरी कॉपी न जोडता लिंक केला गेला.
-   *[other] निवडलेले सर्व { $display } फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोशी जुळले आणि दुसरी कॉपी न जोडता लिंक केले गेले.
+   *[other] निवडलेले सर्व { $display } फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोंशी जुळले आणि दुसरी कॉपी न जोडता लिंक केले गेले.
 }
 
 windows.ui.takeoutphotos.completed.matched.heading = Google Takeout मधील फोटो जुळले
 
 windows.ui.takeoutphotos.completed.matched.partialbody = { $count ->
     [one] निवडलेला 1 फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोशी जुळला आणि दुसरी कॉपी न जोडता लिंक केला गेला.
-   *[other] निवडलेले { $display } फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोशी जुळले आणि दुसरी कॉपी न जोडता लिंक केले गेले.
+   *[other] निवडलेले { $display } फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोंशी जुळले आणि दुसरी कॉपी न जोडता लिंक केले गेले.
 }
 
 windows.ui.takeoutphotos.completed.otherleftout = { $count ->
@@ -2735,7 +2735,7 @@ windows.ui.takeoutphotos.completed.otherleftout = { $count ->
 
 windows.ui.takeoutphotos.completed.othermatched = { $count ->
     [one] निवडलेला इतर 1 फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोशी जुळला आणि दुसरी कॉपी न जोडता लिंक केला गेला.
-   *[other] निवडलेले इतर { $display } फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोशी जुळले आणि दुसरी कॉपी न जोडता लिंक केले गेले.
+   *[other] निवडलेले इतर { $display } फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोंशी जुळले आणि दुसरी कॉपी न जोडता लिंक केले गेले.
 }
 
 windows.ui.takeoutphotos.completed.othersuppressed = { $count ->
@@ -2812,7 +2812,7 @@ windows.ui.takeoutphotos.discovery.a11y.scanphotos = { $name } मधील फ�
 
 windows.ui.takeoutphotos.discovery.action.scanphotos = फोटो स्कॅन करा…
 
-windows.ui.takeoutphotos.discovery.guarantee = आहे तिथेच स्कॅन करते. संपूर्ण आर्काइव्ह कॉपी होत नाही, फक्त आठवणीतले फोटो जर्नलमध्ये येतात आणि तुमचा एक्सपोर्ट मुख्य कॉपी म्हणून राहतो.
+windows.ui.takeoutphotos.discovery.guarantee = आहे तिथेच स्कॅन करते. संपूर्ण आर्काइव्ह कॉपी होत नाही, फक्त संस्मरणीय फोटो जर्नलमध्ये येतात आणि तुमचा एक्सपोर्ट मुख्य कॉपी म्हणून राहतो.
 
 windows.ui.takeoutphotos.discovery.kindphotos = संभाव्य Google Photos एक्सपोर्ट
 
@@ -2834,19 +2834,19 @@ windows.ui.takeoutphotos.empty.noeligible.body = solstone ॲपला या �
 windows.ui.takeoutphotos.empty.noeligible.heading = तपासण्यासाठी योग्य फोटो नाहीत
 
 windows.ui.takeoutphotos.empty.nomemorable.body = { $count ->
-    [one] तपासलेल्या 1 फोटोमधून कोणताही आठवणीतला फोटो मिळाला नाही. तुमचा एक्सपोर्ट जसा आहे तसाच राहतो.
-   *[other] तपासलेल्या { $display } फोटोंमधून कोणताही आठवणीतला फोटो मिळाला नाही. तुमचा एक्सपोर्ट जसा आहे तसाच राहतो.
+    [one] तपासलेल्या 1 फोटोमधून कोणताही संस्मरणीय फोटो मिळाला नाही. तुमचा एक्सपोर्ट जसा आहे तसाच राहतो.
+   *[other] तपासलेल्या { $display } फोटोंमधून कोणताही संस्मरणीय फोटो मिळाला नाही. तुमचा एक्सपोर्ट जसा आहे तसाच राहतो.
 }
 
-windows.ui.takeoutphotos.empty.nomemorable.heading = आणण्यासाठी कोणतेही आठवणीतले फोटो नाहीत
+windows.ui.takeoutphotos.empty.nomemorable.heading = आणण्यासाठी कोणतेही संस्मरणीय फोटो नाहीत
 
 windows.ui.takeoutphotos.empty.nophotos.body = solstone ॲपला या एक्सपोर्टमध्ये तपासण्यासाठी कोणत्याही फोटो फाइल आढळल्या नाहीत. तुमचा एक्सपोर्ट जसा आहे तसाच राहतो.
 
 windows.ui.takeoutphotos.empty.nophotos.heading = तपासण्यासाठी कोणतेही फोटो आढळले नाहीत
 
-windows.ui.takeoutphotos.failed.archive.body = आर्काइव्हचा एक किंवा अधिक भाग खराब किंवा अपूर्ण दिसतात. संबंधित भाग पुन्हा डाउनलोड करा किंवा Google Takeout कडून नवीन एक्सपोर्ट मागवा, मग पुन्हा प्रयत्न करा. काहीही कॉपी केलेले नाही.
+windows.ui.takeoutphotos.failed.archive.body = आर्काइव्हचे एक किंवा अधिक भाग खराब किंवा अपूर्ण दिसतात. संबंधित भाग पुन्हा डाउनलोड करा किंवा Google Takeout कडून नवीन एक्सपोर्ट मागवा, मग पुन्हा प्रयत्न करा. काहीही कॉपी केलेले नाही.
 
-windows.ui.takeoutphotos.failed.archive.bodypartial = आर्काइव्हचा एक किंवा अधिक भाग खराब किंवा अपूर्ण दिसतात. संबंधित भाग पुन्हा डाउनलोड करा किंवा Google Takeout कडून नवीन एक्सपोर्ट मागवा, मग उरलेले फोटो आणण्यासाठी पुन्हा स्कॅन करा. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
+windows.ui.takeoutphotos.failed.archive.bodypartial = आर्काइव्हचे एक किंवा अधिक भाग खराब किंवा अपूर्ण दिसतात. संबंधित भाग पुन्हा डाउनलोड करा किंवा Google Takeout कडून नवीन एक्सपोर्ट मागवा, मग उरलेले फोटो आणण्यासाठी पुन्हा स्कॅन करा. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
 
 windows.ui.takeoutphotos.failed.archive.heading = हा आर्काइव्ह वाचता आला नाही
 
@@ -2854,9 +2854,9 @@ windows.ui.takeoutphotos.failed.encrypted.body = solstone ॲप पासवर
 
 windows.ui.takeoutphotos.failed.encrypted.heading = एन्क्रिप्टेड आर्काइव्ह वाचता आला नाही
 
-windows.ui.takeoutphotos.failed.folder.body = solstone ॲपला हे फोल्डर वाचणे पूर्ण करता आले नाही. त्यात शॉर्टकट, alias किंवा फक्त क्लाउडवर असलेल्या फाइल नसलेल्या वाचण्यायोग्य लोकल फाइल आहेत याची खात्री करा, मग पुन्हा प्रयत्न करा. काहीही कॉपी केलेले नाही.
+windows.ui.takeoutphotos.failed.folder.body = solstone ॲपला हे फोल्डर वाचणे पूर्ण करता आले नाही. त्यात वाचता येणाऱ्या लोकल फाइल आहेत आणि शॉर्टकट, alias किंवा फक्त क्लाउडवर असलेल्या फाइल नाहीत याची खात्री करा, मग पुन्हा प्रयत्न करा. काहीही कॉपी केलेले नाही.
 
-windows.ui.takeoutphotos.failed.folder.bodypartial = solstone ॲपला हे फोल्डर वाचणे पूर्ण करता आले नाही. त्यात शॉर्टकट, alias किंवा फक्त क्लाउडवर असलेल्या फाइल नसलेल्या वाचण्यायोग्य लोकल फाइल आहेत याची खात्री करा, मग उरलेले फोटो आणण्यासाठी पुन्हा स्कॅन करा. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
+windows.ui.takeoutphotos.failed.folder.bodypartial = solstone ॲपला हे फोल्डर वाचणे पूर्ण करता आले नाही. त्यात वाचता येणाऱ्या लोकल फाइल आहेत आणि शॉर्टकट, alias किंवा फक्त क्लाउडवर असलेल्या फाइल नाहीत याची खात्री करा, मग उरलेले फोटो आणण्यासाठी पुन्हा स्कॅन करा. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
 
 windows.ui.takeoutphotos.failed.folder.heading = हे एक्सपोर्ट फोल्डर वाचता आले नाही
 
@@ -2864,11 +2864,11 @@ windows.ui.takeoutphotos.failed.generic.body = इंपोर्ट पूर�
 
 windows.ui.takeoutphotos.failed.generic.bodypartial = इंपोर्ट पूर्ण होण्याआधी काहीतरी चुकले. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
 
-windows.ui.takeoutphotos.failed.generic.heading = Google Takeout मधील फोटो इंपोर्ट करणे पूर्ण करता आले नाही
+windows.ui.takeoutphotos.failed.generic.heading = Google Takeout मधील फोटोंचा इंपोर्ट पूर्ण करता आला नाही
 
-windows.ui.takeoutphotos.failed.limit.body = या एक्सपोर्टमध्ये एकाच आहे तिथेच इंपोर्टच्या मर्यादेपेक्षा जास्त फाइल किंवा डेटा आहे. क्रमांक दिलेले भाग वगळण्याऐवजी Google Takeout कडून लहान पण पूर्ण एक्सपोर्ट मागवा. काहीही कॉपी केलेले नाही.
+windows.ui.takeoutphotos.failed.limit.body = आहे तिथेच केलेल्या एका इंपोर्टमध्ये मावेल त्यापेक्षा जास्त फाइल किंवा डेटा या एक्सपोर्टमध्ये आहे. क्रमांक दिलेले भाग वगळण्याऐवजी Google Takeout कडून लहान पण पूर्ण एक्सपोर्ट मागवा. काहीही कॉपी केलेले नाही.
 
-windows.ui.takeoutphotos.failed.limit.bodypartial = या एक्सपोर्टने एकाच आहे तिथेच इंपोर्टची मर्यादा ओलांडली आहे. क्रमांक दिलेले भाग वगळण्याऐवजी Google Takeout कडून लहान पण पूर्ण एक्सपोर्ट मागवा. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
+windows.ui.takeoutphotos.failed.limit.bodypartial = या एक्सपोर्टने आहे तिथेच केलेल्या एका इंपोर्टची मर्यादा ओलांडली आहे. क्रमांक दिलेले भाग वगळण्याऐवजी Google Takeout कडून लहान पण पूर्ण एक्सपोर्ट मागवा. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
 
 windows.ui.takeoutphotos.failed.limit.heading = एकाच वेळी इंपोर्ट करण्यासाठी एक्सपोर्ट खूप मोठा आहे
 
@@ -2878,7 +2878,7 @@ windows.ui.takeoutphotos.failed.limittgz.bodypartial = या TGZ एक्स�
 
 windows.ui.takeoutphotos.failed.limittgz.heading = TGZ इंपोर्टसाठी एक्सपोर्ट खूप मोठा आहे
 
-windows.ui.takeoutphotos.failed.space.body = तुमचे जर्नल जिथे आहे तिथे जागा मोकळी करा, मग पुन्हा सुरू करा. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
+windows.ui.takeoutphotos.failed.space.body = तुमचे जर्नल जिथे आहे तिथे जागा मोकळी करा, मग पुन्हा सुरुवात करा. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
 
 windows.ui.takeoutphotos.failed.space.bodypartial = तुमचे जर्नल जिथे आहे तिथे जागा मोकळी करा, मग उरलेले फोटो आणण्यासाठी तुमचा न बदललेला एक्सपोर्ट पुन्हा स्कॅन करा. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
 
@@ -2888,7 +2888,7 @@ windows.ui.takeoutphotos.heading = Google Takeout मधील फोटो
 
 windows.ui.takeoutphotos.how.b1 = solstone ॲप तुमच्या ZIP किंवा TGZ भागांमधून किंवा अनपॅक केलेल्या एक्सपोर्ट फोल्डरमधून फोटोंच्या तारखा, स्थाने, आवडते फोटो आणि आयटम स्क्रीनशॉट आहे, शेअर केलेला आहे की ट्रॅशमध्ये आहे ते या कॉम्प्युटरवरच वाचते.
 
-windows.ui.takeoutphotos.how.b2 = या तपशिलावरूनच कोणते आठवणीतले फोटो तुमच्या दिवसांचे आहेत ते तुमचे जर्नल निवडते; फाइलचे पाथ, फाइलची नावे, अल्बमची नावे आणि लोकांच्या सूची या PC वरच राहतात.
+windows.ui.takeoutphotos.how.b2 = या तपशिलावरूनच कोणते संस्मरणीय फोटो तुमच्या दिवसांचे आहेत ते तुमचे जर्नल निवडते; फाइलचे पाथ, फाइलची नावे, अल्बमची नावे आणि लोकांच्या सूची या PC वरच राहतात.
 
 windows.ui.takeoutphotos.how.b3 = तुम्ही पुष्टी करेपर्यंत कोणतीही फोटो इमेज तुमच्या जर्नलमध्ये जात नाही आणि त्यानंतर फक्त निवडलेल्या फोटोंच्या लहान कॉपी येतात.
 
@@ -2974,13 +2974,13 @@ windows.ui.takeoutphotos.issue.mixed.body = एकाच Google Takeout एक�
 
 windows.ui.takeoutphotos.issue.mixed.heading = हे भाग एकत्र स्कॅन करता येत नाहीत
 
-windows.ui.takeoutphotos.issue.notphotos.body = तुम्ही निवडलेल्यामध्ये solstone ॲपला Google Photos एक्सपोर्ट आढळला नाही. तुमच्या फाइल तशाच राहतात.
+windows.ui.takeoutphotos.issue.notphotos.body = तुम्ही निवडलेल्यामध्ये solstone ॲपला Google Photos एक्सपोर्ट आढळला नाही. तुमच्या फाइल जशा आहेत तशाच राहतात.
 
 windows.ui.takeoutphotos.issue.notphotos.bodysuggested = हे Google Photos ऐवजी { $kind } सारखे दिसते. त्याऐवजी "फाइल निवडा…" मधून निवडा.
 
 windows.ui.takeoutphotos.issue.notphotos.heading = येथे Google Photos आढळले नाहीत
 
-windows.ui.takeoutphotos.issue.pickerlimit.body = तुम्ही एका वेळी जास्तीत जास्त 128 आर्काइव्ह भाग निवडू शकता, त्यामुळे आधी निवडलेल्या भागांसह ही निवड साफ केली. एकच स्कॅन सुरू करण्याआधी "आणखी भाग जोडा…" वापरून सर्व भाग पुन्हा जास्तीत जास्त 128 च्या गटात निवडा. या मर्यादेचा अर्थ नवीन एक्सपोर्टची गरज आहे असा नाही आणि आधीचे इंपोर्ट व पॉज केलेला कोणताही इंपोर्ट तसेच राहतात.
+windows.ui.takeoutphotos.issue.pickerlimit.body = तुम्ही एका वेळी जास्तीत जास्त 128 आर्काइव्ह भाग निवडू शकता, त्यामुळे आधी निवडलेल्या भागांसह ही निवड साफ केली. एकच स्कॅन सुरू करण्याआधी "आणखी भाग जोडा…" वापरून सर्व भाग पुन्हा जास्तीत जास्त 128 च्या गटात निवडा. या मर्यादेचा अर्थ नवीन एक्सपोर्टची गरज आहे असा नाही आणि आधीचे इंपोर्ट आणि पॉज केलेला कोणताही इंपोर्ट तसेच राहतात.
 
 windows.ui.takeoutphotos.issue.pickerlimit.heading = एकाच वेळी खूप जास्त आर्काइव्ह भाग निवडले
 
@@ -2997,14 +2997,14 @@ windows.ui.takeoutphotos.preparing.archives = { $count ->
 
 windows.ui.takeoutphotos.preparing.folder = अनपॅक केलेले एक्सपोर्ट फोल्डर: { $folder }
 
-windows.ui.takeoutphotos.preparing.tgznote = TGZ भाग थेट वाचले जातात, त्यामुळे स्कॅन करताना आणि निवडलेले फोटो आणताना प्रत्येक वेळी आर्काइव्ह या कॉम्प्युटरवरच एकदा वाचला जातो.
+windows.ui.takeoutphotos.preparing.tgznote = TGZ भाग सुरुवातीपासून शेवटपर्यंत सलग वाचले जातात, त्यामुळे स्कॅन करताना आणि निवडलेले फोटो आणताना प्रत्येक वेळी आर्काइव्ह या कॉम्प्युटरवरच एकदा वाचला जातो.
 
 windows.ui.takeoutphotos.preparing.unknowntotal = { $count ->
     [one] भाग { $parts } निवडला आहे. एका एक्सपोर्टमध्ये किती भाग आहेत हे Google Takeout सांगत नाही, त्यामुळे स्कॅन करण्याआधी कोणतेही उरलेले भाग जोडा.
    *[other] भाग { $parts } निवडले आहेत. एका एक्सपोर्टमध्ये किती भाग आहेत हे Google Takeout सांगत नाही, त्यामुळे स्कॅन करण्याआधी कोणतेही उरलेले भाग जोडा.
 }
 
-windows.ui.takeoutphotos.prescan.disclosure = तुमचा एक्सपोर्ट आहे तिथेच राहतो आणि तुमची मुख्य कॉपी म्हणून राहतो. solstone ॲप संपूर्ण आर्काइव्ह कधीही कॉपी करत नाही आणि फक्त आठवणीतले फोटो लहान कॉपी म्हणून येतात. मोठा एक्सपोर्ट या कॉम्प्युटरवर वाचायला थोडा वेळ लागू शकतो.
+windows.ui.takeoutphotos.prescan.disclosure = तुमचा एक्सपोर्ट आहे तिथेच राहतो आणि तुमची मुख्य कॉपी म्हणून राहतो. solstone ॲप संपूर्ण आर्काइव्ह कधीही कॉपी करत नाही आणि फक्त संस्मरणीय फोटो लहान कॉपी म्हणून येतात. मोठा एक्सपोर्ट या कॉम्प्युटरवर वाचायला थोडा वेळ लागू शकतो.
 
 windows.ui.takeoutphotos.recap.leftout = { $count ->
     [one] निवडलेला 1 फोटो तुमच्या जर्नलमध्ये आधी वगळला होता आणि तो बाहेरच राहिला.
@@ -3013,7 +3013,7 @@ windows.ui.takeoutphotos.recap.leftout = { $count ->
 
 windows.ui.takeoutphotos.recap.matched = { $count ->
     [one] निवडलेला 1 फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोशी जुळला आणि लिंक केलेला राहतो.
-   *[other] निवडलेले { $display } फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोशी जुळले आणि लिंक केलेले राहतात.
+   *[other] निवडलेले { $display } फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोंशी जुळले आणि लिंक केलेले राहतात.
 }
 
 windows.ui.takeoutphotos.recap.none = अजून कोणतेही नवीन फोटो आलेले नाहीत.
@@ -3036,7 +3036,7 @@ windows.ui.takeoutphotos.review.heading = तुमच्या जर्नल�
 
 windows.ui.takeoutphotos.review.headingresuming = तुमच्या जर्नलमध्ये पुष्टी करण्यासाठी तयार
 
-windows.ui.takeoutphotos.scan.localdetail = फोटोंचा तपशील वाचत आहे आणि तारखा या कॉम्प्युटरवरच जुळवत आहे. अजून कोणतेही फोटो आणलेले नाहीत.
+windows.ui.takeoutphotos.scan.localdetail = या कॉम्प्युटरवरच फोटोंचा तपशील वाचत आहे आणि तारखा जुळवत आहे. अजून कोणतेही फोटो आणलेले नाहीत.
 
 windows.ui.takeoutphotos.scan.localheading = तुमचा एक्सपोर्ट आहे तिथेच स्कॅन करत आहे…
 
@@ -3054,7 +3054,7 @@ windows.ui.takeoutphotos.scan.photosfound = { $count ->
 
 windows.ui.takeoutphotos.scan.selectingdetail = या तपशिलावरून कोणते फोटो तुमच्या दिवसांचे आहेत हे तुमचे जर्नल निवडत आहे. अजून कोणतेही फोटो आणलेले नाहीत.
 
-windows.ui.takeoutphotos.scan.selectingheading = तुमच्या जर्नलसोबत आठवणीतले फोटो निवडत आहे…
+windows.ui.takeoutphotos.scan.selectingheading = तुमच्या जर्नलसोबत संस्मरणीय फोटो निवडत आहे…
 
 windows.ui.takeoutphotos.scan.unreadableskipped = { $count ->
     [one] न वाचता येणारा 1 आयटम वगळला
@@ -3092,7 +3092,7 @@ windows.ui.takeoutphotos.transfer.heading = निवडलेले फोट�
 
 windows.ui.takeoutphotos.transfer.linked = { $count ->
     [one] 1 फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोशी जुळला आणि दुसरी कॉपी न जोडता लिंक केला गेला.
-   *[other] { $display } फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोशी जुळले आणि दुसरी कॉपी न जोडता लिंक केले गेले.
+   *[other] { $display } फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोंशी जुळले आणि दुसरी कॉपी न जोडता लिंक केले गेले.
 }
 
 windows.ui.takeoutphotos.transfer.progressarrived = { $count ->
@@ -3137,7 +3137,7 @@ windows.ui.textcontent5 = { $level }×
 
 windows.ui.textfilestxt = मजकूर फाइल (*.txt)
 
-windows.ui.thatcomboisinusebyanother = ती की-जोडी दुसऱ्या ॲपमध्ये वापरात आहे. दुसरी निवडा.
+windows.ui.thatcomboisinusebyanother = तो शॉर्टकट दुसऱ्या ॲपमध्ये वापरात आहे. दुसरा निवडा.
 
 windows.ui.thatdidnotfinish = ते पूर्ण झाले नाही
 
@@ -3191,7 +3191,7 @@ windows.ui.thisdevicecouldntopenitssaved = या PC ला तुमच्य�
 
 windows.ui.thisdeviceisnotpairedwithyourjournalimportswaith = हे डिव्हाइस तुमच्या जर्नलशी पेअर केलेले नाही. तुम्ही जर्नल कनेक्ट करेपर्यंत इंपोर्ट येथेच प्रतीक्षेत राहतात.
 
-windows.ui.thisdeviceisntonanetwork = हा PC कोणत्याही नेटवर्कवर नाही. पेअरिंगसाठी तुमच्या जर्नलपर्यंत थेट पोहोचणे आवश्यक आहे, त्यामुळे तुमच्या जर्नलच्याच Wi-Fi शी जोडून घ्या आणि पुन्हा प्रयत्न करा. solstone ॲपने घेतलेले सर्व या PC वर आहे आणि पुन्हा कनेक्ट होताच सिंक होते.
+windows.ui.thisdeviceisntonanetwork = हा PC कोणत्याही नेटवर्कवर नाही. पेअरिंगसाठी तुमच्या जर्नलपर्यंत थेट पोहोचणे आवश्यक आहे, त्यामुळे तुमचे जर्नल ज्या Wi-Fi वर आहे त्याच Wi-Fi शी कनेक्ट करा आणि पुन्हा प्रयत्न करा. solstone ॲपने घेतलेले सर्व या PC वर आहे आणि पुन्हा कनेक्ट होताच सिंक होते.
 
 windows.ui.thisjournallinkisntvalid = ही जर्नल लिंक वैध नाही.
 
@@ -3209,11 +3209,11 @@ windows.ui.thispccantconnecttoyour = हा PC त्याच्या से�
 
 windows.ui.thispccouldntworkoutyour = या PC ला तुमच्या जर्नलची खूण ओळखता आली नाही, त्यामुळे ताडून पाहण्यासाठी काहीही नाही. ही लिंक तुमच्या जर्नलमधूनच आल्याची तुम्हाला खात्री असेल तरच पुढे सुरू ठेवा.
 
-windows.ui.thisreadsthewindowtitleandmatches = हे विंडोचे शीर्षक वाचते आणि Edge व Firefox मधील खाजगी विंडो ओळखते. हे इंग्रजीवर सेट केलेल्या Edge 153 आणि Firefox 156 वर तपासले होते; ब्राउझर अपडेट किंवा इतर भाषेमुळे शीर्षक बदलू शकते आणि मग तेथील खाजगी विंडो तुमच्या जर्नलमध्ये पोहोचू शकते. Chrome 153 आणि Brave 153 त्यांच्या शीर्षकांमध्ये खाजगी मोड दाखवत नाहीत आणि इतर ब्राउझर तपासले जात नाहीत, त्यामुळे त्यांच्या खाजगी विंडो तुमच्या जर्नलमध्ये पोहोचतात. एखाद्या ब्राउझरची कोणतीही विंडो तुमच्या जर्नलमध्ये जाऊ नये म्हणून तो ब्राउझर खालील वगळलेल्या ॲप्समध्ये जोडा.
+windows.ui.thisreadsthewindowtitleandmatches = हे विंडोचे शीर्षक वाचते आणि Edge आणि Firefox मधील खाजगी विंडो ओळखते. हे इंग्रजीवर सेट केलेल्या Edge 153 आणि Firefox 156 वर तपासले होते; ब्राउझर अपडेट किंवा इतर भाषेमुळे शीर्षक बदलू शकते आणि मग तेथील खाजगी विंडो तुमच्या जर्नलमध्ये पोहोचू शकते. Chrome 153 आणि Brave 153 त्यांच्या शीर्षकांमध्ये खाजगी मोड दाखवत नाहीत आणि इतर ब्राउझरमधील खाजगी विंडो ओळखल्या जात नाहीत, त्यामुळे त्यांच्या खाजगी विंडो तुमच्या जर्नलमध्ये पोहोचतात. एखाद्या ब्राउझरची कोणतीही विंडो तुमच्या जर्नलमध्ये जाऊ नये म्हणून तो ब्राउझर खालील वगळलेल्या ॲप्समध्ये जोडा.
 
 windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = हे या डिव्हाइसवरील कॉपी काढून टाकते, त्यामुळे ती तुमच्या जर्नलपर्यंत पोहोचणार नाही.
 
-windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = यामुळे या डिव्हाइसवरील कॉपी काढून टाकली जाते. तुमच्या जर्नलकडे आधीच असलेली कॉपी ते अजूनही आणू शकते.
+windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = यामुळे या डिव्हाइसवरील कॉपी काढून टाकली जाते. तुमच्या जर्नलकडे आधीच असलेली कॉपी ते अजूनही इंपोर्ट करू शकते.
 
 windows.ui.thissetuplinkcouldnotbeused = ही सेटअप लिंक वापरता आली नाही. नवीन लिंकसाठी तुमच्या जर्नलकडे परत जा किंवा येथे पेअरिंग लिंक पेस्ट करा.
 
@@ -3225,7 +3225,7 @@ windows.ui.titlekeywords = शीर्षकातील कीवर्ड
 
 windows.ui.titlekeywordtoexclude = वगळण्यासाठी शीर्षकातील कीवर्ड
 
-windows.ui.toolargebring = आत आणण्यासाठी खूप मोठे
+windows.ui.toolargebring = जर्नलमध्ये आणण्यासाठी खूप मोठे
 
 windows.ui.trynow = आता प्रयत्न करा
 
@@ -3233,7 +3233,7 @@ windows.ui.trynowarg0 = आता प्रयत्न करा, { $arg0 }
 
 windows.ui.tryopeningthelinkagain = लिंक पुन्हा उघडून पहा.
 
-windows.ui.turningoffstopsbringingchangeswhat = हे बंद केल्याने बदल आत येणे थांबते. तुमच्या जर्नलमध्ये जे आधीच आहे ते तिथेच राहते आणि तुम्ही हे पुन्हा चालू करेपर्यंत प्रतीक्षेतील सर्व या कॉम्प्युटरवरच राहते.
+windows.ui.turningoffstopsbringingchangeswhat = हे बंद केल्याने बदल जर्नलमध्ये येणे थांबते. तुमच्या जर्नलमध्ये जे आधीच आहे ते तिथेच राहते आणि तुम्ही हे पुन्हा चालू करेपर्यंत प्रतीक्षेतील सर्व या कॉम्प्युटरवरच राहते.
 
 windows.ui.turnitonanytime = कधीही चालू करा.
 
@@ -3253,7 +3253,7 @@ windows.ui.untiliresume = मी पुन्हा सुरू करेपर
 
 windows.ui.usethislink = ही लिंक वापरा
 
-windows.ui.usevault = हे vault वापरा
+windows.ui.usevault = हा vault वापरा
 
 windows.ui.value15minutes = 15 मिनिटे
 
@@ -3265,7 +3265,7 @@ windows.ui.vaults = vault
 
 windows.ui.vaultscomputer = या कॉम्प्युटरवरील vault
 
-windows.ui.vaultwithnamealreadyjournal = या नावाचे vault तुमच्या जर्नलमध्ये आधीच आहे
+windows.ui.vaultwithnamealreadyjournal = या नावाचा vault तुमच्या जर्नलमध्ये आधीच आहे
 
 windows.ui.viewdetails = तपशील पहा
 
@@ -3340,7 +3340,7 @@ windows.ui.yourjournalnotsetupyet = तुमचे जर्नल, अजू�
 
 windows.ui.yourjournalopenedbutsetupprogresscould = तुमचे जर्नल उघडले, पण सेटअप प्रगती सेव्ह करता आली नाही. पुन्हा प्रयत्न करा.
 
-windows.ui.yourjournalshowsthissamemarkbeside = तुमचे जर्नल पेअरिंग लिंकच्या बाजूला हीच खूण दाखवते. ती अगदी तशीच जुळली पाहिजे.
+windows.ui.yourjournalshowsthissamemarkbeside = तुमचे जर्नल पेअरिंग लिंकच्या बाजूला हीच खूण दाखवते. ती अगदी तंतोतंत जुळली पाहिजे.
 
 windows.ui.yourjournalsmarkunavailablerightnow = तुमच्या जर्नलची खूण, आत्ता उपलब्ध नाही
 
