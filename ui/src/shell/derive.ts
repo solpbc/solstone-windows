@@ -139,6 +139,10 @@ export function isIndonesianLocale(tag: string): boolean {
   return primary === "id" || primary === "in";
 }
 
+export function isVietnameseLocale(tag: string): boolean {
+  return tag.trim().toLowerCase().replace(/_/g, "-").split("-")[0] === "vi";
+}
+
 export function greetingMessageId(hour: number, activeLocale: string = locale): string {
   if (hour >= 5 && hour <= 11) return "windows.ui.goodmorning";
   if (isIndonesianLocale(activeLocale)) {
@@ -146,7 +150,9 @@ export function greetingMessageId(hour: number, activeLocale: string = locale): 
     if (hour >= 15 && hour <= 17) return "windows.ui.goodlateafternoon";
     return "windows.ui.goodevening";
   }
-  if (hour >= 12 && hour <= 16) return "windows.ui.goodafternoon";
+  // Vietnamese "buổi chiều" lasts until 18:00.
+  const afternoonEnds = isVietnameseLocale(activeLocale) ? 18 : 17;
+  if (hour >= 12 && hour < afternoonEnds) return "windows.ui.goodafternoon";
   return "windows.ui.goodevening";
 }
 

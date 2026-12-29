@@ -718,4 +718,14 @@ describe("greeting", () => {
       expect(greetingMessageId(23, loc)).toBe("windows.ui.goodevening");
     }
   });
+
+  it("keeps Vietnamese afternoon until 18:00", () => {
+    for (const loc of ["vi", "vi-VN", "vi_VN"]) {
+      expect(greetingMessageId(4, loc)).toBe("windows.ui.goodevening");
+      expect(greetingMessageId(5, loc)).toBe("windows.ui.goodmorning");
+      expect(greetingMessageId(12, loc)).toBe("windows.ui.goodafternoon");
+      expect(greetingMessageId(17, loc)).toBe("windows.ui.goodafternoon");
+      expect(greetingMessageId(18, loc)).toBe("windows.ui.goodevening");
+    }
+  });
 });
