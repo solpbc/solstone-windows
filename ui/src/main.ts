@@ -5042,6 +5042,7 @@ function renderSourceControl(
 ): HTMLElement {
   const wrap = document.createElement("div");
   wrap.style.display = "flex";
+  wrap.style.flexWrap = "wrap";
   wrap.style.alignItems = "center";
   wrap.style.gap = "10px";
 
@@ -5088,7 +5089,6 @@ function renderSourceControl(
     const failEl = text("div", sourceSaveFailureMessage(failed, switchOn));
     failEl.classList.add("save-failure");
     failEl.style.flexBasis = "100%";
-    wrap.style.flexWrap = "wrap";
     wrap.append(failEl);
   }
   return wrap;
@@ -5928,6 +5928,7 @@ function renderStartAtLoginControl(dump: HealthDump): HTMLElement {
     });
     offBtn.id = "setup-login-off";
     wrap.style.display = "flex";
+    wrap.style.flexWrap = "wrap";
     wrap.style.alignItems = "center";
     wrap.style.gap = "8px";
     wrap.append(toggle, onBtn, offBtn);
