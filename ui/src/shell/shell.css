@@ -886,6 +886,11 @@ html:has(.desk-shell) #app {
   margin: 0;
 }
 
+/* Vietnamese stacks two marks on a letter, taller than Comfortaa's own lines allow for. */
+.desk-shell :is(.desk-greeting, .desk-tile-name, .desk-lead-headline, .desk-pane-title):lang(vi) {
+  line-height: 1.3;
+}
+
 .desk-shell button.fluent-accent:not(:disabled),
 .desk-primary-cta:not(:disabled) {
   background: #E8913A !important;
