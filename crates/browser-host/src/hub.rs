@@ -33,7 +33,7 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::{broadcast, Notify};
 
 use crate::argv::{BrandHint, Mode};
-use crate::custody::{BatchInput, BatchResult, CustodyStatus, OutboxEntry, Store};
+use crate::custody::{BatchInput, BatchResult, CustodySnapshot, CustodyStatus, OutboxEntry, Store};
 use crate::wire::{write_frame, FrameReader};
 
 /// Largest `local_hello` the relay sends.
@@ -140,6 +140,9 @@ pub struct Hub {
     sessions_changed: Notify,
     uploader_wake: Arc<Notify>,
     status_epoch: AtomicU64,
+    #[cfg(test)]
+    last_published_state_epoch: AtomicU64,
+    custody_cache: Mutex<Option<(u64, CustodySnapshot)>>,
     tx: broadcast::Sender<Publication>,
     page_counters: Mutex<Option<source_counters::SharedCounters>>,
 }
@@ -174,6 +177,9 @@ impl Hub {
             sessions_changed: Notify::new(),
             uploader_wake: Arc::new(Notify::new()),
             status_epoch: AtomicU64::new(1),
+            #[cfg(test)]
+            last_published_state_epoch: AtomicU64::new(0),
+            custody_cache: Mutex::new(None),
             tx,
             page_counters: Mutex::new(None),
         })
@@ -235,6 +241,20 @@ impl Hub {
         }
     }
 
+    fn reconcile_pending_if_present(&self) {
+        if !self.store().has_pending_pages() {
+            return;
+        }
+        let counters = self
+            .page_counters
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .clone();
+        if let Some(counters) = counters {
+            self.reconcile_counters_with(&counters);
+        }
+    }
+
     pub fn uploader_wake(&self) -> Arc<Notify> {
         Arc::clone(&self.uploader_wake)
     }
@@ -257,11 +277,15 @@ impl Hub {
                 *failure = None;
             }
             drop(failure);
+            // Bump before publish_state so connected sessions observe the
+            // healthy post-reopen custody snapshot immediately.
+            self.bump_status_epoch();
             self.publish_state();
             self.uploader_wake.notify_one();
+        } else {
+            // Even an unsuccessful retry may change the visible storage failure.
+            self.bump_status_epoch();
         }
-        // Even an unsuccessful retry may change the visible storage failure.
-        self.bump_status_epoch();
         self.status()
     }
 
@@ -278,6 +302,9 @@ impl Hub {
     }
 
     fn publish_state(&self) {
+        #[cfg(test)]
+        self.last_published_state_epoch
+            .store(self.status_epoch(), Ordering::Release);
         let about = self.about.lock().unwrap_or_else(|p| p.into_inner()).clone();
         self.publish(Publication::State(about));
     }
@@ -356,6 +383,7 @@ impl Hub {
         let (rotated, finalized_payload) = self.store().tick_detail(now);
         if rotated {
             self.bump_status_epoch();
+            self.reconcile_pending_if_present();
             self.publish(Publication::Boundary);
             self.publish_state();
         }
@@ -455,6 +483,7 @@ impl Hub {
         let now = self.now();
         let finalized_payload = self.store().finalize_now(now);
         self.bump_status_epoch();
+        self.reconcile_pending_if_present();
         if finalized_payload {
             self.uploader_wake.notify_one();
         }
@@ -537,6 +566,29 @@ impl Hub {
         self.status().sealed_waiting
     }
 
+    fn custody_status(&self, now: u64) -> CustodyStatus {
+        let epoch = self.status_epoch();
+        if let Some(cached) = self
+            .custody_cache
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .as_ref()
+            .filter(|(cached_epoch, _)| *cached_epoch == epoch)
+            .map(|(_, snap)| snap.at(now))
+        {
+            return cached;
+        }
+        let snap = self.store().status_snapshot();
+        let status = snap.at(now);
+        if !snap.failed {
+            let mut cache = self.custody_cache.lock().unwrap_or_else(|p| p.into_inner());
+            if self.status_epoch() == epoch {
+                *cache = Some((epoch, snap));
+            }
+        }
+        status
+    }
+
     #[allow(clippy::type_complexity)]
     fn compute(
         &self,
@@ -551,7 +603,7 @@ impl Hub {
         bool,
     ) {
         let now = self.now();
-        let custody = self.store().status(now);
+        let custody = self.custody_status(now);
         let gates = self.gates.lock().unwrap_or_else(|p| p.into_inner()).clone();
         let upload_failure = *self.failure.lock().unwrap_or_else(|p| p.into_inner());
         let paired = matches!(gates.pairing, Pairing::Paired { .. });
@@ -677,7 +729,9 @@ impl Hub {
                 .collect(),
         };
         if counters.reconcile_pages(std::slice::from_ref(&page_batch)) {
-            self.store().forget_pending_batch(&browser_id, batch_id);
+            let mut store = self.store();
+            store.mark_open_batch_counted(&browser_id, batch_id);
+            store.forget_pending_batch(&browser_id, batch_id);
         } else {
             self.store()
                 .remember_pending_batch(&crate::custody::PendingBatch {
@@ -715,26 +769,30 @@ impl Hub {
             };
             let mut store = self.store();
             let before = store.period_id().map(str::to_string);
-            let (result, committed) = store.offer_with_commit(&input, now);
+            let (result, committed, repaired) = store.offer_with_commit(&input, now);
             let after = store.period_id().map(str::to_string);
             drop(store);
+            let rotated = before != after;
+            if committed || rotated || repaired || !matches!(&result, BatchResult::Duplicate { .. })
+            {
+                self.bump_status_epoch();
+            }
             if committed {
                 self.count_accepted_pages(inst, batch_id, batch);
             }
-            let rotated = before != after;
-            if rotated || !matches!(&result, BatchResult::Duplicate { .. }) {
-                self.bump_status_epoch();
-            }
             if rotated {
+                self.reconcile_pending_if_present();
                 self.publish(Publication::Boundary);
                 self.uploader_wake.notify_one();
             }
-            if matches!(
-                &result,
-                BatchResult::Rejected {
-                    reason: "queue_full"
-                }
-            ) || matches!(&result, BatchResult::Accepted { .. })
+            if repaired
+                || matches!(
+                    &result,
+                    BatchResult::Rejected {
+                        reason: "queue_full"
+                    }
+                )
+                || matches!(&result, BatchResult::Accepted { .. })
             {
                 self.publish_state();
             }
@@ -1207,5 +1265,570 @@ mod status_epoch_tests {
                 .is_ok(),
             "uploader must still wake when payload reached outbox before open-dir remove failed"
         );
+    }
+
+    fn make_hub_with_policy(
+        now_ms: Arc<AtomicU64>,
+        policy: Policy,
+    ) -> (tempfile::TempDir, Arc<Hub>) {
+        let dir = tempfile::tempdir().unwrap();
+        let t0 = now_ms.load(Ordering::SeqCst);
+        let store = Store::open(
+            dir.path(),
+            policy,
+            Box::new(|start, len| ("20261229".to_string(), format!("{start}_{len}"))),
+            t0,
+        );
+        let cfg = HubConfig {
+            development: false,
+            app_version: "2.0.88".into(),
+            about: NativeAboutSnapshot::unknown("windows", "11", "x86_64"),
+        };
+        let hub = Hub::new(cfg, store, Box::new(move || now_ms.load(Ordering::SeqCst)));
+        (dir, hub)
+    }
+
+    fn snapshot_batch(gen: &str, batch_id: &str, at_ms: u64, url: &str, ctx: &str) -> Value {
+        json!({
+            "type": "batch",
+            "inst": "inst-1",
+            "batch_id": batch_id,
+            "destination_generation": gen,
+            "queued_at_ms": at_ms,
+            "records": [{
+                "t": "segment_start",
+                "ts": at_ms,
+                "ctx": ctx,
+                "url": url,
+                "site": "example.test",
+                "blocks": [{"id": "b1", "text": "hello"}]
+            }]
+        })
+    }
+
+    #[test]
+    fn pending_pages_runtime_bound_skips_writes_when_counted_and_fails_closed_when_uncounted() {
+        let t0 = 1_790_000_100_000u64;
+        let now = Arc::new(AtomicU64::new(t0));
+        let (dir, hub) = make_hub(Arc::clone(&now));
+        hub.update_gates(Gates {
+            pairing: Pairing::Paired {
+                identity: Some("dest-a".into()),
+            },
+            paused: false,
+            away: false,
+        });
+        let counts_dir = dir.path().join("counts");
+        std::fs::create_dir_all(&counts_dir).unwrap();
+        let counters = source_counters::SharedCounters::open(&counts_dir, "2026-12-29").unwrap();
+        hub.set_counters(counters.clone());
+
+        // Block pending-pages.partial with a directory: any attempt to write
+        // pending-pages.json during rollover will fail and set custody.failed = true.
+        let partial_blocker = dir.path().join("pending-pages.partial");
+        std::fs::create_dir(&partial_blocker).unwrap();
+
+        let gen = hub.state_message("state", &hub.about.lock().unwrap())["destination_generation"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        let mut cur = t0;
+        for period_idx in 0..10u32 {
+            for batch_idx in 0..5u32 {
+                let seq = period_idx * 5 + batch_idx;
+                let batch = snapshot_batch(
+                    &gen,
+                    &format!("{seq:032x}"),
+                    cur + u64::from(batch_idx) * 10,
+                    &format!("https://example.test/p/{seq}"),
+                    &format!("tab-{seq}"),
+                );
+                assert_eq!(hub.offer(&batch, "inst-1")["result"], "accepted");
+            }
+            cur += 300_000;
+            now.store(cur, Ordering::SeqCst);
+            hub.tick();
+        }
+
+        let status = hub.status();
+        assert!(!status.custody.failed);
+        assert_eq!(hub.outbox().len(), 10);
+        assert!(!dir.path().join("pending-pages.json").exists());
+        assert_eq!(counters.page_count(), 50);
+
+        // Negative twin: when source-counters fails to save a batch, it is NOT
+        // marked counted, so blocking pending-pages.partial fails rollover.
+        counters.fail_next_saves(1);
+        let uncounted = snapshot_batch(
+            &gen,
+            &format!("{:032x}", 999),
+            cur + 10,
+            "https://example.test/p/999",
+            "tab-999",
+        );
+        assert_eq!(hub.offer(&uncounted, "inst-1")["result"], "accepted");
+        cur += 300_000;
+        now.store(cur, Ordering::SeqCst);
+        hub.tick();
+        assert!(hub.status().custody.failed);
+    }
+
+    #[tokio::test]
+    async fn rollover_drains_uncounted_batches_across_tick_offer_and_quiesce() {
+        // 1. tick() rollover writes ONLY the uncounted batch to pending-pages.json,
+        //    then the next rollover drains it once counters recovers.
+        {
+            let t0 = 1_790_000_100_000u64;
+            let now = Arc::new(AtomicU64::new(t0));
+            let (dir, hub) = make_hub(Arc::clone(&now));
+            hub.update_gates(Gates {
+                pairing: Pairing::Paired {
+                    identity: Some("dest-a".into()),
+                },
+                paused: false,
+                away: false,
+            });
+            let counts_dir = dir.path().join("counts");
+            std::fs::create_dir_all(&counts_dir).unwrap();
+            let counters =
+                source_counters::SharedCounters::open(&counts_dir, "2026-12-29").unwrap();
+            hub.set_counters(counters.clone());
+            let gen = hub.state_message("state", &hub.about.lock().unwrap())
+                ["destination_generation"]
+                .as_str()
+                .unwrap()
+                .to_string();
+
+            // Batch 1 succeeds in counters; batch 2 fails during offer AND during tick #1.
+            let b1 = snapshot_batch(
+                &gen,
+                &format!("{:032x}", 1),
+                t0 + 1,
+                "https://e.test/1",
+                "t1",
+            );
+            assert_eq!(hub.offer(&b1, "inst-1")["result"], "accepted");
+            assert_eq!(counters.page_count(), 1);
+
+            counters.fail_next_saves(2);
+            let b2 = snapshot_batch(
+                &gen,
+                &format!("{:032x}", 2),
+                t0 + 2,
+                "https://e.test/2",
+                "t2",
+            );
+            assert_eq!(hub.offer(&b2, "inst-1")["result"], "accepted");
+
+            now.store(t0 + 300_000, Ordering::SeqCst);
+            hub.tick();
+
+            let pending: Value = serde_json::from_slice(
+                &std::fs::read(dir.path().join("pending-pages.json")).unwrap(),
+            )
+            .unwrap();
+            let batches = pending["batches"].as_array().unwrap();
+            assert_eq!(batches.len(), 1);
+            assert_eq!(batches[0]["batch_id"], format!("{:032x}", 2));
+
+            // Counters is now healthy; next tick reconciles and deletes pending-pages.json.
+            now.store(t0 + 600_000, Ordering::SeqCst);
+            hub.tick();
+            assert_eq!(counters.page_count(), 2);
+            assert!(!dir.path().join("pending-pages.json").exists());
+        }
+
+        // 2. offer() open_end rotation reconciles even when triggering batch is rejected.
+        {
+            let t0 = 1_790_000_100_000u64;
+            let now = Arc::new(AtomicU64::new(t0));
+            let (dir, hub) = make_hub(Arc::clone(&now));
+            hub.update_gates(Gates {
+                pairing: Pairing::Paired {
+                    identity: Some("dest-a".into()),
+                },
+                paused: false,
+                away: false,
+            });
+            let counts_dir = dir.path().join("counts");
+            std::fs::create_dir_all(&counts_dir).unwrap();
+            let counters =
+                source_counters::SharedCounters::open(&counts_dir, "2026-12-29").unwrap();
+            hub.set_counters(counters.clone());
+            let gen = hub.state_message("state", &hub.about.lock().unwrap())
+                ["destination_generation"]
+                .as_str()
+                .unwrap()
+                .to_string();
+
+            counters.fail_next_saves(1);
+            let b1 = snapshot_batch(
+                &gen,
+                &format!("{:032x}", 1),
+                t0 + 1,
+                "https://e.test/1",
+                "t1",
+            );
+            assert_eq!(hub.offer(&b1, "inst-1")["result"], "accepted");
+            assert!(dir.path().join("pending-pages.json").exists());
+
+            // Advance past open_end and send a delta that will be rejected after rotation.
+            now.store(t0 + 300_000, Ordering::SeqCst);
+            let delta = json!({
+                "type": "batch",
+                "inst": "inst-1",
+                "batch_id": format!("{:032x}", 2),
+                "destination_generation": gen,
+                "queued_at_ms": t0 + 300_000,
+                "records": [{"t": "delta", "ts": t0 + 300_000, "ctx": "missing", "site": "e.test", "op": "add", "block": {"id": "b", "text": "x"}}]
+            });
+            let reply = hub.offer(&delta, "inst-1");
+            assert_eq!(reply["result"], "rejected");
+            assert_eq!(reply["reason"], "snapshot_required");
+            assert_eq!(counters.page_count(), 1);
+            assert!(!dir.path().join("pending-pages.json").exists());
+        }
+
+        // 3. offer() file_max rotation reconciles even when triggering batch is rejected.
+        {
+            let t0 = 1_790_000_100_000u64;
+            let now = Arc::new(AtomicU64::new(t0));
+            let policy = Policy {
+                file_max: 260,
+                ..Policy::default()
+            };
+            let (dir, hub) = make_hub_with_policy(Arc::clone(&now), policy);
+            hub.update_gates(Gates {
+                pairing: Pairing::Paired {
+                    identity: Some("dest-a".into()),
+                },
+                paused: false,
+                away: false,
+            });
+            let counts_dir = dir.path().join("counts");
+            std::fs::create_dir_all(&counts_dir).unwrap();
+            let counters =
+                source_counters::SharedCounters::open(&counts_dir, "2026-12-29").unwrap();
+            hub.set_counters(counters.clone());
+            let gen = hub.state_message("state", &hub.about.lock().unwrap())
+                ["destination_generation"]
+                .as_str()
+                .unwrap()
+                .to_string();
+
+            counters.fail_next_saves(1);
+            let b1 = snapshot_batch(
+                &gen,
+                &format!("{:032x}", 1),
+                t0 + 1,
+                "https://e.test/1",
+                "t1",
+            );
+            assert_eq!(hub.offer(&b1, "inst-1")["result"], "accepted");
+
+            // Delta fits within file_max alone (<260 B) but exceeds file_max combined
+            // with b1 -> triggers early rotation, then fails with snapshot_required.
+            let delta = json!({
+                "type": "batch",
+                "inst": "inst-1",
+                "batch_id": format!("{:032x}", 2),
+                "destination_generation": gen,
+                "queued_at_ms": t0 + 2,
+                "records": [{"t": "delta", "ts": t0 + 2, "ctx": "missing", "site": "e.test", "op": "add", "block": {"id": "b", "text": "0123456789012345678901234567890123456789"}}]
+            });
+            let reply = hub.offer(&delta, "inst-1");
+            assert_eq!(reply["result"], "rejected");
+            assert_eq!(reply["reason"], "snapshot_required");
+            assert_eq!(counters.page_count(), 1);
+            assert!(!dir.path().join("pending-pages.json").exists());
+        }
+
+        // 4. quiesce() reconciles unconditionally even when !open.has_dir.
+        {
+            let t0 = 1_790_000_100_000u64;
+            let now = Arc::new(AtomicU64::new(t0));
+            let (dir, hub) = make_hub(Arc::clone(&now));
+            hub.update_gates(Gates {
+                pairing: Pairing::Paired {
+                    identity: Some("dest-a".into()),
+                },
+                paused: false,
+                away: false,
+            });
+            let counts_dir = dir.path().join("counts");
+            std::fs::create_dir_all(&counts_dir).unwrap();
+            let counters =
+                source_counters::SharedCounters::open(&counts_dir, "2026-12-29").unwrap();
+            hub.set_counters(counters.clone());
+            let gen = hub.state_message("state", &hub.about.lock().unwrap())
+                ["destination_generation"]
+                .as_str()
+                .unwrap()
+                .to_string();
+
+            // Fail offer + tick saves so open is empty (!open.has_dir) while pending-pages.json exists.
+            counters.fail_next_saves(2);
+            let b1 = snapshot_batch(
+                &gen,
+                &format!("{:032x}", 1),
+                t0 + 1,
+                "https://e.test/1",
+                "t1",
+            );
+            assert_eq!(hub.offer(&b1, "inst-1")["result"], "accepted");
+            now.store(t0 + 300_000, Ordering::SeqCst);
+            hub.tick();
+            assert!(dir.path().join("pending-pages.json").exists());
+
+            // Now counters is healthy and open has no dir; quiesce must still reconcile!
+            assert!(hub.quiesce(Duration::from_millis(10)).await);
+            assert_eq!(counters.page_count(), 1);
+            assert!(!dir.path().join("pending-pages.json").exists());
+        }
+    }
+
+    async fn connect_test_client(
+        hub: &Arc<Hub>,
+    ) -> (
+        FrameReader<tokio::io::ReadHalf<tokio::io::DuplexStream>>,
+        tokio::io::WriteHalf<tokio::io::DuplexStream>,
+        Value,
+    ) {
+        let (a, b) = tokio::io::duplex(1 << 20);
+        tokio::spawn(Arc::clone(hub).serve(b));
+        let (r, mut w) = tokio::io::split(a);
+        let mut reader = FrameReader::new(r, Direction::HostToExtension);
+        let local_bytes = serde_json::to_vec(
+            &json!({"type": "local_hello", "brand": "chromium", "mode": "production"}),
+        )
+        .unwrap();
+        write_frame(&mut w, Direction::ExtensionToHost, &local_bytes)
+            .await
+            .unwrap();
+        let hello_bytes = encode(&json!({
+            "type": "hello",
+            "protocol": 1,
+            "version": "0.2.0",
+            "brand": "chrome",
+            "inst": "inst-1"
+        }))
+        .unwrap();
+        write_frame(&mut w, Direction::ExtensionToHost, &hello_bytes)
+            .await
+            .unwrap();
+        let ack_raw = tokio::time::timeout(Duration::from_secs(5), reader.next())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        let ack: Value = serde_json::from_slice(&ack_raw).unwrap();
+        (reader, w, ack)
+    }
+
+    #[tokio::test]
+    async fn duplicate_after_receipt_repair_bumps_epoch_clears_failure_and_publishes_state() {
+        let t0 = 1_790_000_100_000u64;
+        let now = Arc::new(AtomicU64::new(t0));
+        let (dir, hub) = make_hub(Arc::clone(&now));
+        hub.update_gates(Gates {
+            pairing: Pairing::Paired {
+                identity: Some("dest-a".into()),
+            },
+            paused: false,
+            away: false,
+        });
+
+        let (mut reader, _w, ack) = connect_test_client(&hub).await;
+        assert_eq!(ack["type"], "hello_ack");
+        assert_eq!(ack["capture"], "permitted");
+        let gen = ack["destination_generation"].as_str().unwrap().to_string();
+
+        // Force receipt write failure on batch 1.
+        let batch_id = format!("{:032x}", 1);
+        let block = dir.path().join("receipts").join(format!(
+            "{}-{batch_id}.partial",
+            crate::custody::inst_hash("inst-1")
+        ));
+        std::fs::create_dir(&block).unwrap();
+        let batch = snapshot_batch(&gen, &batch_id, t0 + 1, "https://e.test/1", "t1");
+        assert_eq!(hub.offer(&batch, "inst-1")["result"], "rejected");
+        let failed = hub.status();
+        assert!(failed.custody.failed);
+        assert!(failed.local_io_failed);
+
+        // Clear blocker and retry same batch -> Duplicate repairs receipt, bumps epoch,
+        // clears local_io_failed, and pushes a healthy state frame to connected sessions.
+        std::fs::remove_dir(&block).unwrap();
+        let before_epoch = hub.status_epoch();
+        let reply = hub.offer(&batch, "inst-1");
+        assert_eq!(reply["result"], "duplicate");
+        assert!(hub.status_epoch() > before_epoch);
+
+        let recovered = hub.status();
+        assert!(!recovered.custody.failed);
+        assert!(!recovered.local_io_failed);
+
+        let frame_raw = tokio::time::timeout(Duration::from_secs(5), reader.next())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        let state: Value = serde_json::from_slice(&frame_raw).unwrap();
+        assert_eq!(state["type"], "state");
+        assert_ne!(state["capture"], "unavailable");
+        assert!(state.get("failure").is_none());
+    }
+
+    #[tokio::test]
+    async fn reopen_custody_bumps_epoch_before_publishing_state_to_connected_session() {
+        let t0 = 1_790_000_100_000u64;
+        let now = Arc::new(AtomicU64::new(t0));
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("store");
+        std::fs::write(&root, b"blocked").unwrap();
+        let store = Store::open(
+            &root,
+            Policy::default(),
+            Box::new(|start, len| ("20261229".to_string(), format!("{start}_{len}"))),
+            t0,
+        );
+        let hub = Hub::new(
+            HubConfig {
+                development: false,
+                app_version: "2.0.88".into(),
+                about: NativeAboutSnapshot::unknown("windows", "11", "x86_64"),
+            },
+            store,
+            Box::new(move || now.load(Ordering::SeqCst)),
+        );
+        hub.update_gates(Gates {
+            pairing: Pairing::Paired {
+                identity: Some("dest-a".into()),
+            },
+            paused: false,
+            away: false,
+        });
+
+        let (mut reader, _w, ack) = connect_test_client(&hub).await;
+        assert_eq!(ack["capture"], "unavailable");
+        assert_eq!(ack["failure"], "local_io");
+
+        // Plant a stale cache entry at before_epoch; if publish_state ran before
+        // bump_status_epoch, a reader reacting at before_epoch would see this stale
+        // snapshot instead of the reopened store.
+        let before_epoch = hub.status_epoch();
+        *hub.custody_cache.lock().unwrap() = Some((
+            before_epoch,
+            CustodySnapshot {
+                period_id: Some("STALE-PRE-REOPEN".into()),
+                held_bytes: 0,
+                held_periods: 0,
+                full: false,
+                failed: true,
+                waiting: true,
+                sealed_waiting: 0,
+                oldest_held_ms: None,
+                spool_age_ms: Policy::default().spool_age_ms,
+            },
+        ));
+
+        let mut pub_rx = hub.tx.subscribe();
+        std::fs::remove_file(&root).unwrap();
+        let status = hub.reopen_custody();
+        assert!(!status.custody.failed);
+        assert!(!status.local_io_failed);
+        assert!(hub.status_epoch() > before_epoch);
+        assert!(
+            hub.last_published_state_epoch.load(Ordering::Acquire) > before_epoch,
+            "reopen_custody must bump status_epoch BEFORE calling publish_state"
+        );
+
+        // Verify Publication::State was broadcast and the connected session received
+        // the healthy post-reopen state frame with no failure and a real period_id.
+        assert!(matches!(pub_rx.try_recv(), Ok(Publication::State(_))));
+        let frame_raw = tokio::time::timeout(Duration::from_secs(5), reader.next())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        let state: Value = serde_json::from_slice(&frame_raw).unwrap();
+        assert_eq!(state["type"], "state");
+        assert_eq!(state["capture"], "permitted");
+        assert!(state.get("failure").is_none());
+        assert_ne!(state["period_id"].as_str(), Some("STALE-PRE-REOPEN"));
+    }
+
+    #[test]
+    fn custody_cache_hits_without_disk_walks_and_never_caches_failed_snapshots() {
+        let t0 = 1_790_000_100_000u64;
+        let now = Arc::new(AtomicU64::new(t0));
+        let policy = Policy::default();
+        let spool_age_ms = policy.spool_age_ms;
+        let (dir, hub) = make_hub_with_policy(Arc::clone(&now), policy);
+        hub.update_gates(Gates {
+            pairing: Pairing::Paired {
+                identity: Some("dest-a".into()),
+            },
+            paused: false,
+            away: false,
+        });
+        let gen = hub.state_message("state", &hub.about.lock().unwrap())["destination_generation"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        // Finalize one held period into outbox/ while leaving open empty.
+        let batch = snapshot_batch(
+            &gen,
+            &format!("{:032x}", 1),
+            t0 + 1,
+            "https://e.test/1",
+            "t1",
+        );
+        assert_eq!(hub.offer(&batch, "inst-1")["result"], "accepted");
+        now.store(t0 + 300_000, Ordering::SeqCst);
+        hub.tick();
+
+        // Populate custody_cache at epoch E1.
+        let s1 = hub.status();
+        assert!(!s1.custody.failed);
+        assert!(!s1.custody.stale);
+        assert_eq!(s1.custody.held_periods, 1);
+        assert_eq!(s1.sealed_waiting, 1);
+        let e1 = hub.status_epoch();
+
+        // Block outbox/ on disk without bumping E1; advance clock past spool_age_ms.
+        let outbox = dir.path().join("outbox");
+        let saved = dir.path().join("outbox-saved");
+        std::fs::rename(&outbox, &saved).unwrap();
+        std::fs::write(&outbox, b"blocked").unwrap();
+        now.store(t0 + 300_000 + spool_age_ms + 1, Ordering::SeqCst);
+        assert_eq!(hub.status_epoch(), e1);
+
+        // Cache hit computes stale = true without walking disk -> failed stays false.
+        let s2 = hub.status();
+        assert!(s2.custody.stale);
+        assert!(!s2.custody.failed);
+        assert_eq!(s2.custody.held_periods, 1);
+
+        // Bumping epoch via tick() invalidates the cache -> observes failed = true.
+        hub.tick();
+        assert!(hub.status_epoch() > e1);
+        let s3 = hub.status();
+        assert!(s3.custody.failed);
+        assert!(s3.local_io_failed);
+        let e3 = hub.status_epoch();
+
+        // Restore outbox/ WITHOUT another epoch bump -> next status() immediately
+        // sees failed = false, proving failed snapshots are never cached.
+        std::fs::remove_file(&outbox).unwrap();
+        std::fs::rename(&saved, &outbox).unwrap();
+        assert_eq!(hub.status_epoch(), e3);
+        let s4 = hub.status();
+        assert!(!s4.custody.failed);
+        assert!(!s4.local_io_failed);
+        assert!(s4.custody.stale);
+        assert_eq!(s4.custody.held_periods, 1);
     }
 }

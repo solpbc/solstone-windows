@@ -19,6 +19,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use native_browser_frame::constants::ACCEPTED_RETENTION_MS_MIN;
 use native_browser_frame::{
@@ -124,6 +125,38 @@ pub struct CustodyStatus {
     pub sealed_waiting: u64,
 }
 
+/// Point-in-time custody counters independent of `now_ms` so `Hub` can
+/// recompute `stale` in O(1) without re-walking disk until `status_epoch` bumps.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CustodySnapshot {
+    pub(crate) period_id: Option<String>,
+    pub(crate) held_bytes: u64,
+    pub(crate) held_periods: usize,
+    pub(crate) full: bool,
+    pub(crate) failed: bool,
+    pub(crate) waiting: bool,
+    pub(crate) sealed_waiting: u64,
+    pub(crate) oldest_held_ms: Option<u64>,
+    pub(crate) spool_age_ms: u64,
+}
+
+impl CustodySnapshot {
+    pub(crate) fn at(&self, now_ms: u64) -> CustodyStatus {
+        CustodyStatus {
+            period_id: self.period_id.clone(),
+            held_bytes: self.held_bytes,
+            held_periods: self.held_periods,
+            full: self.full,
+            stale: self
+                .oldest_held_ms
+                .is_some_and(|at| now_ms.saturating_sub(at) >= self.spool_age_ms),
+            failed: self.failed,
+            waiting: self.waiting,
+            sealed_waiting: self.sealed_waiting,
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 struct OpenPeriodFile {
     period_id: String,
@@ -181,6 +214,9 @@ struct OpenPeriod {
     end_ms: u64,
     bytes: u64,
     contexts: HashSet<(String, String)>,
+    /// Runtime-only record of `(browser_id, batch_id)` already durably
+    /// reconciled into `source-counters` for this open period.
+    counted_batches: HashSet<(String, String)>,
     has_dir: bool,
 }
 
@@ -289,12 +325,16 @@ pub struct Store {
     restore_pending: bool,
     blocked_body: Option<u64>,
     counter: u64,
+    /// Fail-closed hint of whether `pending-pages.json` may exist on disk.
+    pending_pages_present: AtomicBool,
     #[cfg(test)]
     stop_after_durable_writes: Option<usize>,
     #[cfg(test)]
     fail_next_payload_removes: usize,
     #[cfg(test)]
     fail_purge: bool,
+    #[cfg(test)]
+    fail_pending_unlink: AtomicBool,
 }
 
 impl Store {
@@ -322,19 +362,34 @@ impl Store {
             failed: false,
             blocked_body: None,
             counter: 0,
+            pending_pages_present: AtomicBool::new(true),
             #[cfg(test)]
             stop_after_durable_writes: None,
             #[cfg(test)]
             fail_next_payload_removes: 0,
             #[cfg(test)]
             fail_purge: false,
+            #[cfg(test)]
+            fail_pending_unlink: AtomicBool::new(false),
         };
         if let Err(error) = store.load(now_ms) {
             tracing::warn!(target: "browser", component = "custody", outcome = "open_failed", error = %error, "custody open");
             store.failed = true;
             store.active = None;
+            store.pending_pages_present.store(true, Ordering::Release);
+        } else {
+            store.refresh_pending_pages_present();
         }
         store
+    }
+
+    fn refresh_pending_pages_present(&self) {
+        let present = self
+            .root
+            .join(PENDING_PAGES_FILE)
+            .try_exists()
+            .unwrap_or(true);
+        self.pending_pages_present.store(present, Ordering::Release);
     }
 
     /// Re-attempt opening a failed store. Strict no-op returning `true` when
@@ -346,12 +401,14 @@ impl Store {
         match self.load(now_ms) {
             Ok(()) => {
                 self.failed = false;
+                self.refresh_pending_pages_present();
                 true
             }
             Err(error) => {
                 tracing::warn!(target: "browser", component = "custody", outcome = "reopen_failed", error = %error, "custody reopen");
                 self.failed = true;
                 self.active = None;
+                self.pending_pages_present.store(true, Ordering::Release);
                 false
             }
         }
@@ -560,7 +617,7 @@ impl Store {
             }
             // A pending file that cannot be read or written must not take the
             // batch identity with it. Leave the period open and keep going.
-            if self.remember_open_dir(&dir).is_err() {
+            if self.remember_open_dir(&dir, None).is_err() {
                 continue;
             }
             let period = OpenPeriod {
@@ -569,9 +626,10 @@ impl Store {
                 end_ms: meta.end_ms,
                 bytes: dir_payload_bytes(&dir),
                 contexts: HashSet::new(),
+                counted_batches: HashSet::new(),
                 has_dir: true,
             };
-            self.finalize_dir(&period, &dir, meta.end_ms.min(now_ms))?;
+            self.finalize_dir_inner(&period, &dir, meta.end_ms.min(now_ms), true)?;
         }
         for dir in list_dirs(&self.root.join("outbox"))? {
             if dir
@@ -622,6 +680,7 @@ impl Store {
             end_ms: floor + self.policy.period_ms,
             bytes: 0,
             contexts: HashSet::new(),
+            counted_batches: HashSet::new(),
             has_dir: false,
         }
     }
@@ -668,6 +727,7 @@ impl Store {
                 end_ms: meta.end_ms,
                 bytes,
                 contexts: HashSet::new(),
+                counted_batches: HashSet::new(),
                 has_dir: true,
             });
         }
@@ -688,17 +748,22 @@ impl Store {
         Ok(())
     }
 
-    pub fn status(&self, now_ms: u64) -> CustodyStatus {
+    pub(crate) fn status_snapshot(&self) -> CustodySnapshot {
         let Some((active, entries, open)) = self
             .active
             .as_ref()
             .and_then(|active| Some((active, self.all_outbox().ok()?, self.open_periods().ok()?)))
         else {
-            return CustodyStatus {
+            return CustodySnapshot {
+                period_id: None,
+                held_bytes: 0,
+                held_periods: 0,
+                full: self.blocked_body.is_some(),
                 failed: true,
                 waiting: true,
-                full: self.blocked_body.is_some(),
-                ..Default::default()
+                sealed_waiting: 0,
+                oldest_held_ms: None,
+                spool_age_ms: self.policy.spool_age_ms,
             };
         };
         let unpublished: Vec<_> = open
@@ -721,28 +786,45 @@ impl Store {
             .count() as u64;
         let waiting =
             !unpublished.is_empty() || entries.iter().any(|e| !active.reserved.contains(&e.dir));
-        CustodyStatus {
+        CustodySnapshot {
             period_id: Some(active.open.id.clone()),
             held_bytes,
             held_periods,
             full: self.blocked_body.is_some(),
-            stale: oldest.is_some_and(|at| now_ms.saturating_sub(at) >= self.policy.spool_age_ms),
             failed,
             waiting,
             sealed_waiting,
+            oldest_held_ms: oldest,
+            spool_age_ms: self.policy.spool_age_ms,
         }
     }
 
-    /// Distinguish a durable new payload from a replay even when its
-    /// receipt failed. The hub counts only the original batch.
+    pub fn status(&self, now_ms: u64) -> CustodyStatus {
+        self.status_snapshot().at(now_ms)
+    }
+
+    /// Distinguish a durable new payload from a replay even when its receipt
+    /// failed, and report whether this call repaired a previously missing
+    /// receipt. The hub counts only the original batch, and bumps status epoch
+    /// whenever a missing receipt is repaired even on a `Duplicate` retry.
     pub(crate) fn offer_with_commit(
         &mut self,
         batch: &BatchInput<'_>,
         now_ms: u64,
-    ) -> (BatchResult, bool) {
+    ) -> (BatchResult, bool, bool) {
         let before = self.active.as_ref().map(|a| a.next_seq);
+        let had_missing_receipt = self
+            .active
+            .as_ref()
+            .is_some_and(|a| a.missing_receipt.is_some());
         let result = self.offer(batch, now_ms);
-        (result, before != self.active.as_ref().map(|a| a.next_seq))
+        let committed = before != self.active.as_ref().map(|a| a.next_seq);
+        let repaired = had_missing_receipt
+            && self
+                .active
+                .as_ref()
+                .is_some_and(|a| a.missing_receipt.is_none());
+        (result, committed, repaired)
     }
 
     /// Offer one decoded batch. Generation and age ceilings are connection
@@ -933,6 +1015,7 @@ impl Store {
             let active = self.active.as_mut().unwrap();
             active.open.bytes = 0;
             active.open.contexts.clear();
+            active.open.counted_batches.clear();
             if size > 0 {
                 finalized_payload = true;
             }
@@ -945,9 +1028,21 @@ impl Store {
     }
 
     fn finalize_dir(&mut self, period: &OpenPeriod, dir: &Path, end_ms: u64) -> io::Result<u64> {
+        self.finalize_dir_inner(period, dir, end_ms, false)
+    }
+
+    fn finalize_dir_inner(
+        &mut self,
+        period: &OpenPeriod,
+        dir: &Path,
+        end_ms: u64,
+        already_remembered: bool,
+    ) -> io::Result<u64> {
         // The open filename is the only copy of the browser and batch ids.
         // Record visits before that filename is folded away.
-        self.remember_open_dir(dir)?;
+        if !already_remembered {
+            self.remember_open_dir(dir, Some(&period.counted_batches))?;
+        }
         let outbox = self.root.join("outbox");
         let name = format!("{:015}-{}", period.start_ms, period.id);
         let final_dir = outbox.join(&name);
@@ -1210,6 +1305,7 @@ impl Store {
                 active.open.has_dir = false;
                 active.open.bytes = 0;
                 active.open.contexts.clear();
+                active.open.counted_batches.clear();
             }
         }
         self.prune_receipts(now_ms);
@@ -1311,24 +1407,19 @@ impl Store {
     }
 
     pub fn spool_bytes(&self) -> u64 {
+        let (open_payload, open_periods) = scan_spool_root(&self.root.join("open"));
+        let (outbox_payload, outbox_periods) = scan_spool_root(&self.root.join("outbox"));
         // Keep room for the durable finalized copy while open chunks still exist.
-        let payload = dir_payload_bytes(&self.root.join("open"))
+        let payload = open_payload
             .saturating_mul(2)
-            .saturating_add(dir_payload_bytes(&self.root.join("outbox")));
+            .saturating_add(outbox_payload);
         // Loading reserves every listed file. Atomic receipt writes stay
         // within a fixed slot, including a missing receipt awaiting repair.
         let receipts = self.active.as_ref().map_or(u64::MAX, |active| {
             (active.receipts.len() as u64 * RECEIPT_METADATA_BYTES)
                 .saturating_add(active.extra_receipt_bytes)
         });
-        let periods = [self.root.join("open"), self.root.join("outbox")]
-            .iter()
-            .flat_map(|root| list_dirs(root).unwrap_or_default())
-            .fold(0_u64, |bytes, directory| {
-                let metadata =
-                    dir_file_bytes(&directory).saturating_sub(dir_payload_bytes(&directory));
-                bytes.saturating_add(metadata.max(PERIOD_METADATA_BYTES + TERMINAL_METADATA_BYTES))
-            });
+        let periods = open_periods.saturating_add(outbox_periods);
         payload.saturating_add(receipts).saturating_add(periods)
     }
 
@@ -1430,6 +1521,38 @@ impl Store {
         self.fail_next_payload_removes = n;
     }
 
+    /// Record that an accepted batch in the active open period has already been
+    /// durably reconciled into `source-counters`, so finalizing this period does
+    /// not need to rewrite it to `pending-pages.json`.
+    pub(crate) fn mark_open_batch_counted(&mut self, browser_id: &str, batch_id: &str) {
+        if let Some(active) = self.active.as_mut() {
+            active
+                .open
+                .counted_batches
+                .insert((browser_id.to_owned(), batch_id.to_owned()));
+        }
+    }
+
+    pub(crate) fn has_pending_pages(&self) -> bool {
+        self.pending_pages_present.load(Ordering::Acquire)
+    }
+
+    fn remove_pending_pages_file(&self, path: &Path) {
+        #[cfg(test)]
+        if self.fail_pending_unlink.load(Ordering::Acquire) {
+            return;
+        }
+        match fs::remove_file(path) {
+            Ok(()) => self.pending_pages_present.store(false, Ordering::Release),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {
+                self.pending_pages_present.store(false, Ordering::Release);
+            }
+            Err(_) => {
+                // Keep `pending_pages_present` true so a later pass retries cleanup.
+            }
+        }
+    }
+
     /// Visits still waiting to be counted. `Err` means the file is present and
     /// unreadable: the caller leaves it in place.
     pub(crate) fn pending_batches(&self) -> Result<Vec<PendingBatch>, ()> {
@@ -1437,19 +1560,36 @@ impl Store {
             return Err(());
         }
         match read_pending_batches(&self.root.join(PENDING_PAGES_FILE)) {
-            Ok(batches) => Ok(batches),
-            Err(PendingError::Absent) => Ok(Vec::new()),
-            Err(PendingError::Corrupt) => Err(()),
+            Ok(batches) => {
+                self.pending_pages_present.store(true, Ordering::Release);
+                Ok(batches)
+            }
+            Err(PendingError::Absent) => {
+                self.pending_pages_present.store(false, Ordering::Release);
+                Ok(Vec::new())
+            }
+            Err(PendingError::Corrupt) => {
+                self.pending_pages_present.store(true, Ordering::Release);
+                Err(())
+            }
         }
     }
 
     pub(crate) fn forget_pending_batches(&self, ids: &[(&str, &str)]) {
-        if ids.is_empty() {
+        if ids.is_empty() || !self.has_pending_pages() {
             return;
         }
         let path = self.root.join(PENDING_PAGES_FILE);
-        let Ok(mut batches) = read_pending_batches(&path) else {
-            return;
+        let mut batches = match read_pending_batches(&path) {
+            Ok(batches) => batches,
+            Err(PendingError::Absent) => {
+                self.pending_pages_present.store(false, Ordering::Release);
+                return;
+            }
+            Err(PendingError::Corrupt) => {
+                self.pending_pages_present.store(true, Ordering::Release);
+                return;
+            }
         };
         let before = batches.len();
         batches.retain(|batch| {
@@ -1460,16 +1600,28 @@ impl Store {
             return;
         }
         if batches.is_empty() {
-            let _ = fs::remove_file(path);
+            self.remove_pending_pages_file(&path);
             return;
         }
+        self.pending_pages_present.store(true, Ordering::Release);
         let _ = write_pending_batches(&path, &batches);
     }
 
     pub(crate) fn forget_pending_batch(&self, browser_id: &str, batch_id: &str) {
-        let path = self.root.join(PENDING_PAGES_FILE);
-        let Ok(mut batches) = read_pending_batches(&path) else {
+        if !self.has_pending_pages() {
             return;
+        }
+        let path = self.root.join(PENDING_PAGES_FILE);
+        let mut batches = match read_pending_batches(&path) {
+            Ok(batches) => batches,
+            Err(PendingError::Absent) => {
+                self.pending_pages_present.store(false, Ordering::Release);
+                return;
+            }
+            Err(PendingError::Corrupt) => {
+                self.pending_pages_present.store(true, Ordering::Release);
+                return;
+            }
         };
         let before = batches.len();
         batches.retain(|batch| !(batch.browser_id == browser_id && batch.batch_id == batch_id));
@@ -1477,9 +1629,10 @@ impl Store {
             return;
         }
         if batches.is_empty() {
-            let _ = fs::remove_file(path);
+            self.remove_pending_pages_file(&path);
             return;
         }
+        self.pending_pages_present.store(true, Ordering::Release);
         let _ = write_pending_batches(&path, &batches);
     }
 
@@ -1488,19 +1641,34 @@ impl Store {
         let mut batches = match read_pending_batches(&path) {
             Ok(batches) => batches,
             Err(PendingError::Absent) => Vec::new(),
-            Err(PendingError::Corrupt) => return,
+            Err(PendingError::Corrupt) => {
+                self.pending_pages_present.store(true, Ordering::Release);
+                return;
+            }
         };
         let mut batch = batch.clone();
         batch.records = batch.records.into_iter().map(stored_record).collect();
         upsert_pending(&mut batches, batch);
+        self.pending_pages_present.store(true, Ordering::Release);
         let _ = write_pending_batches(&path, &batches);
     }
 
-    fn remember_open_dir(&self, dir: &Path) -> io::Result<()> {
+    fn remember_open_dir(
+        &self,
+        dir: &Path,
+        skip_counted: Option<&HashSet<(String, String)>>,
+    ) -> io::Result<()> {
         if !dir.is_dir() {
             return Ok(());
         }
-        let files = batch_files(dir)?;
+        let files: Vec<_> = batch_files(dir)?
+            .into_iter()
+            .filter(|(_, browser_id, batch_id)| {
+                skip_counted.is_none_or(|counted| {
+                    !counted.contains(&(browser_id.clone(), batch_id.clone()))
+                })
+            })
+            .collect();
         if files.is_empty() {
             return Ok(());
         }
@@ -1509,6 +1677,7 @@ impl Store {
             Ok(batches) => batches,
             Err(PendingError::Absent) => Vec::new(),
             Err(PendingError::Corrupt) => {
+                self.pending_pages_present.store(true, Ordering::Release);
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
                     "pending pages file is unreadable",
@@ -1529,6 +1698,7 @@ impl Store {
                 },
             );
         }
+        self.pending_pages_present.store(true, Ordering::Release);
         write_pending_batches(&path, &batches)
     }
 }
@@ -1573,7 +1743,11 @@ fn commit(
     active.receipts.insert(key.clone(), receipt);
     active.missing_receipt = Some(key);
     if let Err(error) = store.repair_receipt() {
-        store.remember_open_dir(&dir)?;
+        let counted = store
+            .active
+            .as_ref()
+            .map(|a| a.open.counted_batches.clone());
+        store.remember_open_dir(&dir, counted.as_ref())?;
         return Err(error);
     }
     Ok(())
@@ -1719,6 +1893,12 @@ fn list_dirs(path: &Path) -> io::Result<Vec<PathBuf>> {
     Ok(dirs)
 }
 
+fn is_payload_filename(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n == crate::PAGES_FILE || n.ends_with(".jsonl"))
+}
+
 fn dir_payload_bytes(path: &Path) -> u64 {
     let Ok(entries) = fs::read_dir(path) else {
         return 0;
@@ -1729,11 +1909,7 @@ fn dir_payload_bytes(path: &Path) -> u64 {
             let p = e.path();
             if p.is_dir() {
                 dir_payload_bytes(&p)
-            } else if p
-                .file_name()
-                .and_then(|n| n.to_str())
-                .is_some_and(|n| n == crate::PAGES_FILE || n.ends_with(".jsonl"))
-            {
+            } else if is_payload_filename(&p) {
                 e.metadata().map(|m| m.len()).unwrap_or(0)
             } else {
                 0
@@ -1742,14 +1918,50 @@ fn dir_payload_bytes(path: &Path) -> u64 {
         .sum()
 }
 
-fn dir_file_bytes(path: &Path) -> u64 {
-    let Ok(entries) = fs::read_dir(path) else {
-        return 0;
+/// Walk one period directory once, accumulating both payload bytes and total
+/// direct-entry bytes in a single `read_dir` pass.
+fn scan_period_dir(dir: &Path) -> (u64, u64) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return (0, 0);
     };
-    entries
-        .flatten()
-        .map(|e| e.metadata().map(|m| m.len()).unwrap_or(0))
-        .sum()
+    let mut payload = 0u64;
+    let mut total = 0u64;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let meta = entry.metadata().ok();
+        let len = meta.as_ref().map_or(0, |m| m.len());
+        total = total.saturating_add(len);
+        if meta.as_ref().is_some_and(|m| m.is_dir()) {
+            payload = payload.saturating_add(dir_payload_bytes(&path));
+        } else if is_payload_filename(&path) {
+            payload = payload.saturating_add(len);
+        }
+    }
+    (payload, total)
+}
+
+/// Walk `open/` or `outbox/` in a single pass, returning `(payload_bytes, period_bytes)`.
+fn scan_spool_root(root: &Path) -> (u64, u64) {
+    let Ok(entries) = fs::read_dir(root) else {
+        return (0, 0);
+    };
+    let mut root_payload = 0u64;
+    let mut periods = 0u64;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let is_dir = entry.file_type().is_ok_and(|ft| ft.is_dir());
+        if is_dir {
+            let (dir_payload, dir_total) = scan_period_dir(&path);
+            root_payload = root_payload.saturating_add(dir_payload);
+            let metadata = dir_total.saturating_sub(dir_payload);
+            periods = periods
+                .saturating_add(metadata.max(PERIOD_METADATA_BYTES + TERMINAL_METADATA_BYTES));
+        } else if is_payload_filename(&path) {
+            root_payload =
+                root_payload.saturating_add(entry.metadata().map(|m| m.len()).unwrap_or(0));
+        }
+    }
+    (root_payload, periods)
 }
 
 fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> io::Result<Option<T>> {
@@ -3168,5 +3380,144 @@ mod tests {
         ));
         assert_eq!(s.tick_detail(T0 + 600_000), (true, true));
         assert_eq!(s.outbox().len(), 1);
+    }
+
+    #[test]
+    fn pending_pages_external_seed_discard_and_unlink_failure_stay_fail_closed() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = open(dir.path(), T0);
+        assert!(
+            !s.has_pending_pages(),
+            "fresh empty store should start with pending_pages_present = false"
+        );
+
+        // Seed pending-pages.json externally after open and verify pending_batches()
+        // refreshes pending_pages_present so forget_pending_batches() deletes the file.
+        let pending_path = dir.path().join(PENDING_PAGES_FILE);
+        let seeded = PendingBatch {
+            browser_id: inst_hash("inst-1"),
+            batch_id: id(1),
+            records: vec![PendingRecord {
+                snapshot: true,
+                ctx: Some("c1".into()),
+                url: Some(source_counters::url_digest("https://example.test/ext")),
+                at_secs: Some(1_700_000_000),
+            }],
+        };
+        write_pending_batches(&pending_path, &[seeded]).unwrap();
+        assert!(!s.has_pending_pages());
+        let loaded = s.pending_batches().unwrap();
+        assert_eq!(loaded.len(), 1);
+        assert!(s.has_pending_pages());
+
+        // Inject remove_file failure -> pending_pages_present must remain true until unlink succeeds.
+        s.fail_pending_unlink.store(true, Ordering::Release);
+        s.forget_pending_batches(&[(&loaded[0].browser_id, &loaded[0].batch_id)]);
+        assert!(pending_path.exists());
+        assert!(s.has_pending_pages());
+
+        s.fail_pending_unlink.store(false, Ordering::Release);
+        s.forget_pending_batches(&[(&loaded[0].browser_id, &loaded[0].batch_id)]);
+        assert!(!pending_path.exists());
+        assert!(!s.has_pending_pages());
+
+        // discard_waiting() clears open.counted_batches alongside open.contexts.
+        assert!(matches!(
+            offer(&mut s, &id(2), &[snapshot("c2", "p2")], T0),
+            BatchResult::Accepted { .. }
+        ));
+        let ih = inst_hash("inst-1");
+        s.mark_open_batch_counted(&ih, &id(2));
+        assert!(s
+            .active
+            .as_ref()
+            .unwrap()
+            .open
+            .counted_batches
+            .contains(&(ih.clone(), id(2))));
+        assert_eq!(s.discard_waiting(T0 + 1), 0);
+        assert!(s.active.as_ref().unwrap().open.counted_batches.is_empty());
+    }
+
+    #[test]
+    fn single_pass_spool_bytes_matches_legacy_multipass_across_shapes_and_edge_cases() {
+        fn legacy_dir_file_bytes(path: &Path) -> u64 {
+            let Ok(entries) = fs::read_dir(path) else {
+                return 0;
+            };
+            entries
+                .flatten()
+                .map(|e| e.metadata().map(|m| m.len()).unwrap_or(0))
+                .sum()
+        }
+        fn legacy_spool_bytes(store: &Store) -> u64 {
+            let payload = dir_payload_bytes(&store.root.join("open"))
+                .saturating_mul(2)
+                .saturating_add(dir_payload_bytes(&store.root.join("outbox")));
+            let receipts = store.active.as_ref().map_or(u64::MAX, |active| {
+                (active.receipts.len() as u64 * RECEIPT_METADATA_BYTES)
+                    .saturating_add(active.extra_receipt_bytes)
+            });
+            let periods = [store.root.join("open"), store.root.join("outbox")]
+                .iter()
+                .flat_map(|root| list_dirs(root).unwrap_or_default())
+                .fold(0_u64, |bytes, directory| {
+                    let metadata = legacy_dir_file_bytes(&directory)
+                        .saturating_sub(dir_payload_bytes(&directory));
+                    bytes.saturating_add(
+                        metadata.max(PERIOD_METADATA_BYTES + TERMINAL_METADATA_BYTES),
+                    )
+                });
+            payload.saturating_add(receipts).saturating_add(periods)
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = open(dir.path(), T0);
+        // 1. Empty store.
+        assert_eq!(s.spool_bytes(), legacy_spool_bytes(&s));
+
+        // 2. Populated open period only.
+        assert!(matches!(
+            offer(&mut s, &id(1), &[snapshot("c1", "open-only")], T0),
+            BatchResult::Accepted { .. }
+        ));
+        assert_eq!(s.spool_bytes(), legacy_spool_bytes(&s));
+
+        // 3. Finalized outbox only (open empty).
+        assert!(s.tick(T0 + 300_000));
+        assert_eq!(s.spool_bytes(), legacy_spool_bytes(&s));
+
+        // 4. Mixed open + outbox + near-limit policy.
+        assert!(matches!(
+            offer(
+                &mut s,
+                &id(2),
+                &[snapshot("c2", "mixed-open")],
+                T0 + 300_001
+            ),
+            BatchResult::Accepted { .. }
+        ));
+        s.policy.spool_bytes = s.spool_bytes() + 128;
+        assert_eq!(s.spool_bytes(), legacy_spool_bytes(&s));
+
+        // 5. Stray .jsonl directly under open/ and outbox/ AND large non-payload
+        //    file inside a period dir exceeding PERIOD_METADATA_BYTES + TERMINAL_METADATA_BYTES.
+        fs::write(
+            dir.path().join("open").join("stray-open.jsonl"),
+            vec![b'a'; 77],
+        )
+        .unwrap();
+        fs::write(
+            dir.path().join("outbox").join("stray-outbox.jsonl"),
+            vec![b'b'; 91],
+        )
+        .unwrap();
+        let outbox_dir = s.outbox()[0].dir.clone();
+        fs::write(
+            outbox_dir.join("extra-meta.bin"),
+            vec![b'x'; (PERIOD_METADATA_BYTES + TERMINAL_METADATA_BYTES + 512) as usize],
+        )
+        .unwrap();
+        assert_eq!(s.spool_bytes(), legacy_spool_bytes(&s));
     }
 }

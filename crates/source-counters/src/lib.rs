@@ -1063,6 +1063,37 @@ pub struct WindowCounterPayload {
     pub folders: WindowCountCell,
 }
 
+/// Lightweight projection of `Disk` for read-only window counter reads.
+/// Skips allocating the unbounded dedup/segment collections while still
+/// letting `serde_json` validate JSON syntax across the whole file.
+#[derive(Deserialize)]
+struct WindowDisk {
+    v: u32,
+    started: String,
+    audio: TimeTotal,
+    screen: TimeTotal,
+    browsers: CountTotal,
+    obsidian: NotesDisk,
+    #[serde(default)]
+    screenshots: CountTotal,
+    #[serde(default)]
+    imports: CountTotal,
+    #[serde(default)]
+    folders: CountTotal,
+}
+
+fn parse_window_disk(bytes: &[u8]) -> io::Result<WindowDisk> {
+    let disk: WindowDisk = serde_json::from_slice(bytes)
+        .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
+    if disk.v != VERSION || !valid_date(&disk.started) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "counter file is not readable",
+        ));
+    }
+    Ok(disk)
+}
+
 /// Read only the primary counter file, without creating or repairing it.
 /// Missing or invalid data means no rows. Other I/O errors reach the caller.
 pub fn read_window_counters(dir: &Path) -> io::Result<Option<WindowCounterPayload>> {
@@ -1071,7 +1102,7 @@ pub fn read_window_counters(dir: &Path) -> io::Result<Option<WindowCounterPayloa
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error),
     };
-    let Ok(disk) = parse_disk(&bytes) else {
+    let Ok(disk) = parse_window_disk(&bytes) else {
         return Ok(None);
     };
     Ok(Some(WindowCounterPayload {
@@ -2055,5 +2086,137 @@ mod tests {
         assert!(reopened.add_folder_items(&["downloads-1:a".to_string()], 300));
         assert_eq!(reopened.disk.folders.total, 1);
         assert_eq!(reopened.last(Source::Folders), Some(300));
+    }
+
+    #[test]
+    fn window_disk_matches_full_parse_disk_and_skips_dedup_collections() {
+        let (dir, mut counters) = open_at("2026-12-20");
+        audio(&mut counters, 1, 0, 12, 100);
+        counters.seal_audio(1, Some(&[(0, 12 * S)]), Some(100), true);
+        counters.note_screen_kept(2, 0, 1, Some(110));
+        counters.note_screen_kept(2, 25 * S, 1, Some(135));
+        assert!(counters.reconcile_pages(&[
+            page("https://example.test/1", "t1", "b1", 140),
+            page("https://example.test/2", "t2", "b2", 145),
+        ]));
+        assert!(counters.reconcile_notes(&["existing.md".into()], &[intake(1, "new.md")]));
+        assert!(counters.add_screenshots(&["s1".into(), "s2".into()], 160));
+        assert!(counters.add_imports(&["i1".into()], 170));
+        assert!(counters.add_folder_items(&["f1".into(), "f2".into(), "f3".into()], 180));
+
+        // Ensure all 7 skipped collections are populated in the primary file.
+        let bytes = fs::read(dir.path().join(FILE_NAME)).unwrap();
+        let full = parse_disk(&bytes).unwrap();
+        assert!(!full.segments.is_empty());
+        assert!(!full.tabs.is_empty());
+        assert!(!full.pages_applied.is_empty());
+        assert!(!full.note_hashes.is_empty());
+        assert!(!full.screenshot_hashes.is_empty());
+        assert!(!full.import_ids.is_empty());
+        assert!(!full.folder_item_ids.is_empty());
+
+        let expected = WindowCounterPayload {
+            started: full.started.clone(),
+            audio: WindowSecondsCell {
+                seconds: full.audio.seconds,
+                last: full.audio.last,
+            },
+            screen: WindowSecondsCell {
+                seconds: full.screen.seconds,
+                last: full.screen.last,
+            },
+            browsers: WindowCountCell {
+                total: full.browsers.total,
+                last: full.browsers.last,
+            },
+            obsidian: WindowCountCell {
+                total: full.obsidian.total,
+                last: full.obsidian.last,
+            },
+            screenshots: WindowCountCell {
+                total: full.screenshots.total,
+                last: full.screenshots.last,
+            },
+            imports: WindowCountCell {
+                total: full.imports.total,
+                last: full.imports.last,
+            },
+            folders: WindowCountCell {
+                total: full.folders.total,
+                last: full.folders.last,
+            },
+        };
+        assert_eq!(read_window_counters(dir.path()).unwrap(), Some(expected));
+
+        // Legacy fixture omitting screenshots / imports / folders still matches parse_disk.
+        let mut legacy: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        let obj = legacy.as_object_mut().unwrap();
+        for key in [
+            "screenshots",
+            "screenshot_hashes",
+            "imports",
+            "import_ids",
+            "folders",
+            "folder_item_ids",
+        ] {
+            obj.remove(key);
+        }
+        let legacy_bytes = serde_json::to_vec(&legacy).unwrap();
+        let legacy_full = parse_disk(&legacy_bytes).unwrap();
+        fs::write(dir.path().join(FILE_NAME), &legacy_bytes).unwrap();
+        let legacy_payload = read_window_counters(dir.path()).unwrap().unwrap();
+        assert_eq!(legacy_payload.started, legacy_full.started);
+        assert_eq!(legacy_payload.screenshots.total, 0);
+        assert_eq!(legacy_payload.imports.total, 0);
+        assert_eq!(legacy_payload.folders.total, 0);
+
+        // Discriminator proving WindowDisk (not parse_disk) is wired: valid JSON
+        // with wrong element type in skipped `pages_applied` is accepted by
+        // read_window_counters while rejected by parse_disk.
+        let mut mutated: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        mutated["pages_applied"] = serde_json::json!([123]);
+        let mutated_bytes = serde_json::to_vec(&mutated).unwrap();
+        assert!(parse_disk(&mutated_bytes).is_err());
+        fs::write(dir.path().join(FILE_NAME), &mutated_bytes).unwrap();
+        let disc = read_window_counters(dir.path()).unwrap();
+        assert!(disc.is_some());
+        assert_eq!(disc.unwrap().browsers.total, full.browsers.total);
+
+        // Negative twins: malformed JSON inside skipped field, missing required
+        // subfields, and wrong-typed optional counters all return Ok(None).
+        let text = String::from_utf8(bytes.clone()).unwrap();
+        let truncated = text.replace("\"pages_applied\":[", "\"pages_applied\":[{");
+        fs::write(dir.path().join(FILE_NAME), truncated.as_bytes()).unwrap();
+        assert_eq!(read_window_counters(dir.path()).unwrap(), None);
+
+        for bad in [
+            {
+                let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+                v["obsidian"].as_object_mut().unwrap().remove("intake");
+                v
+            },
+            {
+                let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+                v["audio"].as_object_mut().unwrap().remove("remainder_us");
+                v
+            },
+            {
+                let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+                v["screenshots"] = serde_json::json!("bad");
+                v
+            },
+            {
+                let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+                v["imports"] = serde_json::Value::Null;
+                v
+            },
+        ] {
+            fs::write(
+                dir.path().join(FILE_NAME),
+                serde_json::to_vec(&bad).unwrap(),
+            )
+            .unwrap();
+            assert_eq!(read_window_counters(dir.path()).unwrap(), None);
+        }
     }
 }

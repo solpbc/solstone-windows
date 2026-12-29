@@ -56,7 +56,7 @@ mod imp {
     use browser_host::custody::{OutboxEntry, Policy, Store};
     use browser_host::hub::{BrowserStatus, Gates, Hub, HubConfig, Pairing};
     use browser_host::relay::{self, RelayEnd};
-    use browser_host::upload::{deliver_pending, Journal, RetryDelay, UploadOutcome};
+    use browser_host::upload::{deliver_pending, Journal, PassSummary, RetryDelay, UploadOutcome};
     use observer_model::{AppPhase, LocalOffset, PairingPhase, PauseReason};
     use pl_transport_win::source_upload::{upload_source_file, SourceFile, SourceUploadOutcome};
     use pl_transport_win::ObserverClient;
@@ -280,14 +280,18 @@ mod imp {
             }
         });
 
+        let initial_connection = journal_connection(&app);
+
         // Gates and the period clock, once a second.
         let gate_app = app.clone();
         let gate_hub = Arc::clone(&hub);
+        let gate_wake = gate_hub.uploader_wake();
         tauri::async_runtime::spawn(async move {
             let mut tick = tokio::time::interval(Duration::from_secs(1));
             let mut publisher = StatusPublisher::default();
             let mut identity_cache: Option<(std::sync::Weak<ObserverClient>, Option<String>)> =
                 None;
+            let mut last_connection = initial_connection;
             let path = status_path();
             loop {
                 tick.tick().await;
@@ -295,6 +299,11 @@ mod imp {
                 gate_hub.update_gates(gates);
                 gate_hub.update_about_snapshot(native_about_snapshot(&gate_app));
                 gate_hub.tick();
+                notify_on_connection_change(
+                    &mut last_connection,
+                    journal_connection(&gate_app),
+                    &gate_wake,
+                );
                 if publisher.poll(&gate_hub, &path) {
                     if let Some(changes) = CHANGES.get() {
                         changes.send_modify(|n| *n = n.wrapping_add(1));
@@ -306,56 +315,102 @@ mod imp {
         // Delivery, every few seconds while anything is held. When the outbox
         // is empty we park on `upload_wake` instead of polling disk every 5s.
         // A pass that stalls waits longer each time, up to five minutes; a
-        // change in the pairing or the journal connection tries again at once.
+        // change in the pairing or the journal connection wakes it at once.
         let upload_app = app;
         let upload_hub = hub;
         let upload_wake = upload_hub.uploader_wake();
         tauri::async_runtime::spawn(async move {
-            let mut delay = RetryDelay::new();
-            let mut next_pass = tokio::time::Instant::now();
-            let mut connection = None;
-            loop {
-                if upload_hub.outbox().is_empty() {
-                    delay.reset();
-                    upload_wake.notified().await;
-                    delay.reset();
-                    next_pass = tokio::time::Instant::now();
-                    continue;
-                }
-                let now_connection = journal_connection(&upload_app);
-                if connection != Some(now_connection) {
-                    connection = Some(now_connection);
-                    delay.reset();
-                    next_pass = tokio::time::Instant::now();
-                }
-                if tokio::time::Instant::now() >= next_pass {
-                    let pass = deliver_pending(&upload_hub, || async {
+            run_delivery_loop(
+                upload_wake,
+                initial_connection,
+                || upload_hub.outbox().is_empty(),
+                || journal_connection(&upload_app),
+                || async {
+                    deliver_pending(&upload_hub, || async {
                         current_client(&upload_app).await.map(ClientJournal::new)
                     })
-                    .await;
-                    next_pass = tokio::time::Instant::now() + delay.after(&pass);
-                    if pass.delivered > 0 {
-                        tracing::info!(target: "browser", component = "delivery", delivered = pass.delivered, remaining = pass.remaining, "browser delivery");
-                    }
-                    if pass.remaining == 0 {
-                        continue;
-                    }
-                }
-                tokio::select! {
-                    _ = tokio::time::sleep(RetryDelay::FIRST) => {}
-                    _ = upload_wake.notified() => {
-                        delay.reset();
-                        next_pass = tokio::time::Instant::now();
-                    }
-                }
-            }
+                    .await
+                },
+            )
+            .await;
         });
     }
 
+    type JournalConnection = (PairingPhase, Option<observer_model::JournalLink>);
+
+    fn notify_on_connection_change(
+        last: &mut JournalConnection,
+        current: JournalConnection,
+        wake: &tokio::sync::Notify,
+    ) -> bool {
+        if *last != current {
+            *last = current;
+            wake.notify_one();
+            true
+        } else {
+            false
+        }
+    }
+
+    async fn run_delivery_loop<O, C, D, DFut>(
+        upload_wake: Arc<tokio::sync::Notify>,
+        initial_connection: JournalConnection,
+        mut outbox_empty: O,
+        mut read_connection: C,
+        mut deliver: D,
+    ) where
+        O: FnMut() -> bool,
+        C: FnMut() -> JournalConnection,
+        D: FnMut() -> DFut,
+        DFut: std::future::Future<Output = PassSummary>,
+    {
+        let mut delay = RetryDelay::new();
+        let mut next_pass = tokio::time::Instant::now();
+        let mut connection = Some(initial_connection);
+        loop {
+            if outbox_empty() {
+                delay.reset();
+                upload_wake.notified().await;
+                delay.reset();
+                next_pass = tokio::time::Instant::now();
+                continue;
+            }
+            let now_connection = read_connection();
+            if connection != Some(now_connection) {
+                connection = Some(now_connection);
+                delay.reset();
+                next_pass = tokio::time::Instant::now();
+            }
+            if tokio::time::Instant::now() >= next_pass {
+                let pass = deliver().await;
+                next_pass = tokio::time::Instant::now() + delay.after(&pass);
+                if pass.delivered > 0 {
+                    tracing::info!(
+                        target: "browser",
+                        component = "delivery",
+                        delivered = pass.delivered,
+                        remaining = pass.remaining,
+                        "browser delivery"
+                    );
+                }
+                if pass.remaining == 0 {
+                    continue;
+                }
+            }
+            let woken = tokio::select! {
+                biased;
+                _ = upload_wake.notified() => true,
+                _ = tokio::time::sleep_until(next_pass) => false,
+            };
+            if woken {
+                delay.reset();
+                next_pass = tokio::time::Instant::now();
+            }
+        }
+    }
+
     /// The pairing and journal connection as the app shows them.
-    fn journal_connection(
-        app: &tauri::AppHandle,
-    ) -> (PairingPhase, Option<observer_model::JournalLink>) {
+    fn journal_connection(app: &tauri::AppHandle) -> JournalConnection {
         let state = app.state::<crate::app::AppState>();
         state
             .sync
@@ -506,6 +561,7 @@ mod imp {
     struct StatusPublisher {
         epoch: Option<u64>,
         held: bool,
+        last_status: Option<BrowserStatus>,
         live: Vec<u8>,
         dirty: bool,
     }
@@ -520,15 +576,21 @@ mod imp {
                 return false;
             }
             let status = hub.status();
-            let Ok(bytes) = serde_json::to_vec_pretty(&status) else {
-                self.dirty = true;
-                return false;
-            };
-            self.epoch = Some(epoch);
-            self.held = status.custody.held_periods > 0;
-            let changed = self.live != bytes;
-            if changed || self.dirty {
+            let changed = self.last_status.as_ref() != Some(&status);
+            if changed {
+                let Ok(bytes) = serde_json::to_vec_pretty(&status) else {
+                    self.dirty = true;
+                    return false;
+                };
                 self.live = bytes;
+                self.last_status = Some(status);
+            }
+            self.epoch = Some(epoch);
+            self.held = self
+                .last_status
+                .as_ref()
+                .is_some_and(|s| s.custody.held_periods > 0);
+            if changed || self.dirty {
                 let tmp = path.with_extension("json.partial");
                 let result =
                     std::fs::write(&tmp, &self.live).and_then(|()| std::fs::rename(&tmp, path));
@@ -719,6 +781,175 @@ mod imp {
                 assert_eq!(wanted.len(), 3);
                 assert_eq!(unwanted.len(), 3);
             }
+        }
+
+        #[test]
+        fn held_status_publisher_skips_unchanged_writes_retries_dirty_and_tracks_stale() {
+            use std::sync::atomic::{AtomicU64, Ordering};
+
+            let dir = tempfile::tempdir().unwrap();
+            let t0 = 1_790_000_100_000u64;
+            let now = Arc::new(AtomicU64::new(t0));
+            let policy = Policy::default();
+            let spool_age_ms = policy.spool_age_ms;
+            let mut store = Store::open(
+                dir.path().join("store"),
+                policy,
+                Box::new(|start, len| (format!("d{start}"), format!("s{start}_{len}"))),
+                t0,
+            );
+            let record = serde_json::json!({
+                "t": "segment_start",
+                "ts": t0,
+                "ctx": "c1",
+                "site": "example.com",
+                "blocks": [{"id": "b1", "text": "held"}]
+            });
+            let _ = store.offer(
+                &browser_host::custody::BatchInput {
+                    generation: "gen",
+                    inst: "inst-1",
+                    batch_id: "00000000000000000000000000000001",
+                    queued_at_ms: t0,
+                    records: &[record],
+                },
+                t0,
+            );
+            assert!(store.finalize_now(t0 + 1));
+
+            let now_clock = Arc::clone(&now);
+            let hub = Hub::new(
+                HubConfig {
+                    development: false,
+                    app_version: env!("CARGO_PKG_VERSION").into(),
+                    about: observer_model::about::NativeAboutSnapshot::unknown(
+                        "windows", "11", "x86_64",
+                    ),
+                },
+                store,
+                Box::new(move || now_clock.load(Ordering::SeqCst)),
+            );
+
+            let path = dir.path().join("status.json");
+            let mut publisher = StatusPublisher::default();
+
+            // Poll 1: writes status.json and reports changed = true.
+            assert!(publisher.poll(&hub, &path));
+            assert!(path.is_file());
+
+            // Poll 2 while held and not yet stale: delete status.json first;
+            // poll must return false and MUST NOT recreate status.json.
+            std::fs::remove_file(&path).unwrap();
+            assert!(!publisher.poll(&hub, &path));
+            assert!(!path.exists());
+
+            // Dirty retry while status == last_status reuses existing `live` bytes
+            // verbatim without re-running serde_json::to_vec_pretty, and returns false.
+            let tmp = path.with_extension("json.partial");
+            std::fs::create_dir(&tmp).unwrap();
+            now.store(t0 + spool_age_ms + 1, Ordering::SeqCst);
+            assert!(publisher.poll(&hub, &path));
+            assert!(!path.exists());
+            assert!(publisher.dirty);
+            // Append a benign trailing newline to `publisher.live`: if poll 4
+            // re-serialized `status`, `self.live` would be overwritten without it
+            // and poll would report `true`.
+            publisher.live.push(b'\n');
+            let expected_live = publisher.live.clone();
+            std::fs::remove_dir(&tmp).unwrap();
+            assert!(!publisher.poll(&hub, &path));
+            assert!(!publisher.dirty);
+            assert!(path.is_file());
+            let written_bytes = std::fs::read(&path).unwrap();
+            assert_eq!(written_bytes, expected_live);
+            let written: serde_json::Value = serde_json::from_slice(&written_bytes).unwrap();
+            assert_eq!(written["custody"]["stale"], true);
+        }
+
+        #[tokio::test(start_paused = true)]
+        async fn delivery_backoff_avoids_polling_and_wakes_immediately_on_connection_change() {
+            use std::sync::atomic::{AtomicUsize, Ordering};
+
+            let wake = Arc::new(tokio::sync::Notify::new());
+            let outbox_calls = Arc::new(AtomicUsize::new(0));
+            let deliver_calls = Arc::new(AtomicUsize::new(0));
+            let conn = Arc::new(std::sync::Mutex::new((PairingPhase::Paired, None)));
+
+            let initial = *conn.lock().unwrap();
+            let wake_task = Arc::clone(&wake);
+            let outbox_task = Arc::clone(&outbox_calls);
+            let deliver_task = Arc::clone(&deliver_calls);
+            let conn_task = Arc::clone(&conn);
+
+            let driver = tokio::spawn(async move {
+                run_delivery_loop(
+                    wake_task,
+                    initial,
+                    move || {
+                        outbox_task.fetch_add(1, Ordering::SeqCst);
+                        false
+                    },
+                    move || *conn_task.lock().unwrap(),
+                    move || {
+                        let calls = Arc::clone(&deliver_task);
+                        async move {
+                            calls.fetch_add(1, Ordering::SeqCst);
+                            PassSummary {
+                                delivered: 0,
+                                remaining: 1,
+                                stalled: true,
+                            }
+                        }
+                    },
+                )
+                .await;
+            });
+
+            // Reach the 300 s backoff ceiling: initial + 5 + 10 + 20 + 40 + 80 + 160 = 7 calls.
+            tokio::task::yield_now().await;
+            assert_eq!(deliver_calls.load(Ordering::SeqCst), 1);
+            for secs in [5u64, 10, 20, 40, 80, 160] {
+                tokio::time::advance(Duration::from_secs(secs)).await;
+                tokio::task::yield_now().await;
+            }
+            assert_eq!(deliver_calls.load(Ordering::SeqCst), 7);
+            let outbox_before_backoff = outbox_calls.load(Ordering::SeqCst);
+
+            // Unchanged connection must not notify or wake during the 300 s backoff window.
+            let mut last = initial;
+            assert!(!notify_on_connection_change(&mut last, initial, &wake));
+            tokio::time::advance(Duration::from_secs(299)).await;
+            tokio::task::yield_now().await;
+            assert_eq!(
+                outbox_calls.load(Ordering::SeqCst),
+                outbox_before_backoff,
+                "zero outbox() polls during 300 s backoff sleep"
+            );
+            assert_eq!(deliver_calls.load(Ordering::SeqCst), 7);
+
+            // Connection flip wakes immediately and resets RetryDelay back to FIRST (5 s).
+            let flipped = (
+                PairingPhase::Paired,
+                Some(observer_model::JournalLink::Connected),
+            );
+            *conn.lock().unwrap() = flipped;
+            assert!(notify_on_connection_change(&mut last, flipped, &wake));
+            tokio::task::yield_now().await;
+            assert_eq!(deliver_calls.load(Ordering::SeqCst), 8);
+
+            // Verify RetryDelay reset to FIRST (5 s), and verify waking right at next_pass
+            // consumes the stored permit via `biased;` and resets RetryDelay again.
+            tokio::time::advance(RetryDelay::FIRST).await;
+            wake.notify_one();
+            tokio::task::yield_now().await;
+            assert_eq!(deliver_calls.load(Ordering::SeqCst), 9);
+            // If biased select consumed the wake permit and reset delay to FIRST (5 s),
+            // advancing 5 s triggers the 10th pass (rather than waiting 10 s).
+            tokio::time::advance(RetryDelay::FIRST).await;
+            tokio::task::yield_now().await;
+            assert_eq!(deliver_calls.load(Ordering::SeqCst), 10);
+
+            driver.abort();
         }
     }
 }
