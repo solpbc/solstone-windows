@@ -8,14 +8,14 @@ import { argumentsById } from "../../i18n/arguments";
 type Bootstrap = { locale: string; formatLocale: string };
 const native = (globalThis as typeof globalThis & { __SOLSTONE_LOCALE__?: Bootstrap }).__SOLSTONE_LOCALE__;
 export const locale = native?.locale ?? "en-US";
-// Marathi's own default writes Devanagari digits here, and our messages use 0-9.
-export const formatLocale = locale === "mr" ? withLatinDigits(native?.formatLocale ?? locale) : native?.formatLocale ?? locale;
+// Marathi and Burmese default to native digits here, and our messages use 0-9.
+export const formatLocale = locale === "mr" || locale === "my" ? withLatinDigits(native?.formatLocale ?? locale) : native?.formatLocale ?? locale;
 
 function withLatinDigits(tag: string): string {
   try {
     return new Intl.Locale(tag, {numberingSystem: "latn"}).toString();
   } catch { // Windows has names that aren't language tags, such as es-ES_tradnl.
-    return "mr-u-nu-latn";
+    return `${locale}-u-nu-latn`;
   }
 }
 

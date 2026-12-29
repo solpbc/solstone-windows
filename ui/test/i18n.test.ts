@@ -13,7 +13,7 @@ it("keeps existing English count formatting when Windows regional format differs
   expect(number(12345, {useGrouping:false})).toBe("12345");
 });
 
-it("writes 0-9 in Marathi with the owner's own grouping, and leaves other regional formats alone", async () => {
+it("writes 0-9 in Marathi and Burmese with the owner's own grouping, and leaves other regional formats alone", async () => {
   const shown = async (locale: string, formatLocale: string) => {
     vi.resetModules();
     vi.stubGlobal("__SOLSTONE_LOCALE__", {locale, formatLocale});
@@ -25,6 +25,10 @@ it("writes 0-9 in Marathi with the owner's own grouping, and leaves other region
   expect(await shown("mr", "de-DE")).toEqual(["1.234.567,5", "0", "28. Dezember 2026"]);
   expect((await shown("mr", "es-ES_tradnl"))[0]).toBe("12,34,567.5");
   expect((await shown("en-US", "mr-IN"))[2]).toBe("२८ डिसेंबर, २०२६");
+  expect(await shown("my", "my-MM")).toEqual(["1,234,567.5", "0", "2026 ဒီဇင်ဘာ 28"]);
+  expect(await shown("my", "de-DE")).toEqual(["1.234.567,5", "0", "28. Dezember 2026"]);
+  expect((await shown("my", "es-ES_tradnl"))[0]).toBe("1,234,567.5");
+  expect((await shown("en-US", "my-MM"))[2]).toBe("၂၀၂၆ ဒီဇင်ဘာ ၂၈");
   expect((await shown("hi", "hi-IN"))[0]).toBe("12,34,567.5");
 });
 

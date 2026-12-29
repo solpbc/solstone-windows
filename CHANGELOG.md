@@ -12,6 +12,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
+- in Burmese, dates and file sizes in the app could show Myanmar digits instead of the 0-9 digits used in the surrounding text. they now use 0-9 digits.
 - in Hindi, Telugu and Burmese, when something answered instead of your journal and didn't show a mark, the label under "what answered" could read awkwardly. it now reads naturally.
 - when you copied an old file into a folder you'd already turned on, it could show up years back in your journal.
 - in a narrow window, the button that opens windows settings for your microphone could run past the edge, and so could the choices for starting the solstone app when you sign in to windows.
