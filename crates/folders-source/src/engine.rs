@@ -10,7 +10,8 @@
 //! Zero journal identity is stored in `ledger.json`.
 
 use std::cell::{Cell, RefCell};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::fmt;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -22,6 +23,7 @@ use observer_pl::ingest::{FilePart, FolderMeta};
 use screenshots_source::Span;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use solstone_folder_sync::files::{ListingError, settled, sha256_hex, visit_directory};
 use solstone_folder_sync::photo_contract::{
     CollectionWantedItem, FolderInterpretation, FolderPhotoConfigureRequest,
@@ -47,7 +49,7 @@ use crate::classify::{
     join_rel_path, normalize_path, paths_equal, strip_verbatim_prefix, symlink_stays_inside,
 };
 use crate::platform::{
-    FolderPlatform, PlatformPhotoEdge, file_id_to_inode, lasting_file_id_to_inode,
+    EntryReparseKind, FolderPlatform, PlatformPhotoEdge, file_id_to_inode, lasting_file_id_to_inode,
 };
 use crate::stamp::{Stamp, Window};
 use crate::types::{
@@ -63,6 +65,622 @@ const LEDGER_FILE: &str = "ledger.json";
 /// There while a journal was paired and the saved list doesn't have it yet.
 const SETUP_OWED_FILE: &str = "setup-owed";
 const PHOTOS_STATE_DIR: &str = "photos";
+/// Checkpoint interval for persisting `Inventory::through`-only advances on idle walks.
+pub const INVENTORY_THROUGH_CHECKPOINT_MS: i64 = 15 * 60 * 1_000;
+
+/// Minimal snapshot of queued wanted photo items for off-lock preparation.
+#[derive(Clone, Debug)]
+pub struct WantedPrepBatch {
+    pub root: PathBuf,
+    pub allow_remote: bool,
+    pub folder_healthy: bool,
+    pub items: Vec<(CollectionWantedItem, PhotoFolderState)>,
+}
+
+/// Structural fingerprint of an [`solstone_folder_sync::arrival::Inventory`]
+/// separating its top-level `through` timestamp from all structural fields
+/// (`skipped`, `settling`, `outside`, and whether `through` is `Some`).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct InventoryFingerprint {
+    pub(crate) through: Option<i64>,
+    pub(crate) structural_digest: [u8; 32],
+}
+
+#[derive(Debug)]
+struct InspectErr;
+
+impl fmt::Display for InspectErr {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("inventory inspection failed")
+    }
+}
+
+impl std::error::Error for InspectErr {}
+
+impl serde::ser::Error for InspectErr {
+    fn custom<T: fmt::Display>(_msg: T) -> Self {
+        Self
+    }
+}
+
+struct OptionI64Extractor {
+    value: Option<i64>,
+    in_some: bool,
+}
+
+impl serde::Serializer for &mut OptionI64Extractor {
+    type Ok = ();
+    type Error = InspectErr;
+    type SerializeSeq = serde::ser::Impossible<(), InspectErr>;
+    type SerializeTuple = serde::ser::Impossible<(), InspectErr>;
+    type SerializeTupleStruct = serde::ser::Impossible<(), InspectErr>;
+    type SerializeTupleVariant = serde::ser::Impossible<(), InspectErr>;
+    type SerializeMap = serde::ser::Impossible<(), InspectErr>;
+    type SerializeStruct = serde::ser::Impossible<(), InspectErr>;
+    type SerializeStructVariant = serde::ser::Impossible<(), InspectErr>;
+
+    fn serialize_none(self) -> Result<(), InspectErr> {
+        if self.in_some {
+            return Err(InspectErr);
+        }
+        self.value = None;
+        Ok(())
+    }
+
+    fn serialize_some<T: ?Sized + Serialize>(self, value: &T) -> Result<(), InspectErr> {
+        if self.in_some {
+            return Err(InspectErr);
+        }
+        self.in_some = true;
+        value.serialize(&mut *self)
+    }
+
+    fn serialize_i64(self, v: i64) -> Result<(), InspectErr> {
+        if !self.in_some {
+            return Err(InspectErr);
+        }
+        self.value = Some(v);
+        Ok(())
+    }
+
+    fn serialize_bool(self, _: bool) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_i8(self, _: i8) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_i16(self, _: i16) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_i32(self, _: i32) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_u8(self, _: u8) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_u16(self, _: u16) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_u32(self, _: u32) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_u64(self, _: u64) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_f32(self, _: f32) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_f64(self, _: f64) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_char(self, _: char) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_str(self, _: &str) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_bytes(self, _: &[u8]) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_unit(self) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_unit_struct(self, _: &'static str) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_unit_variant(
+        self,
+        _: &'static str,
+        _: u32,
+        _: &'static str,
+    ) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_newtype_struct<T: ?Sized + Serialize>(
+        self,
+        _: &'static str,
+        _: &T,
+    ) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_newtype_variant<T: ?Sized + Serialize>(
+        self,
+        _: &'static str,
+        _: u32,
+        _: &'static str,
+        _: &T,
+    ) -> Result<(), InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_seq(self, _: Option<usize>) -> Result<Self::SerializeSeq, InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_tuple(self, _: usize) -> Result<Self::SerializeTuple, InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_tuple_struct(
+        self,
+        _: &'static str,
+        _: usize,
+    ) -> Result<Self::SerializeTupleStruct, InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_tuple_variant(
+        self,
+        _: &'static str,
+        _: u32,
+        _: &'static str,
+        _: usize,
+    ) -> Result<Self::SerializeTupleVariant, InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_map(self, _: Option<usize>) -> Result<Self::SerializeMap, InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_struct(
+        self,
+        _: &'static str,
+        _: usize,
+    ) -> Result<Self::SerializeStruct, InspectErr> {
+        Err(InspectErr)
+    }
+    fn serialize_struct_variant(
+        self,
+        _: &'static str,
+        _: u32,
+        _: &'static str,
+        _: usize,
+    ) -> Result<Self::SerializeStructVariant, InspectErr> {
+        Err(InspectErr)
+    }
+}
+
+struct InventoryHasher {
+    hasher: Sha256,
+    depth: usize,
+    saw_through: bool,
+    through: Option<i64>,
+}
+
+impl InventoryHasher {
+    fn new() -> Self {
+        Self {
+            hasher: Sha256::new(),
+            depth: 0,
+            saw_through: false,
+            through: None,
+        }
+    }
+
+    fn feed_tag_bytes(&mut self, tag: u8, bytes: &[u8]) {
+        self.hasher.update([tag]);
+        self.hasher.update((bytes.len() as u64).to_le_bytes());
+        self.hasher.update(bytes);
+    }
+}
+
+struct InventoryCompound<'a> {
+    parent: &'a mut InventoryHasher,
+    end_tag: u8,
+}
+
+impl serde::ser::SerializeSeq for InventoryCompound<'_> {
+    type Ok = ();
+    type Error = InspectErr;
+
+    fn serialize_element<T: ?Sized + Serialize>(&mut self, value: &T) -> Result<(), InspectErr> {
+        self.parent.hasher.update(b"E");
+        value.serialize(&mut *self.parent)
+    }
+
+    fn end(self) -> Result<(), InspectErr> {
+        self.parent.depth -= 1;
+        self.parent.hasher.update([self.end_tag]);
+        Ok(())
+    }
+}
+
+impl serde::ser::SerializeTuple for InventoryCompound<'_> {
+    type Ok = ();
+    type Error = InspectErr;
+
+    fn serialize_element<T: ?Sized + Serialize>(&mut self, value: &T) -> Result<(), InspectErr> {
+        self.parent.hasher.update(b"T");
+        value.serialize(&mut *self.parent)
+    }
+
+    fn end(self) -> Result<(), InspectErr> {
+        self.parent.depth -= 1;
+        self.parent.hasher.update([self.end_tag]);
+        Ok(())
+    }
+}
+
+impl serde::ser::SerializeTupleStruct for InventoryCompound<'_> {
+    type Ok = ();
+    type Error = InspectErr;
+
+    fn serialize_field<T: ?Sized + Serialize>(&mut self, value: &T) -> Result<(), InspectErr> {
+        self.parent.hasher.update(b"P");
+        value.serialize(&mut *self.parent)
+    }
+
+    fn end(self) -> Result<(), InspectErr> {
+        self.parent.depth -= 1;
+        self.parent.hasher.update([self.end_tag]);
+        Ok(())
+    }
+}
+
+impl serde::ser::SerializeTupleVariant for InventoryCompound<'_> {
+    type Ok = ();
+    type Error = InspectErr;
+
+    fn serialize_field<T: ?Sized + Serialize>(&mut self, value: &T) -> Result<(), InspectErr> {
+        self.parent.hasher.update(b"Q");
+        value.serialize(&mut *self.parent)
+    }
+
+    fn end(self) -> Result<(), InspectErr> {
+        self.parent.depth -= 1;
+        self.parent.hasher.update([self.end_tag]);
+        Ok(())
+    }
+}
+
+impl serde::ser::SerializeMap for InventoryCompound<'_> {
+    type Ok = ();
+    type Error = InspectErr;
+
+    fn serialize_key<T: ?Sized + Serialize>(&mut self, key: &T) -> Result<(), InspectErr> {
+        self.parent.hasher.update(b"K");
+        key.serialize(&mut *self.parent)
+    }
+
+    fn serialize_value<T: ?Sized + Serialize>(&mut self, value: &T) -> Result<(), InspectErr> {
+        self.parent.hasher.update(b"V");
+        value.serialize(&mut *self.parent)
+    }
+
+    fn end(self) -> Result<(), InspectErr> {
+        self.parent.depth -= 1;
+        self.parent.hasher.update([self.end_tag]);
+        Ok(())
+    }
+}
+
+impl serde::ser::SerializeStruct for InventoryCompound<'_> {
+    type Ok = ();
+    type Error = InspectErr;
+
+    fn serialize_field<T: ?Sized + Serialize>(
+        &mut self,
+        key: &'static str,
+        value: &T,
+    ) -> Result<(), InspectErr> {
+        self.parent.feed_tag_bytes(b'F', key.as_bytes());
+        if self.parent.depth == 1 && key == "through" {
+            if self.parent.saw_through {
+                return Err(InspectErr);
+            }
+            let mut ext = OptionI64Extractor {
+                value: None,
+                in_some: false,
+            };
+            value.serialize(&mut ext)?;
+            self.parent.saw_through = true;
+            self.parent.through = ext.value;
+            self.parent
+                .hasher
+                .update([if ext.value.is_some() { b'1' } else { b'0' }]);
+            return Ok(());
+        }
+        value.serialize(&mut *self.parent)
+    }
+
+    fn end(self) -> Result<(), InspectErr> {
+        self.parent.depth -= 1;
+        self.parent.hasher.update([self.end_tag]);
+        Ok(())
+    }
+}
+
+impl serde::ser::SerializeStructVariant for InventoryCompound<'_> {
+    type Ok = ();
+    type Error = InspectErr;
+
+    fn serialize_field<T: ?Sized + Serialize>(
+        &mut self,
+        key: &'static str,
+        value: &T,
+    ) -> Result<(), InspectErr> {
+        self.parent.feed_tag_bytes(b'F', key.as_bytes());
+        value.serialize(&mut *self.parent)
+    }
+
+    fn end(self) -> Result<(), InspectErr> {
+        self.parent.depth -= 1;
+        self.parent.hasher.update([self.end_tag]);
+        Ok(())
+    }
+}
+
+impl<'a> serde::Serializer for &'a mut InventoryHasher {
+    type Ok = ();
+    type Error = InspectErr;
+    type SerializeSeq = InventoryCompound<'a>;
+    type SerializeTuple = InventoryCompound<'a>;
+    type SerializeTupleStruct = InventoryCompound<'a>;
+    type SerializeTupleVariant = InventoryCompound<'a>;
+    type SerializeMap = InventoryCompound<'a>;
+    type SerializeStruct = InventoryCompound<'a>;
+    type SerializeStructVariant = InventoryCompound<'a>;
+
+    fn serialize_bool(self, v: bool) -> Result<(), InspectErr> {
+        self.hasher.update([b'b', u8::from(v)]);
+        Ok(())
+    }
+
+    fn serialize_i8(self, v: i8) -> Result<(), InspectErr> {
+        self.hasher.update([b'1', v as u8]);
+        Ok(())
+    }
+
+    fn serialize_i16(self, v: i16) -> Result<(), InspectErr> {
+        self.hasher.update(b"2");
+        self.hasher.update(v.to_le_bytes());
+        Ok(())
+    }
+
+    fn serialize_i32(self, v: i32) -> Result<(), InspectErr> {
+        self.hasher.update(b"3");
+        self.hasher.update(v.to_le_bytes());
+        Ok(())
+    }
+
+    fn serialize_i64(self, v: i64) -> Result<(), InspectErr> {
+        self.hasher.update(b"4");
+        self.hasher.update(v.to_le_bytes());
+        Ok(())
+    }
+
+    fn serialize_u8(self, v: u8) -> Result<(), InspectErr> {
+        self.hasher.update([b'5', v]);
+        Ok(())
+    }
+
+    fn serialize_u16(self, v: u16) -> Result<(), InspectErr> {
+        self.hasher.update(b"6");
+        self.hasher.update(v.to_le_bytes());
+        Ok(())
+    }
+
+    fn serialize_u32(self, v: u32) -> Result<(), InspectErr> {
+        self.hasher.update(b"7");
+        self.hasher.update(v.to_le_bytes());
+        Ok(())
+    }
+
+    fn serialize_u64(self, v: u64) -> Result<(), InspectErr> {
+        self.hasher.update(b"8");
+        self.hasher.update(v.to_le_bytes());
+        Ok(())
+    }
+
+    fn serialize_f32(self, v: f32) -> Result<(), InspectErr> {
+        self.hasher.update(b"f");
+        self.hasher.update(v.to_bits().to_le_bytes());
+        Ok(())
+    }
+
+    fn serialize_f64(self, v: f64) -> Result<(), InspectErr> {
+        self.hasher.update(b"d");
+        self.hasher.update(v.to_bits().to_le_bytes());
+        Ok(())
+    }
+
+    fn serialize_char(self, v: char) -> Result<(), InspectErr> {
+        self.hasher.update(b"c");
+        self.hasher.update((v as u32).to_le_bytes());
+        Ok(())
+    }
+
+    fn serialize_str(self, v: &str) -> Result<(), InspectErr> {
+        self.feed_tag_bytes(b's', v.as_bytes());
+        Ok(())
+    }
+
+    fn serialize_bytes(self, v: &[u8]) -> Result<(), InspectErr> {
+        self.feed_tag_bytes(b'y', v);
+        Ok(())
+    }
+
+    fn serialize_none(self) -> Result<(), InspectErr> {
+        self.hasher.update(b"N");
+        Ok(())
+    }
+
+    fn serialize_some<T: ?Sized + Serialize>(self, value: &T) -> Result<(), InspectErr> {
+        self.hasher.update(b"O");
+        value.serialize(self)
+    }
+
+    fn serialize_unit(self) -> Result<(), InspectErr> {
+        self.hasher.update(b"U");
+        Ok(())
+    }
+
+    fn serialize_unit_struct(self, name: &'static str) -> Result<(), InspectErr> {
+        self.feed_tag_bytes(b'u', name.as_bytes());
+        Ok(())
+    }
+
+    fn serialize_unit_variant(
+        self,
+        name: &'static str,
+        variant_index: u32,
+        variant: &'static str,
+    ) -> Result<(), InspectErr> {
+        self.feed_tag_bytes(b'v', name.as_bytes());
+        self.hasher.update(variant_index.to_le_bytes());
+        self.feed_tag_bytes(b'w', variant.as_bytes());
+        Ok(())
+    }
+
+    fn serialize_newtype_struct<T: ?Sized + Serialize>(
+        self,
+        name: &'static str,
+        value: &T,
+    ) -> Result<(), InspectErr> {
+        self.feed_tag_bytes(b'n', name.as_bytes());
+        self.depth += 1;
+        let res = value.serialize(&mut *self);
+        self.depth -= 1;
+        res
+    }
+
+    fn serialize_newtype_variant<T: ?Sized + Serialize>(
+        self,
+        name: &'static str,
+        variant_index: u32,
+        variant: &'static str,
+        value: &T,
+    ) -> Result<(), InspectErr> {
+        self.feed_tag_bytes(b'm', name.as_bytes());
+        self.hasher.update(variant_index.to_le_bytes());
+        self.feed_tag_bytes(b'w', variant.as_bytes());
+        self.depth += 1;
+        let res = value.serialize(&mut *self);
+        self.depth -= 1;
+        res
+    }
+
+    fn serialize_seq(self, _len: Option<usize>) -> Result<Self::SerializeSeq, InspectErr> {
+        self.hasher.update(b"[");
+        self.depth += 1;
+        Ok(InventoryCompound {
+            parent: self,
+            end_tag: b']',
+        })
+    }
+
+    fn serialize_tuple(self, _len: usize) -> Result<Self::SerializeTuple, InspectErr> {
+        self.hasher.update(b"(");
+        self.depth += 1;
+        Ok(InventoryCompound {
+            parent: self,
+            end_tag: b')',
+        })
+    }
+
+    fn serialize_tuple_struct(
+        self,
+        name: &'static str,
+        _len: usize,
+    ) -> Result<Self::SerializeTupleStruct, InspectErr> {
+        self.feed_tag_bytes(b'(', name.as_bytes());
+        self.depth += 1;
+        Ok(InventoryCompound {
+            parent: self,
+            end_tag: b')',
+        })
+    }
+
+    fn serialize_tuple_variant(
+        self,
+        name: &'static str,
+        variant_index: u32,
+        variant: &'static str,
+        _len: usize,
+    ) -> Result<Self::SerializeTupleVariant, InspectErr> {
+        self.feed_tag_bytes(b'(', name.as_bytes());
+        self.hasher.update(variant_index.to_le_bytes());
+        self.feed_tag_bytes(b'w', variant.as_bytes());
+        self.depth += 1;
+        Ok(InventoryCompound {
+            parent: self,
+            end_tag: b')',
+        })
+    }
+
+    fn serialize_map(self, _len: Option<usize>) -> Result<Self::SerializeMap, InspectErr> {
+        self.hasher.update(b"{");
+        self.depth += 1;
+        Ok(InventoryCompound {
+            parent: self,
+            end_tag: b'}',
+        })
+    }
+
+    fn serialize_struct(
+        self,
+        name: &'static str,
+        _len: usize,
+    ) -> Result<Self::SerializeStruct, InspectErr> {
+        self.feed_tag_bytes(b'R', name.as_bytes());
+        self.depth += 1;
+        Ok(InventoryCompound {
+            parent: self,
+            end_tag: b'r',
+        })
+    }
+
+    fn serialize_struct_variant(
+        self,
+        name: &'static str,
+        variant_index: u32,
+        variant: &'static str,
+        _len: usize,
+    ) -> Result<Self::SerializeStructVariant, InspectErr> {
+        self.feed_tag_bytes(b'R', name.as_bytes());
+        self.hasher.update(variant_index.to_le_bytes());
+        self.feed_tag_bytes(b'w', variant.as_bytes());
+        self.depth += 1;
+        Ok(InventoryCompound {
+            parent: self,
+            end_tag: b'r',
+        })
+    }
+}
+
+pub(crate) fn inspect_inventory_value<T: Serialize>(value: &T) -> Result<InventoryFingerprint, ()> {
+    let mut hasher = InventoryHasher::new();
+    value.serialize(&mut hasher).map_err(|_| ())?;
+    if !hasher.saw_through {
+        return Err(());
+    }
+    let digest: [u8; 32] = hasher.hasher.finalize().into();
+    Ok(InventoryFingerprint {
+        through: hasher.through,
+        structural_digest: digest,
+    })
+}
+
+pub(crate) fn inspect_inventory(
+    inv: &solstone_folder_sync::arrival::Inventory,
+) -> Result<InventoryFingerprint, ()> {
+    inspect_inventory_value(inv)
+}
 const LEDGER_VERSION: u32 = 1;
 const LEFT_NAMES_KEPT: usize = 10_000;
 /// A file time that has the next look read the file, in case it has other bytes now.
@@ -554,6 +1172,13 @@ pub struct Engine {
     /// only for confirmed-local (`!is_placeholder`) files and invalidated on
     /// size/mtime change, dehydration, disappearance, repoint, remove, or restart.
     local_screenshot_probes: HashMap<String, HashMap<String, (u64, i128, bool)>>,
+    /// Last on-disk inventory fingerprint per folder ID, updated only when
+    /// `write_ledger()` succeeds so idle `through`-only advances do not rewrite
+    /// `ledger.json` every 5 seconds.
+    persisted_inventory: RefCell<HashMap<String, Option<InventoryFingerprint>>>,
+    /// True when at least one folder has an in-memory `inventory.through` newer
+    /// than `ledger.json`, waiting for the checkpoint interval or clean shutdown.
+    deferred_inventory_through: Cell<bool>,
 }
 
 impl Engine {
@@ -612,6 +1237,11 @@ impl Engine {
             folder.pending_cloud_releases = queue;
             ids.push(folder.id.clone());
         }
+        let persisted_inventory: HashMap<String, Option<InventoryFingerprint>> = ledger
+            .folders
+            .iter()
+            .map(|f| (f.id.clone(), inspect_inventory(&f.inventory).ok()))
+            .collect();
         let mut engine = Self {
             state_dir,
             platform,
@@ -632,6 +1262,8 @@ impl Engine {
             unread_photos,
             photo_counters,
             local_screenshot_probes: HashMap::new(),
+            persisted_inventory: RefCell::new(persisted_inventory),
+            deferred_inventory_through: Cell::new(false),
         };
         for id in ids {
             engine.absorb_photo_cloud_requested_sidecar(&id);
@@ -740,12 +1372,14 @@ impl Engine {
             return;
         }
         let journal_photos = self.journal_lists_folder_photos == Some(true);
+        let mut mutated = false;
         // Entries confirmed offline must obey the negotiated kinds before upload.
         for folder in &mut self.ledger.folders {
             let shared_photo_path = folder.uses_shared_photo_path(journal_photos);
             let folder_root = folder.path.clone();
             let mut look_again = BTreeSet::new();
             let mut dropped_for_release: Vec<String> = Vec::new();
+            let pending_before = folder.pending.len();
             folder.pending.retain_mut(|ev| {
                 let held = ev.note_payload.as_deref().filter(|_| !ev.note_is_diff);
                 if ev.verb == ActivityVerb::Removed
@@ -775,6 +1409,7 @@ impl Engine {
                         )
                     {
                         look_again.insert(ev.rel_path.clone());
+                        mutated = true;
                         return false;
                     }
                 }
@@ -811,6 +1446,7 @@ impl Engine {
                         return true;
                     }
                     look_again.insert(ev.rel_path.clone());
+                    mutated = true;
                     return false;
                 }
                 let (kind, delivery) = classify_file_for_photo_path(
@@ -835,48 +1471,67 @@ impl Engine {
                 };
                 if delivery == DeliveryMode::Content && !is_local && held.is_none() {
                     look_again.insert(ev.rel_path.clone());
+                    mutated = true;
                     return false;
                 }
                 if (kind != ev.kind && (held.is_none() || !is_text(kind)))
                     || delivery != DeliveryMode::Content
                 {
+                    if ev.note_payload.is_some() || ev.note_is_diff {
+                        mutated = true;
+                    }
                     ev.note_payload = None;
                     ev.note_is_diff = false;
-                    if delivery != DeliveryMode::Content {
+                    if delivery != DeliveryMode::Content && ev.content_hash.is_some() {
                         ev.content_hash = None;
+                        mutated = true;
                     }
                 }
-                ev.kind = kind;
-                ev.delivery = delivery;
+                if ev.kind != kind || ev.delivery != delivery {
+                    ev.kind = kind;
+                    ev.delivery = delivery;
+                    mutated = true;
+                }
                 if let Some(tracked) = folder.files.get_mut(&ev.rel_path)
                     && tracked.pending_revision_save_ms.is_none()
+                    && (tracked.kind != kind || tracked.delivery != delivery)
                 {
                     tracked.kind = kind;
                     tracked.delivery = delivery;
+                    mutated = true;
                 }
                 if delivery == DeliveryMode::Ignore {
                     dropped_for_release.push(ev.rel_path.clone());
+                    mutated = true;
                     return false;
                 }
                 true
             });
+            if folder.pending.len() != pending_before {
+                mutated = true;
+            }
             for rel in dropped_for_release {
                 if !folder.pending.iter().any(|p| p.rel_path == rel)
                     && let Some(tracked) = folder.files.get(&rel)
                     && tracked.fetched_from_cloud
                 {
+                    let releases_before = folder.pending_cloud_releases.len();
                     queue_cloud_release(
                         &mut folder.pending_cloud_releases,
                         rel,
                         tracked.size_bytes,
                         tracked.mtime_ns,
                     );
+                    if folder.pending_cloud_releases.len() != releases_before {
+                        mutated = true;
+                    }
                 }
             }
             for rel in look_again {
                 let Some(tracked) = folder.files.get_mut(&rel) else {
                     continue;
                 };
+                mutated = true;
                 if tracked.fetched_from_cloud {
                     folder.cloud_requested.push(CloudRequestedFile {
                         rel_path: rel.clone(),
@@ -899,6 +1554,7 @@ impl Engine {
                 .iter()
                 .map(|ev| ev.rel_path.as_str())
                 .collect();
+            let files_before = folder.files.len();
             folder.files.retain(|rel, t| {
                 let keep = t.delivery != DeliveryMode::Ignore
                     || t.delivered_to_journal
@@ -909,8 +1565,14 @@ impl Engine {
                 }
                 keep
             });
+            if folder.files.len() != files_before {
+                mutated = true;
+            }
         }
         self.supported = supported;
+        if mutated {
+            let _ = self.save();
+        }
     }
 
     #[must_use]
@@ -965,7 +1627,16 @@ impl Engine {
         }
         let bytes = serde_json::to_vec_pretty(&self.ledger)
             .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
-        atomic_write_with_backup(&self.state_dir.join(LEDGER_FILE), &bytes)
+        atomic_write_with_backup(&self.state_dir.join(LEDGER_FILE), &bytes)?;
+        let next_persisted: HashMap<String, Option<InventoryFingerprint>> = self
+            .ledger
+            .folders
+            .iter()
+            .map(|f| (f.id.clone(), inspect_inventory(&f.inventory).ok()))
+            .collect();
+        *self.persisted_inventory.borrow_mut() = next_persisted;
+        self.deferred_inventory_through.set(false);
+        Ok(())
     }
 
     /// The owner is told of a choice that couldn't be saved until nothing is owed.
@@ -1027,6 +1698,16 @@ impl Engine {
             let _ = self.save();
         }
         self.note_all_saved();
+    }
+
+    /// Persist any deferred `Inventory::through`-only advance before clean shutdown.
+    /// Skipped when `unsaved` or `list_fault` is set so a failed shutdown save is
+    /// not attempted twice on a broken disk.
+    pub fn flush_deferred_writes(&self) {
+        if self.deferred_inventory_through.get() && !self.unsaved.get() && self.list_fault.is_none()
+        {
+            let _ = self.save();
+        }
     }
 
     /// Read a list that couldn't be read before. `true` when its folders are back, which
@@ -2046,6 +2727,8 @@ impl Engine {
             .filter(|ev| ev.verb != ActivityVerb::Renamed || ev.delivery == DeliveryMode::Content)
             .map(|ev| ev.rel_path.clone())
             .collect();
+        let mut replaced_paths: HashSet<String> = HashSet::new();
+        let mut new_pending: Vec<PendingEvent> = Vec::new();
         let mut queued_now = 0u64;
         let mut cloud_waiting = 0u64;
         let mut cloud_waiting_bytes = 0u64;
@@ -2191,8 +2874,8 @@ impl Engine {
             let is_backfill = window_end_ms <= stamp.ms;
             let event_id = event_id_for(&folder.id, &file.rel_path, ActivityVerb::Added, ev_ms);
 
-            folder.pending.retain(|p| p.rel_path != file.rel_path);
-            folder.pending.push(PendingEvent {
+            replaced_paths.insert(file.rel_path.clone());
+            new_pending.push(PendingEvent {
                 id: event_id,
                 rel_path: file.rel_path.clone(),
                 previous_path: None,
@@ -2237,6 +2920,12 @@ impl Engine {
                 },
             );
             queued_now += 1;
+        }
+        if !replaced_paths.is_empty() {
+            folder
+                .pending
+                .retain(|p| !replaced_paths.contains(&p.rel_path));
+            folder.pending.extend(new_pending);
         }
 
         folder.cloud_waiting = cloud_waiting;
@@ -3106,6 +3795,7 @@ impl Engine {
                 let Some(old) = self.ledger.folders[idx].files.remove(&old_rel) else {
                     continue;
                 };
+                changed = true;
                 let mut known_as = old_rel.clone();
                 let mut left_ms = now_ms;
                 self.ledger.folders[idx].pending.retain(|ev| {
@@ -3702,6 +4392,7 @@ impl Engine {
             let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path) else {
                 continue;
             };
+            changed = true;
             tracked.fill_last_note_ms();
             tracked.file_id = file.file_id;
             tracked.size_bytes = file.size_bytes;
@@ -3970,7 +4661,43 @@ impl Engine {
         }
         if inventory != folder.inventory {
             folder.inventory = inventory;
-            changed = true;
+        }
+        let persisted_fp = self
+            .persisted_inventory
+            .borrow()
+            .get(&folder.id)
+            .copied()
+            .flatten();
+        match inspect_inventory(&folder.inventory) {
+            Ok(new_fp) => {
+                let needs_persist = match persisted_fp {
+                    None => true,
+                    Some(prev_fp) => {
+                        prev_fp.structural_digest != new_fp.structural_digest
+                            || match (prev_fp.through, new_fp.through) {
+                                (None, None) => false,
+                                (None, Some(_)) | (Some(_), None) => true,
+                                (Some(prev_t), Some(new_t)) => {
+                                    new_t < prev_t
+                                        || new_t.saturating_sub(prev_t)
+                                            >= INVENTORY_THROUGH_CHECKPOINT_MS
+                                }
+                            }
+                    }
+                };
+                if needs_persist {
+                    changed = true;
+                } else if persisted_fp.is_some_and(|p| p.through != new_fp.through) {
+                    self.deferred_inventory_through.set(true);
+                }
+            }
+            Err(()) => {
+                tracing::warn!(
+                    folder_id = %folder.id,
+                    "inventory structural inspection failed; persisting ledger immediately"
+                );
+                changed = true;
+            }
         }
         let cloud_waiting = cloud_candidates.len() as u64;
         let cloud_waiting_bytes = cloud_candidates
@@ -5498,28 +6225,24 @@ impl Engine {
         range: Option<RangeSpec>,
         wanted: Vec<CollectionWantedItem>,
     ) {
-        if let Some(ps) = self.photo_states.get_mut(folder_id) {
-            ps.record_wanted_response(collection, selection_revision, paused, range, wanted);
+        if let Some(ps) = self.photo_states.get_mut(folder_id)
+            && ps.record_wanted_response(collection, selection_revision, paused, range, wanted)
+        {
             self.save_photo_state(folder_id);
         }
     }
 
     /// Snapshot what the worker needs to prepare queued wanted photos outside
     /// the engine lock (never running WIC decode or Cloud Files hydration while
-    /// holding `Engine`).
+    /// holding `Engine`). Each queued item gets a minimal `PhotoFolderState`
+    /// containing only the collection identity and that candidate's entries.
     #[must_use]
     pub fn photo_wanted_prep_context(
         &self,
         folder_id: &str,
         computer_paused: bool,
         allow_remote_globally: bool,
-    ) -> Option<(
-        PathBuf,
-        bool,
-        bool,
-        PhotoFolderState,
-        Vec<CollectionWantedItem>,
-    )> {
+    ) -> Option<WantedPrepBatch> {
         let folder = self.ledger.folders.iter().find(|f| f.id == folder_id)?;
         if !self.shared_photo_path_active(folder)
             || !folder.kinds.photos
@@ -5542,18 +6265,29 @@ impl Engine {
         }
         let folder_healthy = folder.attention.is_none();
         let allow_remote = folder.downloads_from_cloud && allow_remote_globally;
-        let items: Vec<CollectionWantedItem> = ps
+        let items: Vec<(CollectionWantedItem, PhotoFolderState)> = ps
             .pending_wanted
             .values()
-            .map(|lease| lease.item.clone())
+            .map(|lease| {
+                let mut minimal = PhotoFolderState::default();
+                minimal.runtime_collection = ps.runtime_collection.clone();
+                if let Some(tracked) = ps.items.get(&lease.item.candidate_id) {
+                    minimal
+                        .items
+                        .insert(lease.item.candidate_id.clone(), tracked.clone());
+                }
+                minimal
+                    .pending_wanted
+                    .insert(lease.item.candidate_id.clone(), lease.clone());
+                (lease.item.clone(), minimal)
+            })
             .collect();
-        Some((
-            folder.path.clone(),
+        Some(WantedPrepBatch {
+            root: folder.path.clone(),
             allow_remote,
             folder_healthy,
-            ps.clone(),
             items,
-        ))
+        })
     }
 
     pub fn mark_photo_revision_changed(
@@ -7228,7 +7962,7 @@ fn walk_folder_with_options(
             if platform.is_hidden_or_system(&sym_meta) {
                 return Ok(());
             }
-            let is_link = match platform.is_symlink_or_non_cloud_reparse(&abs_path, &sym_meta) {
+            let reparse = match platform.classify_entry_reparse(&abs_path, &sym_meta) {
                 Ok(v) => v,
                 Err(_) => {
                     if is_root || opts.include_software_packages {
@@ -7240,6 +7974,7 @@ fn walk_folder_with_options(
                     return Ok(());
                 }
             };
+            let is_link = reparse == EntryReparseKind::SymlinkOrNonCloud;
             let is_disk = is_link && platform.is_disk_mount(&abs_path);
             if is_link && !symlink_stays_inside(&canonical_root, &abs_path) {
                 // What was on a disk that is out isn't gone.
@@ -7248,9 +7983,12 @@ fn walk_folder_with_options(
                 }
                 return Ok(());
             }
-            let meta = if is_link {
+            let (meta, is_placeholder) = if is_link {
                 match fs::metadata(&abs_path) {
-                    Ok(target_meta) => target_meta,
+                    Ok(target_meta) => {
+                        let ph = platform.is_cloud_placeholder(&abs_path, &target_meta);
+                        (target_meta, ph)
+                    }
                     Err(err) if err.kind() == io::ErrorKind::NotFound => {
                         dir_broken_symlinks += 1;
                         return Ok(());
@@ -7266,9 +8004,8 @@ fn walk_folder_with_options(
                     }
                 }
             } else {
-                sym_meta
+                (sym_meta, reparse == EntryReparseKind::CloudPlaceholder)
             };
-            let is_placeholder = platform.is_cloud_placeholder(&abs_path, &meta);
             if rel_path.len() > 1024
                 || rel_path.contains('\\')
                 || rel_path.chars().any(char::is_control)

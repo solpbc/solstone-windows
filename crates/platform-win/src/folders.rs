@@ -18,9 +18,10 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use folders_source::{
     classify::path_starts_with_ci, CloudDownloadPauseReason, CloudFetchOutcome,
-    CloudReleaseOutcome, ConvertedImage, FileKind, FolderPlatform, ZoneIdentifier,
+    CloudReleaseOutcome, ConvertedImage, EntryReparseKind, FileKind, FolderPlatform,
+    ZoneIdentifier,
 };
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 use solstone_folder_sync::files as folder_sync;
 use solstone_folder_sync::photo_sync::PhotoPrepareFailure;
 
@@ -32,7 +33,7 @@ const MAX_PNG_CHUNKS: usize = 4_096;
 const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
 #[cfg(windows)]
 const FILE_ATTRIBUTE_SYSTEM: u32 = 0x4;
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
 #[cfg(windows)]
 const FILE_ATTRIBUTE_OFFLINE: u32 = 0x1000;
@@ -42,6 +43,12 @@ const FILE_ATTRIBUTE_RECALL_ON_OPEN: u32 = 0x0004_0000;
 const FILE_ATTRIBUTE_PINNED: u32 = 0x0008_0000;
 #[cfg(windows)]
 const FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS: u32 = 0x0040_0000;
+#[cfg(any(windows, test))]
+const IO_REPARSE_TAG_CLOUD_VALUE: u32 = 0x9000_001A;
+#[cfg(any(windows, test))]
+const IO_REPARSE_TAG_CLOUD_MASK_VALUE: u32 = 0x0000_F000;
+#[cfg(any(windows, test))]
+const IO_REPARSE_TAG_ONEDRIVE_VALUE: u32 = 0x8000_0021;
 #[cfg(windows)]
 const MAX_ZONE_ID_BYTES: u64 = 16 * 1024;
 #[cfg(windows)]
@@ -226,6 +233,35 @@ impl FolderPlatform for WindowsFolders {
         {
             let _ = (path, meta);
             false
+        }
+    }
+
+    fn classify_entry_reparse(
+        &self,
+        path: &Path,
+        sym_meta: &fs::Metadata,
+    ) -> std::io::Result<EntryReparseKind> {
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            classify_win_reparse(
+                sym_meta.file_attributes(),
+                || {
+                    cfapi::query_attribute_tag(path)
+                        .map(|info| (info.FileAttributes, info.ReparseTag))
+                },
+                cfapi::is_partial_cloud_placeholder,
+            )
+        }
+        #[cfg(not(windows))]
+        {
+            if self.is_symlink_or_non_cloud_reparse(path, sym_meta)? {
+                Ok(EntryReparseKind::SymlinkOrNonCloud)
+            } else if self.is_cloud_placeholder(path, sym_meta) {
+                Ok(EntryReparseKind::CloudPlaceholder)
+            } else {
+                Ok(EntryReparseKind::Regular)
+            }
         }
     }
 
@@ -502,12 +538,46 @@ fn attrs_are_online_only(attrs: u32) -> bool {
         != 0
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 fn is_cloud_reparse_tag(tag: u32) -> bool {
-    use windows::Win32::System::SystemServices::{
-        IO_REPARSE_TAG_CLOUD, IO_REPARSE_TAG_CLOUD_MASK, IO_REPARSE_TAG_ONEDRIVE,
-    };
-    (tag & !IO_REPARSE_TAG_CLOUD_MASK) == IO_REPARSE_TAG_CLOUD || tag == IO_REPARSE_TAG_ONEDRIVE
+    (tag & !IO_REPARSE_TAG_CLOUD_MASK_VALUE) == IO_REPARSE_TAG_CLOUD_VALUE
+        || tag == IO_REPARSE_TAG_ONEDRIVE_VALUE
+}
+
+/// Pure Windows reparse/cloud-placeholder classifier. When
+/// `FILE_ATTRIBUTE_REPARSE_POINT` is set, the reparse tag is always inspected
+/// before any online-only/placeholder check so an offline-attributed symlink
+/// or junction still classifies as `SymlinkOrNonCloud` and stays root-confined.
+#[cfg(any(windows, test))]
+fn classify_win_reparse(
+    sym_attrs: u32,
+    query_tag: impl FnOnce() -> std::io::Result<(u32, u32)>,
+    is_partial_cloud: impl FnOnce(u32, u32) -> bool,
+) -> std::io::Result<EntryReparseKind> {
+    if sym_attrs & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+        let (tag_attrs, reparse_tag) = query_tag()?;
+        if tag_attrs & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            if !is_cloud_reparse_tag(reparse_tag) {
+                return Ok(EntryReparseKind::SymlinkOrNonCloud);
+            }
+            if folder_sync::attrs_are_placeholder(tag_attrs)
+                || is_partial_cloud(tag_attrs, reparse_tag)
+            {
+                return Ok(EntryReparseKind::CloudPlaceholder);
+            }
+            return Ok(EntryReparseKind::CloudHydrated);
+        }
+        return Ok(if folder_sync::attrs_are_placeholder(tag_attrs) {
+            EntryReparseKind::CloudPlaceholder
+        } else {
+            EntryReparseKind::Regular
+        });
+    }
+    Ok(if folder_sync::attrs_are_placeholder(sym_attrs) {
+        EntryReparseKind::CloudPlaceholder
+    } else {
+        EntryReparseKind::Regular
+    })
 }
 
 #[cfg(windows)]
@@ -705,10 +775,7 @@ mod cfapi {
         }
     }
 
-    pub(super) fn is_dehydrated_placeholder(attrs: u32, reparse_tag: u32) -> bool {
-        if attrs_are_online_only(attrs) {
-            return true;
-        }
+    pub(super) fn is_partial_cloud_placeholder(attrs: u32, reparse_tag: u32) -> bool {
         if attrs & FILE_ATTRIBUTE_REPARSE_POINT != 0 && is_cloud_reparse_tag(reparse_tag) {
             // SAFETY: pure attribute/tag bit inspection inside cldapi.dll.
             let state = unsafe { CfGetPlaceholderStateFromAttributeTag(attrs, reparse_tag) };
@@ -718,6 +785,10 @@ mod cfapi {
                     != 0;
         }
         false
+    }
+
+    pub(super) fn is_dehydrated_placeholder(attrs: u32, reparse_tag: u32) -> bool {
+        attrs_are_online_only(attrs) || is_partial_cloud_placeholder(attrs, reparse_tag)
     }
 
     pub(super) fn handle_attribute_tag(handle: HANDLE) -> io::Result<FILE_ATTRIBUTE_TAG_INFO> {
@@ -1531,10 +1602,16 @@ mod win_tests {
                     }],
                 );
 
-                let (prep_root, allow_remote, healthy, mut ps_snap, wanted_items) = engine
+                let folders_source::WantedPrepBatch {
+                    root: prep_root,
+                    allow_remote,
+                    folder_healthy: healthy,
+                    mut items,
+                } = engine
                     .photo_wanted_prep_context(&id, false, true)
                     .expect("prep context");
-                assert!(allow_remote && healthy && wanted_items.len() == 1);
+                assert!(allow_remote && healthy && items.len() == 1);
+                let (wanted_item, mut ps_snap) = items.remove(0);
 
                 let sd_sidecar = state_dir.clone();
                 let fid_sidecar = id.clone();
@@ -1554,7 +1631,7 @@ mod win_tests {
                 let prepared = ps_snap.prepare_wanted_upload(
                     &edge,
                     &prep_root,
-                    &wanted_items[0],
+                    &wanted_item,
                     allow_remote,
                     healthy,
                 );
@@ -2948,5 +3025,107 @@ mod png_marker_tests {
         many.extend_from_slice(&png_chunk(b"iTXt", b"Microsoft.GameDVR.Late\0x"));
         many.extend_from_slice(&png_chunk(b"IEND", &[]));
         assert!(!png_has_game_bar_marker_bounded(&mut Cursor::new(many)));
+    }
+
+    #[test]
+    fn classify_win_reparse_handles_cloud_symlinks_offline_and_concurrent_removal() {
+        const ATTR_NORMAL: u32 = 0x80;
+        const ATTR_OFFLINE: u32 = 0x1000;
+        const TAG_SYMLINK: u32 = 0xA000_000C;
+        const TAG_CLOUD_3: u32 = IO_REPARSE_TAG_CLOUD_VALUE | 0x3000;
+
+        // 1. Regular non-reparse file never calls query_tag.
+        let mut queried = 0usize;
+        let kind = classify_win_reparse(
+            ATTR_NORMAL,
+            || {
+                queried += 1;
+                Ok((ATTR_NORMAL, 0))
+            },
+            |_, _| false,
+        )
+        .unwrap();
+        assert_eq!(kind, EntryReparseKind::Regular);
+        assert_eq!(queried, 0);
+
+        // 2. Non-reparse FILE_ATTRIBUTE_OFFLINE classifies as CloudPlaceholder without query_tag.
+        let kind = classify_win_reparse(
+            ATTR_OFFLINE,
+            || {
+                queried += 1;
+                Ok((ATTR_OFFLINE, 0))
+            },
+            |_, _| false,
+        )
+        .unwrap();
+        assert_eq!(kind, EntryReparseKind::CloudPlaceholder);
+        assert_eq!(queried, 0);
+
+        // 3. Hydrated cloud reparse entry queries tag once and returns CloudHydrated.
+        let kind = classify_win_reparse(
+            FILE_ATTRIBUTE_REPARSE_POINT,
+            || {
+                queried += 1;
+                Ok((FILE_ATTRIBUTE_REPARSE_POINT, TAG_CLOUD_3))
+            },
+            |_, _| false,
+        )
+        .unwrap();
+        assert_eq!(kind, EntryReparseKind::CloudHydrated);
+        assert_eq!(queried, 1);
+
+        // 4. Dehydrated cloud reparse via attrs_are_placeholder == true.
+        let kind = classify_win_reparse(
+            FILE_ATTRIBUTE_REPARSE_POINT,
+            || Ok((FILE_ATTRIBUTE_REPARSE_POINT | ATTR_OFFLINE, TAG_CLOUD_3)),
+            |_, _| false,
+        )
+        .unwrap();
+        assert_eq!(kind, EntryReparseKind::CloudPlaceholder);
+
+        // 5. Dehydrated cloud reparse via CfApi partial-state predicate (attrs_are_placeholder == false).
+        let kind = classify_win_reparse(
+            FILE_ATTRIBUTE_REPARSE_POINT,
+            || Ok((FILE_ATTRIBUTE_REPARSE_POINT, IO_REPARSE_TAG_ONEDRIVE_VALUE)),
+            |_, _| true,
+        )
+        .unwrap();
+        assert_eq!(kind, EntryReparseKind::CloudPlaceholder);
+
+        // 6. Offline-attributed symlink MUST classify as SymlinkOrNonCloud, never CloudPlaceholder!
+        let kind = classify_win_reparse(
+            FILE_ATTRIBUTE_REPARSE_POINT | ATTR_OFFLINE,
+            || Ok((FILE_ATTRIBUTE_REPARSE_POINT | ATTR_OFFLINE, TAG_SYMLINK)),
+            |_, _| true,
+        )
+        .unwrap();
+        assert_eq!(kind, EntryReparseKind::SymlinkOrNonCloud);
+
+        // 7. Concurrent reparse removal between symlink_metadata and query_attribute_tag.
+        let kind = classify_win_reparse(
+            FILE_ATTRIBUTE_REPARSE_POINT,
+            || Ok((ATTR_NORMAL, 0)),
+            |_, _| true,
+        )
+        .unwrap();
+        assert_eq!(kind, EntryReparseKind::Regular);
+        let kind = classify_win_reparse(
+            FILE_ATTRIBUTE_REPARSE_POINT,
+            || Ok((ATTR_OFFLINE, 0)),
+            |_, _| false,
+        )
+        .unwrap();
+        assert_eq!(kind, EntryReparseKind::CloudPlaceholder);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn cloud_reparse_tag_constants_match_windows_sdk() {
+        use windows::Win32::System::SystemServices::{
+            IO_REPARSE_TAG_CLOUD, IO_REPARSE_TAG_CLOUD_MASK, IO_REPARSE_TAG_ONEDRIVE,
+        };
+        assert_eq!(IO_REPARSE_TAG_CLOUD_VALUE, IO_REPARSE_TAG_CLOUD);
+        assert_eq!(IO_REPARSE_TAG_CLOUD_MASK_VALUE, IO_REPARSE_TAG_CLOUD_MASK);
+        assert_eq!(IO_REPARSE_TAG_ONEDRIVE_VALUE, IO_REPARSE_TAG_ONEDRIVE);
     }
 }

@@ -812,7 +812,11 @@ async fn run_loop<T: FolderTransport>(
             let _ = folder_worker::with_state(&mut state, move |eng| apply_action(eng, req)).await;
         }
     }
-    let _ = folder_worker::with_state(&mut state, |eng| eng.save_what_is_owed()).await;
+    let _ = folder_worker::with_state(&mut state, |eng| {
+        eng.save_what_is_owed();
+        eng.flush_deferred_writes();
+    })
+    .await;
 }
 
 /// Hydrate folder capability, photo capability, and supported-extension list
@@ -1583,8 +1587,14 @@ async fn sync_folder_photos<T: FolderTransport>(
         .ok()
         .flatten()
         .flatten();
-        if let Some((root, allow_remote, folder_healthy, ps_snapshot, items)) = prep_ctx {
-            for item in items {
+        if let Some(batch) = prep_ctx {
+            let crate::engine::WantedPrepBatch {
+                root,
+                allow_remote,
+                folder_healthy,
+                items,
+            } = batch;
+            for (item, mut ps_prep) in items {
                 if wake.restart_pending()
                     || paused()
                     || !commands.is_empty()
@@ -1615,7 +1625,6 @@ async fn sync_folder_photos<T: FolderTransport>(
                     }
                 });
                 let root_prep = root.clone();
-                let mut ps_prep = ps_snapshot.clone();
                 let item_prep = item.clone();
                 let prepare = tokio::task::spawn_blocking(move || {
                     let edge = PlatformPhotoEdge::new(plat, counters, Some(on_hydrated));
@@ -1918,7 +1927,7 @@ async fn publish_snapshot<T: FolderTransport>(
 
     let changed = {
         let mut guard = published.lock().unwrap_or_else(|p| p.into_inner());
-        let diff = guard.doc != next.doc
+        let diff = docs_differ_meaningfully(&guard.doc, &next.doc)
             || guard.declarations != next.declarations
             || guard.sealed_waiting != next.sealed_waiting;
         *guard = next.clone();
@@ -1929,4 +1938,173 @@ async fn publish_snapshot<T: FolderTransport>(
         let _ = changes_tx.send(*rev);
     }
     next.doc
+}
+
+/// Compare two published folder documents while treating `Some(_) -> Some(_)`
+/// advances of `FolderSummary::last_checked_ms` as non-notifying. Uses
+/// exhaustive destructuring on both structs so adding a new field is a compile
+/// error rather than a silent notification drop.
+pub(crate) fn docs_differ_meaningfully(prev: &FoldersDocument, next: &FoldersDocument) -> bool {
+    let FoldersDocument {
+        v: p_v,
+        folders: p_folders,
+        facets: p_facets,
+        facets_state: p_facets_state,
+        computer_paused: p_computer_paused,
+        paired: p_paired,
+        offline: p_offline,
+        journal_lists: p_journal_lists,
+        journal_lists_folder_photos: p_journal_lists_folder_photos,
+        choice_unsaved: p_choice_unsaved,
+        add_refused: p_add_refused,
+    } = prev;
+    let FoldersDocument {
+        v: n_v,
+        folders: n_folders,
+        facets: n_facets,
+        facets_state: n_facets_state,
+        computer_paused: n_computer_paused,
+        paired: n_paired,
+        offline: n_offline,
+        journal_lists: n_journal_lists,
+        journal_lists_folder_photos: n_journal_lists_folder_photos,
+        choice_unsaved: n_choice_unsaved,
+        add_refused: n_add_refused,
+    } = next;
+
+    if p_v != n_v
+        || p_facets != n_facets
+        || p_facets_state != n_facets_state
+        || p_computer_paused != n_computer_paused
+        || p_paired != n_paired
+        || p_offline != n_offline
+        || p_journal_lists != n_journal_lists
+        || p_journal_lists_folder_photos != n_journal_lists_folder_photos
+        || p_choice_unsaved != n_choice_unsaved
+        || p_add_refused != n_add_refused
+        || p_folders.len() != n_folders.len()
+    {
+        return true;
+    }
+
+    p_folders
+        .iter()
+        .zip(n_folders.iter())
+        .any(|(a, b)| folder_summaries_differ_meaningfully(a, b))
+}
+
+fn folder_summaries_differ_meaningfully(
+    prev: &crate::types::FolderSummary,
+    next: &crate::types::FolderSummary,
+) -> bool {
+    let crate::types::FolderSummary {
+        id: p_id,
+        name: p_name,
+        path: p_path,
+        label: p_label,
+        mode: p_mode,
+        returning: p_returning,
+        kinds: p_kinds,
+        facet: p_facet,
+        overlap: p_overlap,
+        attention: p_attention,
+        preview: p_preview,
+        progress: p_progress,
+        waiting: p_waiting,
+        items_taken_in: p_items_taken_in,
+        last_taken_in_ms: p_last_taken_in_ms,
+        last_checked_ms: p_last_checked_ms,
+        cant_read: p_cant_read,
+        fallback_to_details: p_fallback_to_details,
+        journal_lists: p_journal_lists,
+        paused_by_computer: p_paused_by_computer,
+        is_cloud_folder: p_is_cloud_folder,
+        downloads_from_cloud: p_downloads_from_cloud,
+        cloud_waiting: p_cloud_waiting,
+        cloud_waiting_bytes: p_cloud_waiting_bytes,
+        cloud_pause_reason: p_cloud_pause_reason,
+        include_software_packages: p_include_software_packages,
+        excluded_packages: p_excluded_packages,
+        software_packages_rechecking: p_software_packages_rechecking,
+        photo_path_opted_in: p_photo_path_opted_in,
+        photo_interpretation: p_photo_interpretation,
+        keep_originals: p_keep_originals,
+        photo_history_opted_in: p_photo_history_opted_in,
+        has_held_out_photo_history: p_has_held_out_photo_history,
+        older_photo_history_scanned: p_older_photo_history_scanned,
+        photo_status: p_photo_status,
+    } = prev;
+    let crate::types::FolderSummary {
+        id: n_id,
+        name: n_name,
+        path: n_path,
+        label: n_label,
+        mode: n_mode,
+        returning: n_returning,
+        kinds: n_kinds,
+        facet: n_facet,
+        overlap: n_overlap,
+        attention: n_attention,
+        preview: n_preview,
+        progress: n_progress,
+        waiting: n_waiting,
+        items_taken_in: n_items_taken_in,
+        last_taken_in_ms: n_last_taken_in_ms,
+        last_checked_ms: n_last_checked_ms,
+        cant_read: n_cant_read,
+        fallback_to_details: n_fallback_to_details,
+        journal_lists: n_journal_lists,
+        paused_by_computer: n_paused_by_computer,
+        is_cloud_folder: n_is_cloud_folder,
+        downloads_from_cloud: n_downloads_from_cloud,
+        cloud_waiting: n_cloud_waiting,
+        cloud_waiting_bytes: n_cloud_waiting_bytes,
+        cloud_pause_reason: n_cloud_pause_reason,
+        include_software_packages: n_include_software_packages,
+        excluded_packages: n_excluded_packages,
+        software_packages_rechecking: n_software_packages_rechecking,
+        photo_path_opted_in: n_photo_path_opted_in,
+        photo_interpretation: n_photo_interpretation,
+        keep_originals: n_keep_originals,
+        photo_history_opted_in: n_photo_history_opted_in,
+        has_held_out_photo_history: n_has_held_out_photo_history,
+        older_photo_history_scanned: n_older_photo_history_scanned,
+        photo_status: n_photo_status,
+    } = next;
+
+    p_id != n_id
+        || p_name != n_name
+        || p_path != n_path
+        || p_label != n_label
+        || p_mode != n_mode
+        || p_returning != n_returning
+        || p_kinds != n_kinds
+        || p_facet != n_facet
+        || p_overlap != n_overlap
+        || p_attention != n_attention
+        || p_preview != n_preview
+        || p_progress != n_progress
+        || p_waiting != n_waiting
+        || p_items_taken_in != n_items_taken_in
+        || p_last_taken_in_ms != n_last_taken_in_ms
+        || p_last_checked_ms.is_some() != n_last_checked_ms.is_some()
+        || p_cant_read != n_cant_read
+        || p_fallback_to_details != n_fallback_to_details
+        || p_journal_lists != n_journal_lists
+        || p_paused_by_computer != n_paused_by_computer
+        || p_is_cloud_folder != n_is_cloud_folder
+        || p_downloads_from_cloud != n_downloads_from_cloud
+        || p_cloud_waiting != n_cloud_waiting
+        || p_cloud_waiting_bytes != n_cloud_waiting_bytes
+        || p_cloud_pause_reason != n_cloud_pause_reason
+        || p_include_software_packages != n_include_software_packages
+        || p_excluded_packages != n_excluded_packages
+        || p_software_packages_rechecking != n_software_packages_rechecking
+        || p_photo_path_opted_in != n_photo_path_opted_in
+        || p_photo_interpretation != n_photo_interpretation
+        || p_keep_originals != n_keep_originals
+        || p_photo_history_opted_in != n_photo_history_opted_in
+        || p_has_held_out_photo_history != n_has_held_out_photo_history
+        || p_older_photo_history_scanned != n_older_photo_history_scanned
+        || p_photo_status != n_photo_status
 }

@@ -74,6 +74,19 @@ pub(crate) fn is_image_path(path: &Path) -> bool {
         })
 }
 
+/// Reparse-point and Cloud Files classification for one directory entry.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum EntryReparseKind {
+    /// Ordinary non-reparse, locally resident entry.
+    Regular,
+    /// Symlink, NTFS junction, or non-cloud reparse point requiring root confinement.
+    SymlinkOrNonCloud,
+    /// Hydrated Cloud Files reparse entry (locally readable without recall).
+    CloudHydrated,
+    /// Online-only / dehydrated Cloud Files placeholder (must not be read without recall).
+    CloudPlaceholder,
+}
+
 /// Platform hooks supplied by the host app (on Windows, `platform-win`).
 pub trait FolderPlatform: Send + Sync + 'static {
     /// Current wall-clock time in UTC epoch milliseconds.
@@ -185,6 +198,23 @@ pub trait FolderPlatform: Send + Sync + 'static {
     /// Whether a file or folder entry is an online-only cloud placeholder.
     fn is_cloud_placeholder(&self, _path: &Path, meta: &fs::Metadata) -> bool {
         solstone_folder_sync::files::is_placeholder(meta)
+    }
+
+    /// Classify a directory entry's reparse-point and Cloud Files hydration state
+    /// in a single platform query so Windows walks avoid querying `FileAttributeTagInfo`
+    /// twice for hydrated cloud entries.
+    fn classify_entry_reparse(
+        &self,
+        path: &Path,
+        sym_meta: &fs::Metadata,
+    ) -> io::Result<EntryReparseKind> {
+        if self.is_symlink_or_non_cloud_reparse(path, sym_meta)? {
+            Ok(EntryReparseKind::SymlinkOrNonCloud)
+        } else if self.is_cloud_placeholder(path, sym_meta) {
+            Ok(EntryReparseKind::CloudPlaceholder)
+        } else {
+            Ok(EntryReparseKind::Regular)
+        }
     }
 
     /// Whether `path` sits inside a registered Cloud Files sync root (for example
@@ -413,10 +443,12 @@ impl PlatformPhotoEdge {
             if self.platform.is_hidden_or_system(&dir_meta) {
                 return Err(PhotoPrepareFailure::Missing);
             }
-            let dir_link = self
-                .platform
-                .is_symlink_or_non_cloud_reparse(&current, &dir_meta)
-                .map_err(|err| PhotoPrepareFailure::Unavailable(err.to_string()))?;
+            let dir_link = matches!(
+                self.platform
+                    .classify_entry_reparse(&current, &dir_meta)
+                    .map_err(|err| PhotoPrepareFailure::Unavailable(err.to_string()))?,
+                EntryReparseKind::SymlinkOrNonCloud
+            );
             if dir_link && !symlink_stays_inside(&canonical_root, &current) {
                 return Err(PhotoPrepareFailure::Missing);
             }
@@ -433,23 +465,26 @@ impl PlatformPhotoEdge {
         if self.platform.is_hidden_or_system(&sym_meta) {
             return Err(PhotoPrepareFailure::Missing);
         }
-        let is_link = self
+        let reparse = self
             .platform
-            .is_symlink_or_non_cloud_reparse(&abs_path, &sym_meta)
+            .classify_entry_reparse(&abs_path, &sym_meta)
             .map_err(|err| PhotoPrepareFailure::Unavailable(err.to_string()))?;
+        let is_link = reparse == EntryReparseKind::SymlinkOrNonCloud;
         if is_link && !symlink_stays_inside(&canonical_root, &abs_path) {
             return Err(PhotoPrepareFailure::Missing);
         }
-        let meta = if is_link {
-            fs::metadata(&abs_path).map_err(|err| {
+        let (meta, is_placeholder) = if is_link {
+            let target_meta = fs::metadata(&abs_path).map_err(|err| {
                 if err.kind() == io::ErrorKind::NotFound {
                     PhotoPrepareFailure::Missing
                 } else {
                     PhotoPrepareFailure::Unavailable(err.to_string())
                 }
-            })?
+            })?;
+            let ph = self.platform.is_cloud_placeholder(&abs_path, &target_meta);
+            (target_meta, ph)
         } else {
-            sym_meta
+            (sym_meta, reparse == EntryReparseKind::CloudPlaceholder)
         };
         if !meta.is_file() {
             return Err(PhotoPrepareFailure::Missing);
@@ -457,7 +492,6 @@ impl PlatformPhotoEdge {
         if !path_starts_with_ci(&strip_verbatim_prefix(&abs_path), &canonical_root) {
             return Err(PhotoPrepareFailure::Missing);
         }
-        let is_placeholder = self.platform.is_cloud_placeholder(&abs_path, &meta);
         Ok((abs_path, meta, is_placeholder))
     }
 

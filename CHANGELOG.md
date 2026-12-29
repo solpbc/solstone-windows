@@ -10,6 +10,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 - if your windows language is Marathi, the solstone app now shows in Marathi.
 
+### Fixed
+
+- for folders you've added, the solstone app no longer writes to disk every few seconds while nothing in them has changed. setting up a large folder also does less work, cloud-backed folders make fewer disk checks, and preparing photos for your journal from a large folder uses less memory.
+
 ## [2.0.88] - 2026-12-29
 
 ### Changed

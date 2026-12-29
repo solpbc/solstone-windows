@@ -23,14 +23,15 @@ pub use engine::{
     CLOUD_CHECK_BUDGET, CLOUD_FAILURE_BACKOFF_MS, CLOUD_FILE_SET_ASIDE_MS,
     CLOUD_MAX_FILES_PER_CHECK, CLOUD_PER_FILE_TIMEOUT, CLOUD_RELEASE_MAX_PER_PASS,
     CLOUD_RELEASE_MAX_RETRIES, CLOUD_RELEASE_RETRY_MS, CloudReleaseJob, DeliveryOutcome, Engine,
-    ExistingFiles, IntakeHook, MAX_ESTIMATE_ITEMS, MAX_UPLOAD_CONTENT_PARTS, OverlapContext,
-    PendingEvent, PendingPhotoProbePlan, SegmentDelivery, SentParts, StagedContentFile,
-    record_photo_cloud_hydrated_sidecar, stage_delivery, stage_with_parts,
-    walk_existing_files_for_opt_in, walk_existing_files_for_opt_in_with_options,
+    ExistingFiles, INVENTORY_THROUGH_CHECKPOINT_MS, IntakeHook, MAX_ESTIMATE_ITEMS,
+    MAX_UPLOAD_CONTENT_PARTS, OverlapContext, PendingEvent, PendingPhotoProbePlan, SegmentDelivery,
+    SentParts, StagedContentFile, WantedPrepBatch, record_photo_cloud_hydrated_sidecar,
+    stage_delivery, stage_with_parts, walk_existing_files_for_opt_in,
+    walk_existing_files_for_opt_in_with_options,
 };
 pub use platform::{
-    ConvertedImage, FolderPlatform, MAX_PREVIEW_SOURCE_BYTES, OnCloudHydrated, PhotoStamp,
-    PlatformPhotoEdge, file_id_to_inode,
+    ConvertedImage, EntryReparseKind, FolderPlatform, MAX_PREVIEW_SOURCE_BYTES, OnCloudHydrated,
+    PhotoStamp, PlatformPhotoEdge, file_id_to_inode,
 };
 pub use screenshots_source::Span;
 pub use solstone_folder_sync::photo_contract::{FolderInterpretation, PhotoCollectionStatus};
@@ -12378,5 +12379,1222 @@ mod tests {
                 .any(|item| item.rel_path.starts_with("sdk/")),
             "readable images under preserved sdk must never leak into photo_state.items"
         );
+    }
+
+    #[test]
+    fn inspect_inventory_depth_isolation_and_fail_closed_schema_drift() {
+        use serde::Serialize;
+        use solstone_folder_sync::arrival::{Arrival, Inventory};
+
+        let mut inv = Inventory::default();
+        let fp_empty = engine::inspect_inventory(&inv).expect("empty inventory inspects");
+        assert_eq!(fp_empty.through, None);
+
+        // Complete walk sets through = Some(1000); structural digest must change on None -> Some.
+        let empty = BTreeSet::new();
+        inv.finish(1_000, true, &empty, &empty, |_| false);
+        let fp1 = engine::inspect_inventory(&inv).expect("complete inventory inspects");
+        assert_eq!(fp1.through, Some(1_000));
+        assert_ne!(fp1.structural_digest, fp_empty.structural_digest);
+
+        // Pure through advance preserves structural_digest identically.
+        inv.finish(2_000, true, &empty, &empty, |_| false);
+        let fp2 = engine::inspect_inventory(&inv).expect("advanced inventory inspects");
+        assert_eq!(fp2.through, Some(2_000));
+        assert_eq!(fp2.structural_digest, fp1.structural_digest);
+
+        // A file literally named "through" in skipped, settling, or outside must NEVER
+        // corrupt top-level `through` and MUST change `structural_digest`.
+        let mut with_skipped = inv.clone();
+        with_skipped.skipped("through");
+        let fp_sk = engine::inspect_inventory(&with_skipped).unwrap();
+        assert_eq!(fp_sk.through, Some(2_000));
+        assert_ne!(fp_sk.structural_digest, fp2.structural_digest);
+
+        let mut with_settling = inv.clone();
+        with_settling.defer(
+            "through",
+            Arrival {
+                already_there: Some(false),
+                at_ms: 2_000,
+            },
+        );
+        let fp_st = engine::inspect_inventory(&with_settling).unwrap();
+        assert_eq!(fp_st.through, Some(2_000));
+        assert_ne!(fp_st.structural_digest, fp2.structural_digest);
+
+        let mut with_outside = inv.clone();
+        let outside = BTreeSet::from(["through".to_owned()]);
+        with_outside.finish(2_000, true, &outside, &empty, |_| false);
+        let fp_out = engine::inspect_inventory(&with_outside).unwrap();
+        assert_eq!(fp_out.through, Some(2_000));
+        assert_ne!(fp_out.structural_digest, fp2.structural_digest);
+
+        // Schema drift: missing top-level "through" or wrong-typed "through" fails closed.
+        #[derive(Serialize)]
+        struct MissingThrough {
+            skipped: Vec<String>,
+        }
+        assert!(engine::inspect_inventory_value(&MissingThrough { skipped: vec![] }).is_err());
+
+        #[derive(Serialize)]
+        struct WrongThroughType {
+            through: Option<String>,
+        }
+        assert!(
+            engine::inspect_inventory_value(&WrongThroughType {
+                through: Some("1000".to_owned()),
+            })
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn deferred_inventory_through_skips_idle_rewrites_checkpoints_and_persists_structural_changes()
+    {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("Watched");
+        let state = tmp.path().join("state");
+        fs::create_dir_all(&root).unwrap();
+        let t0 = 1_795_689_610_000i64;
+        let platform = FakePlatform::new(t0, 0, tmp.path().to_path_buf());
+
+        let write_at = |name: &str, body: &[u8], ms: i64| {
+            let p = root.join(name);
+            if let Some(parent) = p.parent() {
+                fs::create_dir_all(parent).unwrap();
+            }
+            fs::write(&p, body).unwrap();
+            let at = std::time::UNIX_EPOCH + std::time::Duration::from_millis(ms as u64);
+            fs::File::options()
+                .write(true)
+                .open(p)
+                .unwrap()
+                .set_modified(at)
+                .unwrap();
+        };
+
+        write_at("existing.md", b"hello\n", t0 - 60_000);
+        let mut engine = Engine::open(state.clone(), platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        // Settle initial state & deliver pending.
+        platform.advance_ms(310_000);
+        while let Some(d) = engine.next_delivery(false) {
+            engine.record_outcome(&d, DeliveryOutcome::Delivered);
+        }
+        engine.scan_all();
+        let ledger_path = state.join("ledger.json");
+        let baseline_bytes = fs::read(&ledger_path).unwrap();
+        let scan0_ms = platform.now_ms();
+
+        // 10 consecutive clock-advancing idle scans within < 15 minutes must NOT rewrite ledger.json.
+        for _ in 0..10 {
+            platform.advance_ms(5_000);
+            engine.scan_all();
+            assert!(!engine.owes_a_retry());
+            assert_eq!(
+                fs::read(&ledger_path).unwrap(),
+                baseline_bytes,
+                "idle scan with only inventory.through advancing must not rewrite ledger.json"
+            );
+        }
+        let scan10_ms = platform.now_ms();
+        assert!(scan10_ms > scan0_ms);
+
+        // In-memory inventory.through DID advance: a file copied in with mtime between scan0 and scan10
+        // gets at_ms == now_ms (proving in-memory sight_ci parity).
+        let mid_mtime = scan0_ms + 15_000;
+        let in_mem_sight = engine.folders()[0].inventory.sight_ci(
+            "copied.bin",
+            mid_mtime,
+            scan10_ms + 5_000,
+            false,
+        );
+        assert_eq!(in_mem_sight.already_there, Some(false));
+        assert_eq!(in_mem_sight.at_ms, scan10_ms + 5_000);
+
+        // Advancing >= 15 minutes triggers a checkpoint write.
+        platform.advance_ms(INVENTORY_THROUGH_CHECKPOINT_MS);
+        engine.scan_all();
+        let checkpoint_bytes = fs::read(&ledger_path).unwrap();
+        assert_ne!(checkpoint_bytes, baseline_bytes);
+
+        // Backward system clock step (now_ms < persisted_through) persists immediately.
+        platform.ms.fetch_sub(60_000, Ordering::SeqCst);
+        engine.scan_all();
+        let backward_bytes = fs::read(&ledger_path).unwrap();
+        assert_ne!(backward_bytes, checkpoint_bytes);
+
+        // Isolated structural changes persist immediately within < 15 minutes:
+        // (a) settling: brand-new file with recent mtime enters inventory.settling.
+        platform.advance_ms(5_000);
+        let settle_t = platform.now_ms();
+        write_at("fresh.md", b"brand new\n", settle_t);
+        engine.scan_all();
+        let after_settling = fs::read(&ledger_path).unwrap();
+        assert_ne!(after_settling, backward_bytes);
+        // Settle and deliver fresh.md so skipped/outside tests start clean.
+        platform.advance_ms(310_000);
+        engine.scan_all();
+        while let Some(d) = engine.next_delivery(false) {
+            engine.record_outcome(&d, DeliveryOutcome::Delivered);
+        }
+        let clean_bytes = fs::read(&ledger_path).unwrap();
+
+        // (b) skipped: disable "other" kind, add settled .bin so it enters inventory.skipped.
+        engine.set_kinds(
+            &id,
+            FolderKinds {
+                other: false,
+                ..FolderKinds::default()
+            },
+        );
+        let before_skipped = fs::read(&ledger_path).unwrap();
+        assert_ne!(before_skipped, clean_bytes);
+        platform.advance_ms(5_000);
+        write_at("ignored.bin", b"bin", platform.now_ms() - 60_000);
+        engine.scan_all();
+        let after_skipped = fs::read(&ledger_path).unwrap();
+        assert_ne!(after_skipped, before_skipped);
+
+        // (c) outside: inject a reparse error on a child entry so unreachable_prefixes populates outside.
+        platform.advance_ms(5_000);
+        write_at("flaky.md", b"hi\n", platform.now_ms() - 60_000);
+        platform
+            .reparse_errors
+            .lock()
+            .unwrap()
+            .insert(classify::normalize_path(&root.join("flaky.md")));
+        engine.scan_all();
+        let after_outside = fs::read(&ledger_path).unwrap();
+        assert_ne!(after_outside, after_skipped);
+        platform.reparse_errors.lock().unwrap().clear();
+        engine.scan_all();
+
+        // (d) set_supported_list mutation persists immediately even within < 15 minutes.
+        engine.set_kinds(&id, FolderKinds::default());
+        write_at("reclass.xyz", b"plain text\n", platform.now_ms() - 60_000);
+        platform.advance_ms(5_000);
+        engine.scan_all();
+        assert_eq!(
+            engine.folders()[0]
+                .pending
+                .iter()
+                .find(|ev| ev.rel_path == "reclass.xyz")
+                .map(|ev| (ev.kind, ev.delivery)),
+            Some((FileKind::Other, DeliveryMode::MetadataOnly))
+        );
+        let before_sup = fs::read(&ledger_path).unwrap();
+        let mut next_sup = SupportedList::default();
+        next_sup.note_extensions.insert("xyz".to_owned());
+        engine.set_supported_list(next_sup);
+        let after_sup = fs::read(&ledger_path).unwrap();
+        assert_ne!(after_sup, before_sup);
+        let reopened = Engine::open(state.clone(), platform.clone());
+        assert_eq!(
+            reopened.folders()[0]
+                .pending
+                .iter()
+                .find(|ev| ev.rel_path == "reclass.xyz")
+                .map(|ev| (ev.kind, ev.delivery)),
+            Some((FileKind::Note, DeliveryMode::Content))
+        );
+
+        // (e) Local touch/edit of a tracked file (same-hash mtime bump) must persist immediately
+        // even within < 15 minutes.
+        write_at("existing.md", b"hello\n", platform.now_ms() - 60_000);
+        platform.advance_ms(5_000);
+        engine.scan_all();
+        let before_touch = fs::read(&ledger_path).unwrap();
+        let new_mtime = platform.now_ms() - 10_000;
+        write_at("existing.md", b"hello\n", new_mtime);
+        platform.advance_ms(5_000);
+        engine.scan_all();
+        assert_ne!(
+            fs::read(&ledger_path).unwrap(),
+            before_touch,
+            "mtime update on a tracked file must persist immediately"
+        );
+
+        // (f) Unmatched disappeared delivered file with has_other == true (a -> b offline,
+        // new a created and scanned, then b deleted before rename sent) must persist immediately.
+        platform.set_file_id("dup_a.bin", "id:dup-rename");
+        write_at("dup_a.bin", b"orig", platform.now_ms() - 60_000);
+        platform.advance_ms(310_000);
+        engine.scan_all();
+        while let Some(d) = engine.next_delivery(false) {
+            engine.record_outcome(&d, DeliveryOutcome::Delivered);
+        }
+        platform.set_file_id("dup_b.bin", "id:dup-rename");
+        fs::rename(root.join("dup_a.bin"), root.join("dup_b.bin")).unwrap();
+        platform.advance_ms(5_000);
+        engine.scan_all();
+        platform.set_file_id("dup_a.bin", "id:dup-replacement");
+        write_at("dup_a.bin", b"replacement", platform.now_ms() - 60_000);
+        platform.advance_ms(5_000);
+        engine.scan_all();
+        let before_disappear = fs::read(&ledger_path).unwrap();
+        fs::remove_file(root.join("dup_b.bin")).unwrap();
+        platform.advance_ms(5_000);
+        engine.scan_all();
+        assert_ne!(
+            fs::read(&ledger_path).unwrap(),
+            before_disappear,
+            "removing a disappeared tracked file must persist immediately"
+        );
+        let reopened_after_del = Engine::open(state, platform);
+        assert!(
+            !reopened_after_del.folders()[0]
+                .files
+                .contains_key("dup_b.bin")
+        );
+
+        // (g) Incomplete walk (through: None -> None) must NOT rewrite ledger.json on idle scans,
+        // and an isolated through: None -> Some(_) completion (identical structural digest) MUST persist immediately.
+        let root2 = tmp.path().join("Incomplete");
+        let state2 = tmp.path().join("state2");
+        fs::create_dir_all(&root2).unwrap();
+        fs::write(root2.join("blocked.md"), b"blocked\n").unwrap();
+        let platform2 = FakePlatform::new(t0, 0, tmp.path().to_path_buf());
+        platform2
+            .reparse_errors
+            .lock()
+            .unwrap()
+            .insert(classify::normalize_path(&root2.join("blocked.md")));
+        let mut engine2 = Engine::open(state2.clone(), platform2.clone());
+        let id2 = engine2.begin_setup(&root2, None).unwrap();
+        engine2.confirm_folder(&id2, Span::Nothing).unwrap();
+        platform2.advance_ms(5_000);
+        engine2.scan_all();
+        assert_eq!(
+            engine::inspect_inventory(&engine2.folders()[0].inventory)
+                .unwrap()
+                .through,
+            None
+        );
+        let ledger2_path = state2.join("ledger.json");
+        let incomplete_bytes = fs::read(&ledger2_path).unwrap();
+        for _ in 0..5 {
+            platform2.advance_ms(5_000);
+            engine2.scan_all();
+            assert_eq!(
+                engine::inspect_inventory(&engine2.folders()[0].inventory)
+                    .unwrap()
+                    .through,
+                None
+            );
+            assert_eq!(
+                fs::read(&ledger2_path).unwrap(),
+                incomplete_bytes,
+                "stable incomplete walk (through: None -> None) must not rewrite ledger.json"
+            );
+        }
+
+        // Repoint to an empty clean folder: resets persisted inventory to Default (through: None,
+        // empty structural sets), so the next scan tests an isolated None -> Some(_) transition.
+        platform2.reparse_errors.lock().unwrap().clear();
+        let root3 = tmp.path().join("CleanEmpty");
+        fs::create_dir_all(&root3).unwrap();
+        engine2.repoint_folder(&id2, &root3).unwrap();
+        assert_eq!(
+            engine::inspect_inventory(&engine2.folders()[0].inventory)
+                .unwrap()
+                .through,
+            None
+        );
+        let before_none_to_some = fs::read(&ledger2_path).unwrap();
+        platform2.advance_ms(5_000);
+        engine2.scan_all();
+        assert!(
+            engine::inspect_inventory(&engine2.folders()[0].inventory)
+                .unwrap()
+                .through
+                .is_some()
+        );
+        assert_ne!(
+            fs::read(&ledger2_path).unwrap(),
+            before_none_to_some,
+            "isolated through: None -> Some(_) completion must persist immediately"
+        );
+        let reopened2 = Engine::open(state2, platform2);
+        assert!(
+            engine::inspect_inventory(&reopened2.folders()[0].inventory)
+                .unwrap()
+                .through
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn failed_structural_save_retries_on_subsequent_scan_and_flush_deferred_guards_faults() {
+        let mut f = PhotoFolder::new();
+        let ledger_path = f.tmp.path().join("state/ledger.json");
+        f.engine.scan_all();
+        let settled_bytes = fs::read(&ledger_path).unwrap();
+
+        // Defer a through-only advance, then block saves and trigger a structural change (settling).
+        f.platform.advance_ms(5_000);
+        f.engine.scan_all();
+        assert_eq!(fs::read(&ledger_path).unwrap(), settled_bytes);
+
+        block_saves(&f, true);
+        let now = f.platform.now_ms();
+        fs::write(f.root.join("new_note.md"), b"unsaved structural\n").unwrap();
+        let at = std::time::UNIX_EPOCH + std::time::Duration::from_millis(now as u64);
+        fs::File::options()
+            .write(true)
+            .open(f.root.join("new_note.md"))
+            .unwrap()
+            .set_modified(at)
+            .unwrap();
+        f.engine.scan_all();
+        assert!(f.engine.owes_a_retry());
+        assert_eq!(fs::read(&ledger_path).unwrap(), settled_bytes);
+
+        // Unblock saves BEFORE calling flush_deferred_writes so the disk is writable:
+        // flush_deferred_writes must still be a no-op while unsaved is set!
+        block_saves(&f, false);
+        f.engine.flush_deferred_writes();
+        assert_eq!(
+            fs::read(&ledger_path).unwrap(),
+            settled_bytes,
+            "flush_deferred_writes must not write while unsaved is set"
+        );
+        assert!(f.engine.owes_a_retry());
+
+        // Calling scan_all() directly (without save_what_is_owed first) retries and persists
+        // because persisted_inventory still holds the old on-disk fingerprint.
+        f.engine.scan_all();
+        assert_ne!(fs::read(&ledger_path).unwrap(), settled_bytes);
+        assert!(!f.engine.owes_a_retry());
+
+        // list_fault guard: corrupt ledger so Engine opens with list_fault, flush_deferred_writes is a no-op.
+        let bad_dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(bad_dir.path()).unwrap();
+        fs::write(bad_dir.path().join("ledger.json"), b"{corrupt").unwrap();
+        let faulted = Engine::open(bad_dir.path().to_path_buf(), f.platform.clone());
+        faulted.flush_deferred_writes();
+        assert_eq!(
+            fs::read(bad_dir.path().join("ledger.json")).unwrap(),
+            b"{corrupt"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn worker_shutdown_flushes_deferred_through_and_publish_snapshot_suppresses_last_checked_only()
+     {
+        use std::time::Duration;
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("SyncDir");
+        let state = tmp.path().join("state");
+        fs::create_dir_all(&root).unwrap();
+        let t0 = 1_795_689_610_000i64;
+        let platform = FakePlatform::new(t0, 0, tmp.path().to_path_buf());
+        let transport =
+            IdleTestTransport::new(true, false, Capability::Supported, Capability::NotListed);
+
+        let (handle, fut) = start(
+            state.clone(),
+            platform.clone(),
+            transport.clone(),
+            Arc::new(|| false),
+            Arc::new(OverlapContext::default),
+            None,
+        );
+        let worker = tokio::spawn(fut);
+        let mut rx = handle.state_changes();
+
+        // Top-level FoldersDocument change with ZERO folders must still emit on changes_tx.
+        for _ in 0..20 {
+            if handle.document().journal_lists == Some(true) {
+                break;
+            }
+            let _ = tokio::time::timeout(Duration::from_millis(200), rx.changed()).await;
+        }
+        assert_eq!(handle.document().journal_lists, Some(true));
+
+        let doc = handle
+            .action(FolderActionRequest::BeginSetup {
+                path: root.display().to_string(),
+                overlap: None,
+            })
+            .await;
+        let id = doc.folders[0].id.clone();
+        let _ = handle
+            .action(FolderActionRequest::Confirm {
+                id: id.clone(),
+                span: Span::All,
+            })
+            .await;
+        settle_blocking().await;
+        let t1 = t0;
+        assert_eq!(handle.document().folders[0].last_checked_ms, Some(t1));
+        let ledger_before_idle = fs::read(state.join("ledger.json")).unwrap();
+
+        // Drain any pending change notification, advance fake clock to t2 > t1, and advance
+        // paused tokio time past LOOK_EVERY (5 s) so the worker runs an idle scan without wall-clock sleep.
+        let _ = rx.borrow_and_update();
+        platform.advance_ms(30_000);
+        let t2 = platform.now_ms();
+        tokio::time::sleep(Duration::from_secs(6)).await;
+        settle_blocking().await;
+        assert_eq!(
+            handle.document().folders[0].last_checked_ms,
+            Some(t2),
+            "published document must still update last_checked_ms"
+        );
+        assert!(
+            !rx.has_changed().unwrap(),
+            "Some(t1) -> Some(t2) last_checked_ms-only advance must not emit on changes_tx"
+        );
+        assert_eq!(
+            fs::read(state.join("ledger.json")).unwrap(),
+            ledger_before_idle,
+            "deferred idle scan must not rewrite ledger.json before shutdown"
+        );
+
+        // Negative twins on docs_differ_meaningfully: None -> Some emits, non-last_checked_ms
+        // FolderSummary change on same tick as Some(t1) -> Some(t2) emits, top-level change emits.
+        let base_doc = handle.document();
+        let mut none_doc = base_doc.clone();
+        none_doc.folders[0].last_checked_ms = None;
+        assert!(worker::docs_differ_meaningfully(&none_doc, &base_doc));
+        let mut t_only = base_doc.clone();
+        t_only.folders[0].last_checked_ms = Some(t2 + 5_000);
+        assert!(!worker::docs_differ_meaningfully(&base_doc, &t_only));
+        let mut waiting_and_t = t_only.clone();
+        waiting_and_t.folders[0].waiting += 1;
+        assert!(worker::docs_differ_meaningfully(&base_doc, &waiting_and_t));
+        let mut zero_prev = FoldersDocument {
+            v: 1,
+            ..FoldersDocument::default()
+        };
+        let mut zero_next = zero_prev.clone();
+        zero_next.journal_lists_folder_photos = Some(true);
+        assert!(worker::docs_differ_meaningfully(&zero_prev, &zero_next));
+        zero_prev.offline = false;
+        zero_next = zero_prev.clone();
+        zero_next.offline = true;
+        assert!(worker::docs_differ_meaningfully(&zero_prev, &zero_next));
+        zero_next = zero_prev.clone();
+        zero_next.computer_paused = true;
+        assert!(worker::docs_differ_meaningfully(&zero_prev, &zero_next));
+
+        // Clean worker shutdown MUST flush deferred inventory.through = t2 to ledger.json.
+        handle.shutdown().await;
+        let _ = worker.await;
+        let reopened = Engine::open(state.clone(), platform.clone());
+        let sight = reopened.folders()[0].inventory.sight_ci(
+            "after_restart.bin",
+            t1 + 10_000,
+            t2 + 5_000,
+            false,
+        );
+        assert_eq!(sight.already_there, Some(false));
+        assert_eq!(
+            sight.at_ms,
+            t2 + 5_000,
+            "reopened engine must see flushed through == t2 after clean shutdown"
+        );
+    }
+
+    #[test]
+    fn record_photo_wanted_skips_save_on_identical_and_runtime_only_drift() {
+        use solstone_folder_sync::photo_contract::{
+            CollectionWantedItem, PhotoCollectionRef, PhotoDeliveryMode,
+        };
+
+        let mut f = PhotoFolder::new();
+        let id = f.id.clone();
+        let collection = PhotoCollectionRef::Folder {
+            device_cid: "dev-1".to_owned(),
+            folder_id: id.clone(),
+        };
+        let item_v1 = CollectionWantedItem {
+            candidate_id: "cand-1".to_owned(),
+            cloud_id: Some("cloud-1".to_owned()),
+            submitter_local_id: Some("local-1".to_owned()),
+            relative_path: Some("photo.jpg".to_owned()),
+            wanted_revision: "rev-1".to_owned(),
+            selection_revision: "sel-1".to_owned(),
+            delivery_mode: PhotoDeliveryMode::Preview512,
+            max_edge: Some(512),
+            max_bytes: 2 * 1024 * 1024,
+            captured_at: None,
+            reason_kind: "keep".to_owned(),
+            can_report_gone: true,
+            lease_expires_at: None,
+        };
+
+        // First call mutates pending_wanted -> persists photo_state.json.
+        f.engine.record_photo_wanted(
+            &id,
+            collection.clone(),
+            Some("sel-1".to_owned()),
+            false,
+            None,
+            vec![item_v1.clone()],
+        );
+        let state_file = f.state_file();
+        assert!(state_file.exists());
+
+        // Hydrate status so needs_immediate_photo_status_refresh starts false before drift test.
+        use solstone_folder_sync::photo_contract::{
+            FolderPhotoUpgradeState, PhotoCollectionCounts, PhotoCollectionState,
+        };
+        let status = PhotoCollectionStatus {
+            contract_version: 1,
+            collection: collection.clone(),
+            display_name: "Photos".to_owned(),
+            state: PhotoCollectionState::On,
+            substate: "steady".to_owned(),
+            interpretation: Some(FolderInterpretation::PersonalPhotoCollection),
+            keep_originals: false,
+            selection_revision: Some("sel-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: PhotoCollectionCounts::default(),
+            history_estimates: std::collections::BTreeMap::new(),
+            upgrade_state: FolderPhotoUpgradeState::SharedPhotoPathActive,
+            recognized_export: None,
+        };
+        f.engine
+            .mark_photo_status_reported(&id, "authorized".to_owned(), None, status);
+        assert!(
+            !f.engine.needs_immediate_photo_status_refresh(&id),
+            "status refresh flag must start false before drift"
+        );
+
+        // Overwrite with sentinel bytes; identical wanted response must NOT write disk.
+        let sentinel = b"SENTINEL_UNTOUCHED";
+        fs::write(&state_file, sentinel).unwrap();
+        f.engine.record_photo_wanted(
+            &id,
+            collection.clone(),
+            Some("sel-1".to_owned()),
+            false,
+            None,
+            vec![item_v1.clone()],
+        );
+        assert!(!f.engine.needs_immediate_photo_status_refresh(&id));
+        assert_eq!(
+            fs::read(&state_file).unwrap(),
+            sentinel,
+            "identical wanted response must not rewrite photo_state.json"
+        );
+
+        // Empty-wanted runtime drift (selection_revision + paused flip) sets
+        // needs_immediate_photo_status_refresh from false -> true while skipping disk write!
+        f.engine.record_photo_wanted(
+            &id,
+            collection.clone(),
+            Some("sel-2".to_owned()),
+            true,
+            None,
+            vec![],
+        );
+        assert!(f.engine.needs_immediate_photo_status_refresh(&id));
+        assert!(f.engine.photo_state(&id).unwrap().journal_paused);
+        assert_eq!(
+            fs::read(&state_file).unwrap(),
+            sentinel,
+            "empty-wanted runtime drift must not rewrite photo_state.json"
+        );
+
+        // Negative twin: changed wanted_revision DOES persist photo_state.json.
+        let mut item_v2 = item_v1;
+        item_v2.wanted_revision = "rev-2".to_owned();
+        f.engine.record_photo_wanted(
+            &id,
+            collection,
+            Some("sel-2".to_owned()),
+            false,
+            None,
+            vec![item_v2],
+        );
+        assert_ne!(
+            fs::read(&state_file).unwrap(),
+            sentinel,
+            "changed wanted_revision must persist photo_state.json"
+        );
+    }
+
+    #[test]
+    fn confirm_folder_batched_dedup_preserves_order_and_handles_2000_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("Big");
+        let state = tmp.path().join("state");
+        fs::create_dir_all(&root).unwrap();
+        let t0 = 1_795_689_610_000i64;
+        let platform = FakePlatform::new(t0, 0, tmp.path().to_path_buf());
+
+        let write_old = |name: &str, body: &[u8]| {
+            let p = root.join(name);
+            fs::write(&p, body).unwrap();
+            let at =
+                std::time::UNIX_EPOCH + std::time::Duration::from_millis((t0 - 120_000) as u64);
+            fs::File::options()
+                .write(true)
+                .open(p)
+                .unwrap()
+                .set_modified(at)
+                .unwrap();
+        };
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        // Confirm empty folder first, then seed 3 pre-existing pending entries and 2,003 files
+        // on disk before re-confirming with Span::All.
+        engine.confirm_folder(&id, Span::Nothing).unwrap();
+        assert!(engine.folders()[0].pending.is_empty());
+
+        write_old("held_note.md", b"held note\n");
+        write_old("cloud_note.md", b"cloud note");
+        write_old("meta_renamed_kept.bin", b"kept\n");
+        write_old("meta_renamed_replaced.bin", b"replaced\n");
+        for i in 0..2_000 {
+            write_old(&format!("file_{i:04}.bin"), b"x");
+        }
+        let stamp = platform.stamp_at(t0 - 60_000);
+        let mk_ev =
+            |rel: &str, verb: ActivityVerb, delivery: DeliveryMode, kind: FileKind| PendingEvent {
+                id: format!("pre-{rel}"),
+                rel_path: rel.to_owned(),
+                previous_path: (verb == ActivityVerb::Renamed).then(|| format!("old-{rel}")),
+                verb,
+                already_there: Some(true),
+                kind,
+                delivery,
+                event_ms: stamp.ms,
+                observed_ms: stamp.ms,
+                offset_s: stamp.offset_s,
+                window: stamp.window(),
+                window_end_ms: stamp.window_end_ms(),
+                metadata: PlatformMetadata {
+                    size_bytes: 5,
+                    modified_ms: stamp.ms,
+                    created_ms: Some(stamp.ms),
+                    extension: Some("bin".to_owned()),
+                    mime: None,
+                    origin_url: None,
+                    referrer_url: None,
+                    origin_domain: None,
+                    zone_id: None,
+                },
+                content_hash: None,
+                note_payload: None,
+                note_is_diff: false,
+                is_revision: false,
+                backfill: true,
+                retry_at_ms: None,
+                content_refused: false,
+                tries: 0,
+            };
+        {
+            // Re-open or inject through confirm_folder by writing ledger with seeded pending.
+            let ledger_path = engine.state_dir().join("ledger.json");
+            let mut doc: serde_json::Value =
+                serde_json::from_slice(&fs::read(&ledger_path).unwrap()).unwrap();
+            let pending = doc["folders"][0]["pending"].as_array_mut().unwrap();
+            pending.push(
+                serde_json::to_value(mk_ev(
+                    "held_note.md",
+                    ActivityVerb::Added,
+                    DeliveryMode::Content,
+                    FileKind::Note,
+                ))
+                .unwrap(),
+            );
+            pending.push(
+                serde_json::to_value(mk_ev(
+                    "ghost_renamed.bin",
+                    ActivityVerb::Renamed,
+                    DeliveryMode::MetadataOnly,
+                    FileKind::Other,
+                ))
+                .unwrap(),
+            );
+            pending.push(
+                serde_json::to_value(mk_ev(
+                    "meta_renamed_replaced.bin",
+                    ActivityVerb::Renamed,
+                    DeliveryMode::MetadataOnly,
+                    FileKind::Other,
+                ))
+                .unwrap(),
+            );
+            fs::write(&ledger_path, serde_json::to_vec(&doc).unwrap()).unwrap();
+        }
+        let mut engine = Engine::open(engine.state_dir().to_path_buf(), platform.clone());
+        assert_eq!(
+            engine.folders()[0].pending.len(),
+            3,
+            "seeded pending entries must survive reopen"
+        );
+        // Mark a content-eligible .md file as a cloud placeholder to verify exact cloud_waiting accounting.
+        platform.set_placeholder(&root.join("cloud_note.md"), true);
+        engine.confirm_folder(&id, Span::All).unwrap();
+
+        let folder = &engine.folders()[0];
+        // Pre-existing held_note.md and non-replaced ghost_renamed.bin stay at positions 0 and 1.
+        assert_eq!(folder.pending[0].id, "pre-held_note.md");
+        assert_eq!(folder.pending[1].id, "pre-ghost_renamed.bin");
+        // Replaced MetadataOnly Renamed entry must be gone and replaced by Added in walk order.
+        assert!(
+            !folder
+                .pending
+                .iter()
+                .any(|ev| ev.id == "pre-meta_renamed_replaced.bin")
+        );
+        assert!(folder.pending[2..].iter().any(|ev| {
+            ev.rel_path == "meta_renamed_replaced.bin" && ev.verb == ActivityVerb::Added
+        }));
+        // All 2,000 + 2 local files minus held_note.md (held) and cloud_note.md (cloud_waiting)
+        // = 2,002 newly queued + 2 kept = 2,004.
+        assert_eq!(folder.pending.len(), 2_004);
+        assert_eq!(folder.cloud_waiting, 1);
+        assert_eq!(folder.cloud_waiting_bytes, 10);
+        assert_eq!(
+            folder.backfill_total,
+            folder.pending.iter().filter(|ev| ev.backfill).count() as u64
+        );
+    }
+
+    #[test]
+    fn photo_wanted_prep_context_projects_minimal_state_with_full_parity() {
+        use solstone_folder_sync::photo_contract::{
+            CollectionWantedItem, FolderPhotoCandidate, PhotoCollectionRef, PhotoDeliveryMode,
+        };
+        use solstone_folder_sync::photo_sync::{PreOptInEntry, TrackedPhotoItem, build_revision};
+
+        let mut f = PhotoFolder::new();
+        let id = f.id.clone();
+        let jpg = minimal_jpeg_with_exif_date("2025:06:15 10:20:30");
+        let write_photo = |name: &str, bytes: &[u8]| -> (u64, i64) {
+            let p = f.root.join(name);
+            fs::write(&p, bytes).unwrap();
+            let meta = fs::metadata(&p).unwrap();
+            let mtime_ms = meta
+                .modified()
+                .unwrap()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_millis() as i64;
+            (meta.len(), mtime_ms)
+        };
+
+        let (sz_orig, mt_orig) = write_photo("orig.jpg", &jpg);
+        let (sz_edit, mt_edit) = write_photo("edited.jpg", &jpg);
+        let (sz_side, mt_side) = write_photo("edited.xmp", b"<xmp/>");
+        let (sz_prev, mt_prev) = write_photo("prev.jpg", &jpg);
+        let (sz_cloud, mt_cloud) = write_photo("cloud.jpg", &jpg);
+        f.platform.set_placeholder(&f.root.join("cloud.jpg"), true);
+
+        let rev_orig = build_revision(sz_orig, mt_orig, None);
+        let rev_edit = build_revision(sz_edit, mt_edit, Some((sz_side, mt_side)));
+        let rev_prev = build_revision(sz_prev, mt_prev, None);
+        let rev_cloud = build_revision(sz_cloud, mt_cloud, None);
+
+        let collection = PhotoCollectionRef::Folder {
+            device_cid: "dev-1".to_owned(),
+            folder_id: id.clone(),
+        };
+        let mk_tracked = |cid: &str,
+                          rel: &str,
+                          rev: &str,
+                          edited: bool,
+                          sidecar: Option<&str>|
+         -> TrackedPhotoItem {
+            let candidate: FolderPhotoCandidate = serde_json::from_value(serde_json::json!({
+                "candidate_id": cid,
+                "item_id": format!("local-{cid}"),
+                "relative_path": rel,
+                "edited": edited,
+            }))
+            .unwrap();
+            TrackedPhotoItem {
+                candidate_id: cid.to_owned(),
+                rel_path: rel.to_owned(),
+                inode: None,
+                size_bytes: 100,
+                mtime_ms: 1_000,
+                sidecar_path: sidecar.map(str::to_owned),
+                sidecar_sig: sidecar.map(|_| (sz_side, mt_side)),
+                revision: rev.to_owned(),
+                edited,
+                candidate,
+                synced_revision: Some(rev.to_owned()),
+                synced_rel_path: Some(rel.to_owned()),
+                synced_availability: None,
+                deferred_post_opt_in: false,
+                reprobe_required: false,
+            }
+        };
+
+        // Populate 1,000 unrelated items + rejected_headers + pre_opt_in_excluded to verify pruning.
+        {
+            let ps = f.engine.photo_state(&id).unwrap().clone();
+            let mut big = ps;
+            big.scan_completed = true;
+            big.needs_full_scan = false;
+            big.needs_walk_before_full_scan = false;
+            big.activate_on_full_scan = false;
+            big.pending_initial_range = None;
+            big.interpretation_dirty = false;
+            big.keep_originals_dirty = false;
+            big.facet_dirty = false;
+            big.pause_dirty = false;
+            big.bootstrap_zero_scan_pending = false;
+            big.runtime_collection = Some(collection.clone());
+            for i in 0..1_000 {
+                let cid = format!("bulk-{i:04}");
+                big.items.insert(
+                    cid.clone(),
+                    mk_tracked(&cid, &format!("bulk_{i:04}.jpg"), "r", false, None),
+                );
+                big.rejected_headers
+                    .insert(format!("bad_{i:04}.jpg"), (12, 34));
+            }
+            big.pre_opt_in_excluded.push(PreOptInEntry {
+                rel_path: "old.jpg".to_owned(),
+                inode: None,
+                lasting_id: None,
+                size_bytes: Some(1),
+                on_mount: false,
+            });
+            big.items.insert(
+                "c-orig".to_owned(),
+                mk_tracked("c-orig", "orig.jpg", &rev_orig, false, None),
+            );
+            big.items.insert(
+                "c-edit".to_owned(),
+                mk_tracked("c-edit", "edited.jpg", &rev_edit, true, Some("edited.xmp")),
+            );
+            big.items.insert(
+                "c-prev".to_owned(),
+                mk_tracked("c-prev", "prev.jpg", &rev_prev, false, None),
+            );
+            big.items.insert(
+                "c-rev".to_owned(),
+                mk_tracked("c-rev", "orig.jpg", "stale-rev", false, None),
+            );
+            big.items.insert(
+                "c-gone".to_owned(),
+                mk_tracked("c-gone", "missing.jpg", "r-gone", false, None),
+            );
+            big.items.insert(
+                "c-cloud".to_owned(),
+                mk_tracked("c-cloud", "cloud.jpg", &rev_cloud, false, None),
+            );
+            let ps_path = f.state_file();
+            fs::write(&ps_path, serde_json::to_vec(&big).unwrap()).unwrap();
+        }
+        f.reopen();
+        f.engine.set_journal_lists_folder_photos(Some(true));
+
+        let mk_wanted =
+            |cid: &str, rev: &str, mode: PhotoDeliveryMode, gone: bool| CollectionWantedItem {
+                candidate_id: cid.to_owned(),
+                cloud_id: Some(format!("cloud-{cid}")),
+                submitter_local_id: Some(format!("local-{cid}")),
+                relative_path: None,
+                wanted_revision: rev.to_owned(),
+                selection_revision: "sel-1".to_owned(),
+                delivery_mode: mode,
+                max_edge: Some(512),
+                max_bytes: 2 * 1024 * 1024,
+                captured_at: None,
+                reason_kind: "keep".to_owned(),
+                can_report_gone: gone,
+                lease_expires_at: None,
+            };
+        let wanted = vec![
+            mk_wanted("c-orig", &rev_orig, PhotoDeliveryMode::Original, true),
+            mk_wanted("c-edit", &rev_edit, PhotoDeliveryMode::Original, true),
+            mk_wanted("c-prev", &rev_prev, PhotoDeliveryMode::Preview512, true),
+            mk_wanted("c-rev", "stale-rev", PhotoDeliveryMode::Original, true),
+            mk_wanted("c-gone", "r-gone", PhotoDeliveryMode::Original, true),
+            mk_wanted("c-untracked", "r-un", PhotoDeliveryMode::Original, false),
+            mk_wanted("c-cloud", &rev_cloud, PhotoDeliveryMode::Original, true),
+        ];
+        f.engine
+            .record_photo_wanted(&id, collection.clone(), None, false, None, wanted);
+
+        let batch = f
+            .engine
+            .photo_wanted_prep_context(&id, false, false)
+            .expect("prep batch");
+        assert_eq!(batch.items.len(), 7);
+        let full_state = f.engine.photo_state(&id).unwrap().clone();
+        assert!(full_state.items.len() >= 1_006);
+
+        let edge = PlatformPhotoEdge::new(f.platform.clone(), f.engine.photo_counters(), None);
+        for (item, mut minimal) in batch.items {
+            assert!(minimal.items.len() <= 1);
+            assert_eq!(minimal.pending_wanted.len(), 1);
+            assert!(minimal.rejected_headers.is_empty());
+            assert!(minimal.pre_opt_in_excluded.is_empty());
+            if item.candidate_id == "c-untracked" {
+                assert_eq!(minimal.items.len(), 0);
+            } else {
+                assert_eq!(minimal.items.len(), 1);
+            }
+
+            let mut full_copy = full_state.clone();
+            let got = minimal.prepare_wanted_upload(
+                &edge,
+                &batch.root,
+                &item,
+                batch.allow_remote,
+                batch.folder_healthy,
+            );
+            let expected = full_copy.prepare_wanted_upload(
+                &edge,
+                &batch.root,
+                &item,
+                batch.allow_remote,
+                batch.folder_healthy,
+            );
+            assert_eq!(got, expected, "parity mismatch for {}", item.candidate_id);
+            match (item.candidate_id.as_str(), &got) {
+                (
+                    "c-orig",
+                    solstone_folder_sync::photo_sync::WantedPreparationOutcome::Upload {
+                        meta_photo,
+                        ..
+                    },
+                ) => {
+                    assert_eq!(
+                        meta_photo.rendition_kind,
+                        solstone_folder_sync::photo_contract::RenditionKind::Original
+                    );
+                }
+                (
+                    "c-edit",
+                    solstone_folder_sync::photo_sync::WantedPreparationOutcome::Upload {
+                        meta_photo,
+                        ..
+                    },
+                ) => {
+                    assert_eq!(
+                        meta_photo.rendition_kind,
+                        solstone_folder_sync::photo_contract::RenditionKind::Edited
+                    );
+                }
+                (
+                    "c-prev",
+                    solstone_folder_sync::photo_sync::WantedPreparationOutcome::Upload {
+                        meta_photo,
+                        ..
+                    },
+                ) => {
+                    assert_eq!(meta_photo.delivery_mode, PhotoDeliveryMode::Preview512);
+                }
+                (
+                    "c-rev",
+                    solstone_folder_sync::photo_sync::WantedPreparationOutcome::NonCopy(r),
+                ) => {
+                    assert_eq!(
+                        r.status,
+                        solstone_folder_sync::photo_contract::WantedNonCopyStatus::RevisionChanged
+                    );
+                }
+                (
+                    "c-gone",
+                    solstone_folder_sync::photo_sync::WantedPreparationOutcome::NonCopy(r),
+                ) => {
+                    assert_eq!(
+                        r.status,
+                        solstone_folder_sync::photo_contract::WantedNonCopyStatus::Gone
+                    );
+                }
+                (
+                    "c-untracked",
+                    solstone_folder_sync::photo_sync::WantedPreparationOutcome::NonCopy(r),
+                ) => {
+                    assert_eq!(
+                        r.status,
+                        solstone_folder_sync::photo_contract::WantedNonCopyStatus::NotPresent
+                    );
+                }
+                (
+                    "c-cloud",
+                    solstone_folder_sync::photo_sync::WantedPreparationOutcome::NonCopy(r),
+                ) => {
+                    assert_eq!(
+                        r.status,
+                        solstone_folder_sync::photo_contract::WantedNonCopyStatus::CloudWaiting
+                    );
+                }
+                (cid, other) => panic!("unexpected outcome for {cid}: {other:?}"),
+            }
+
+            // HoldOffline parity when folder_healthy == false.
+            let mut full_unhealthy = full_state.clone();
+            let mut min_unhealthy = minimal.clone();
+            let got_hold =
+                min_unhealthy.prepare_wanted_upload(&edge, &batch.root, &item, false, false);
+            assert_eq!(
+                got_hold,
+                solstone_folder_sync::photo_sync::WantedPreparationOutcome::HoldOffline
+            );
+            assert_eq!(
+                got_hold,
+                full_unhealthy.prepare_wanted_upload(&edge, &batch.root, &item, false, false),
+            );
+
+            // NeedsCollectionHydration parity when runtime_collection == None.
+            let mut full_no_col = full_state.clone();
+            full_no_col.runtime_collection = None;
+            let mut min_no_col = minimal.clone();
+            min_no_col.runtime_collection = None;
+            let got_no_col =
+                min_no_col.prepare_wanted_upload(&edge, &batch.root, &item, false, true);
+            assert_eq!(
+                got_no_col,
+                solstone_folder_sync::photo_sync::WantedPreparationOutcome::NeedsCollectionHydration
+            );
+            assert_eq!(
+                got_no_col,
+                full_no_col.prepare_wanted_upload(&edge, &batch.root, &item, false, true),
+            );
+        }
+    }
+
+    #[test]
+    fn walk_and_photo_edge_use_single_classify_entry_reparse_call() {
+        use std::sync::atomic::AtomicUsize;
+
+        struct CountingPlatform {
+            inner: Arc<FakePlatform>,
+            classify_calls: AtomicUsize,
+            legacy_reparse_calls: AtomicUsize,
+            legacy_placeholder_calls: AtomicUsize,
+            hydrated_cloud: Mutex<BTreeSet<PathBuf>>,
+        }
+
+        impl FolderPlatform for CountingPlatform {
+            fn now_ms(&self) -> i64 {
+                self.inner.now_ms()
+            }
+            fn offset_s_at(&self, epoch_secs: i64) -> i32 {
+                self.inner.offset_s_at(epoch_secs)
+            }
+            fn home_dir(&self) -> PathBuf {
+                self.inner.home_dir()
+            }
+            fn is_symlink_or_non_cloud_reparse(
+                &self,
+                path: &Path,
+                sym_meta: &fs::Metadata,
+            ) -> std::io::Result<bool> {
+                self.legacy_reparse_calls.fetch_add(1, Ordering::SeqCst);
+                self.inner.is_symlink_or_non_cloud_reparse(path, sym_meta)
+            }
+            fn is_cloud_placeholder(&self, path: &Path, meta: &fs::Metadata) -> bool {
+                self.legacy_placeholder_calls.fetch_add(1, Ordering::SeqCst);
+                self.inner.is_cloud_placeholder(path, meta)
+            }
+            fn classify_entry_reparse(
+                &self,
+                path: &Path,
+                sym_meta: &fs::Metadata,
+            ) -> std::io::Result<EntryReparseKind> {
+                self.classify_calls.fetch_add(1, Ordering::SeqCst);
+                let key = classify::normalize_path(path);
+                if sym_meta.file_type().is_symlink() {
+                    return Ok(EntryReparseKind::SymlinkOrNonCloud);
+                }
+                if self.inner.placeholders.lock().unwrap().contains(&key) {
+                    return Ok(EntryReparseKind::CloudPlaceholder);
+                }
+                if self.hydrated_cloud.lock().unwrap().contains(&key) {
+                    return Ok(EntryReparseKind::CloudHydrated);
+                }
+                Ok(EntryReparseKind::Regular)
+            }
+        }
+
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("CloudRoot");
+        fs::create_dir_all(root.join("sub")).unwrap();
+        fs::write(root.join("sub/photo.jpg"), b"jpg").unwrap();
+        fs::write(root.join("sub/hydrated.jpg"), b"jpg").unwrap();
+        fs::write(root.join("sub/dehydrated.jpg"), b"jpg").unwrap();
+
+        let inner = FakePlatform::new(1_795_689_610_000, 0, tmp.path().to_path_buf());
+        inner.set_placeholder(&root.join("sub/dehydrated.jpg"), true);
+        let plat = Arc::new(CountingPlatform {
+            inner: inner.clone(),
+            classify_calls: AtomicUsize::new(0),
+            legacy_reparse_calls: AtomicUsize::new(0),
+            legacy_placeholder_calls: AtomicUsize::new(0),
+            hydrated_cloud: Mutex::new(BTreeSet::from([classify::normalize_path(
+                &root.join("sub/hydrated.jpg"),
+            )])),
+        });
+
+        // 1. walk_folder via preview/confirm: 4 entries (sub, sub/photo.jpg, sub/hydrated.jpg, sub/dehydrated.jpg)
+        // must invoke classify_entry_reparse once each and make 0 legacy calls.
+        let mut engine = Engine::open(tmp.path().join("state"), plat.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.preview_folder(&id, Span::All).unwrap();
+        assert_eq!(plat.classify_calls.load(Ordering::SeqCst), 4);
+        assert_eq!(plat.legacy_reparse_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(plat.legacy_placeholder_calls.load(Ordering::SeqCst), 0);
+
+        // 2. PlatformPhotoEdge::stat_photo (resolve_confined_file) on nested paths:
+        // 2 components per path ("sub" + leaf) = 6 classify calls across 3 files, 0 legacy calls!
+        plat.classify_calls.store(0, Ordering::SeqCst);
+        let edge = PlatformPhotoEdge::new(plat.clone(), engine.photo_counters(), None);
+        for rel in ["sub/photo.jpg", "sub/hydrated.jpg", "sub/dehydrated.jpg"] {
+            let st = edge.stat_photo(&root, rel);
+            match (rel, st) {
+                (
+                    "sub/dehydrated.jpg",
+                    solstone_folder_sync::photo_sync::PhotoFileStat::Present {
+                        is_placeholder: true,
+                        ..
+                    },
+                ) => {}
+                (
+                    "sub/photo.jpg" | "sub/hydrated.jpg",
+                    solstone_folder_sync::photo_sync::PhotoFileStat::Present {
+                        is_placeholder: false,
+                        ..
+                    },
+                ) => {}
+                other => panic!("unexpected stat for {rel}: {other:?}"),
+            }
+        }
+        assert_eq!(plat.classify_calls.load(Ordering::SeqCst), 6);
+        assert_eq!(plat.legacy_reparse_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(plat.legacy_placeholder_calls.load(Ordering::SeqCst), 0);
+
+        // 3. Negative twin: symlink inside root classifies as SymlinkOrNonCloud and calls
+        // is_cloud_placeholder on the resolved target; escaping symlink is rejected.
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(root.join("sub/photo.jpg"), root.join("sub/link.jpg"))
+                .unwrap();
+            let outside = tmp.path().join("outside.jpg");
+            fs::write(&outside, b"secret").unwrap();
+            std::os::unix::fs::symlink(&outside, root.join("sub/escape.jpg")).unwrap();
+
+            plat.legacy_placeholder_calls.store(0, Ordering::SeqCst);
+            let st = edge.stat_photo(&root, "sub/link.jpg");
+            assert!(matches!(
+                st,
+                solstone_folder_sync::photo_sync::PhotoFileStat::Present { .. }
+            ));
+            assert_eq!(plat.legacy_placeholder_calls.load(Ordering::SeqCst), 1);
+
+            let esc = edge.stat_photo(&root, "sub/escape.jpg");
+            assert!(matches!(
+                esc,
+                solstone_folder_sync::photo_sync::PhotoFileStat::Missing
+            ));
+        }
     }
 }
