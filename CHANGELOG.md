@@ -12,6 +12,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
+- when your PC reconnects to your journal with a backlog waiting to send, the solstone app does much less disk work as it catches up.
 - when screen or computer sound is on, the solstone app does less repeated work checking excluded windows and audio devices.
 - for folders you've added, the solstone app no longer writes to disk every few seconds while nothing in them has changed. setting up a large folder also does less work, cloud-backed folders make fewer disk checks, and preparing photos for your journal from a large folder uses less memory.
 

@@ -70,6 +70,51 @@ pub(crate) enum DeleteGate {
     Stopped,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AckCleanup {
+    /// Ack persisted and segment directory removed completely.
+    Deleted,
+    /// Ack persisted; directory remains on disk (`Blocked` with 1 h hold,
+    /// `Stopped`, or `try_gate_delete` error with 1 h hold) and is excluded
+    /// from waiting counts (via `UPLOADED_MARKER` in `store.scan()` or its
+    /// 1 h `delete_holds` entry).
+    AckedStillOnDisk,
+    /// Ack persisted; covered media removed and uncovered media remains
+    /// (`UPLOADED_MARKER` cleared; remaining `segment.files` changed).
+    Partial,
+    /// `write_ack` failed; segment was not cleaned up and remains pending on disk.
+    WriteAckFailed,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RemovedCleanup {
+    /// Segment directory deleted completely (no longer in `store.scan()`).
+    Deleted,
+    /// Covered media deleted, uncovered media remains (`segment.files` changed).
+    Partial,
+    /// Gate blocked/stopped/errored; 1 h hold set (`is_held(index, now) == true`).
+    Held,
+}
+
+fn apply_removed_cleanup(
+    cleanup: RemovedCleanup,
+    index: u64,
+    removed_any_segment: &mut bool,
+    live_pending: &mut Vec<SealedSegment>,
+    live_pending_stale: &mut bool,
+) {
+    match cleanup {
+        RemovedCleanup::Deleted => {
+            *removed_any_segment = true;
+            live_pending.retain(|s| s.index != index);
+        }
+        RemovedCleanup::Partial => {
+            *live_pending_stale = true;
+        }
+        RemovedCleanup::Held => {}
+    }
+}
+
 fn is_attributable_rejection(err: &TransportError) -> bool {
     match err {
         TransportError::Rejected { status: 413, .. } => true,
@@ -767,7 +812,9 @@ impl UploadCoordinator {
 
     /// Recompute sealed waiting segment count, refusal-bounded count, quarantined
     /// media count, and canonical deduped primary sources from current store + bounds.
-    fn recompute_upload_counts(&self, now: u64) {
+    /// Returns the fresh pending slice when `store.scan()` succeeded so callers can
+    /// refresh in-memory mid-tick tracking.
+    fn recompute_upload_counts(&self, now: u64) -> Option<Vec<SealedSegment>> {
         let quarantined = self.store.quarantined_media_dirs().ok();
         let scanned = match self.store.scan() {
             Ok(segments) => Some(segments),
@@ -777,19 +824,19 @@ impl UploadCoordinator {
             }
         };
         self.publish_upload_counts(scanned.as_deref(), quarantined, now);
+        scanned
     }
 
     /// The journal reports the owner removed this segment: remove the local copy.
     /// It counts as delivered only once the gate actually removes files; a gate
     /// that cannot remove them holds the segment for an hour instead of posting
-    /// it again on the next tick. Returns `true` when the segment directory was
-    /// removed completely.
+    /// it again on the next tick.
     fn finish_segment_removed(
         &self,
         index: u64,
         local_files: &[(String, String, u64)],
         now: u64,
-    ) -> bool {
+    ) -> RemovedCleanup {
         let ack_files: Vec<AckFile> = local_files
             .iter()
             .map(|(name, sha, size)| AckFile {
@@ -804,15 +851,15 @@ impl UploadCoordinator {
         match self.try_gate_delete(index, &ack_files) {
             Ok(DeleteGate::Deleted) => {
                 self.on_segment_removed();
-                true
+                RemovedCleanup::Deleted
             }
             Ok(DeleteGate::Partial) => {
                 self.on_segment_removed();
-                false
+                RemovedCleanup::Partial
             }
             Ok(DeleteGate::Blocked | DeleteGate::Stopped) => {
                 self.set_hold(index, now.saturating_add(3600));
-                false
+                RemovedCleanup::Held
             }
             Err(e) => {
                 self.set_hold(index, now.saturating_add(3600));
@@ -822,12 +869,12 @@ impl UploadCoordinator {
                     error = %e,
                     "segment_removed try_gate_delete failed"
                 );
-                false
+                RemovedCleanup::Held
             }
         }
     }
 
-    fn finish_new_ack(&self, index: u64, ack: &UploadAck, now: u64) -> bool {
+    fn finish_new_ack(&self, index: u64, ack: &UploadAck, now: u64) -> AckCleanup {
         if let Err(e) = self.store.write_ack(index, ack) {
             match ack.proof {
                 AckProofKind::Upload => tracing::warn!(
@@ -841,26 +888,31 @@ impl UploadCoordinator {
                     target: "pl_upload", index, error = %e, "listing write_ack failed"
                 ),
             }
-            return false;
+            return AckCleanup::WriteAckFailed;
         }
 
         let cleanup = self.try_gate_delete(index, &ack.files);
         match cleanup {
-            Ok(DeleteGate::Deleted) => return true,
-            Ok(DeleteGate::Stopped | DeleteGate::Partial) => return false,
-            Ok(DeleteGate::Blocked) | Err(_) => self.set_hold(index, now.saturating_add(3600)),
-        }
-        if let Err(e) = cleanup {
-            match ack.proof {
-                AckProofKind::Upload => tracing::warn!(
-                    target: "pl_upload", index, error = %e, "try_gate_delete failed"
-                ),
-                AckProofKind::Listing => tracing::warn!(
-                    target: "pl_upload", index, error = %e, "listing try_gate_delete failed"
-                ),
+            Ok(DeleteGate::Deleted) => AckCleanup::Deleted,
+            Ok(DeleteGate::Partial) => AckCleanup::Partial,
+            Ok(DeleteGate::Stopped) => AckCleanup::AckedStillOnDisk,
+            Ok(DeleteGate::Blocked) => {
+                self.set_hold(index, now.saturating_add(3600));
+                AckCleanup::AckedStillOnDisk
+            }
+            Err(e) => {
+                self.set_hold(index, now.saturating_add(3600));
+                match ack.proof {
+                    AckProofKind::Upload => tracing::warn!(
+                        target: "pl_upload", index, error = %e, "try_gate_delete failed"
+                    ),
+                    AckProofKind::Listing => tracing::warn!(
+                        target: "pl_upload", index, error = %e, "listing try_gate_delete failed"
+                    ),
+                }
+                AckCleanup::AckedStillOnDisk
             }
         }
-        false
     }
 
     fn try_gate_delete(
@@ -1825,6 +1877,8 @@ impl UploadCoordinator {
         }
 
         let mut unknown_by_day: HashMap<String, Vec<UnknownSegmentFact>> = HashMap::new();
+        let mut live_pending: Vec<SealedSegment> = pending.clone();
+        let mut live_pending_stale = false;
 
         let upload_res: Result<(), RouteError> = 'tick_work: {
             'segments: for segment in &pending {
@@ -1839,7 +1893,10 @@ impl UploadCoordinator {
                 if segment.files.is_empty() {
                     processed_any = true;
                     match self.try_gate_delete(segment.index, &[]) {
-                        Ok(DeleteGate::Deleted) => removed_any_segment = true,
+                        Ok(DeleteGate::Deleted) => {
+                            removed_any_segment = true;
+                            live_pending.retain(|s| s.index != segment.index);
+                        }
                         Ok(DeleteGate::Blocked) => {
                             self.set_hold(segment.index, now.saturating_add(3600));
                         }
@@ -1974,8 +2031,8 @@ impl UploadCoordinator {
                                     "_default",
                                     &segment_key,
                                 );
-                                removed_any_segment |=
-                                    self.finish_new_ack(segment.index, &ack, now);
+                                let cleanup = self.finish_new_ack(segment.index, &ack, now);
+                                removed_any_segment |= matches!(cleanup, AckCleanup::Deleted);
                                 UploadEvent::new(
                                     &segment_key,
                                     bytes,
@@ -1993,7 +2050,45 @@ impl UploadCoordinator {
                                     metadata.path,
                                     metadata.attempts,
                                 );
-                                self.recompute_upload_counts(now);
+                                match cleanup {
+                                    AckCleanup::Deleted | AckCleanup::AckedStillOnDisk => {
+                                        if !live_pending_stale {
+                                            live_pending.retain(|s| s.index != segment.index);
+                                            self.publish_upload_counts(
+                                                Some(&live_pending),
+                                                None,
+                                                now,
+                                            );
+                                        } else if let Some(refreshed) =
+                                            self.recompute_upload_counts(now)
+                                        {
+                                            live_pending = refreshed;
+                                            live_pending_stale = false;
+                                        }
+                                    }
+                                    AckCleanup::WriteAckFailed => {
+                                        if !live_pending_stale {
+                                            self.publish_upload_counts(
+                                                Some(&live_pending),
+                                                None,
+                                                now,
+                                            );
+                                        } else if let Some(refreshed) =
+                                            self.recompute_upload_counts(now)
+                                        {
+                                            live_pending = refreshed;
+                                            live_pending_stale = false;
+                                        }
+                                    }
+                                    AckCleanup::Partial => {
+                                        if let Some(refreshed) = self.recompute_upload_counts(now) {
+                                            live_pending = refreshed;
+                                            live_pending_stale = false;
+                                        } else {
+                                            live_pending_stale = true;
+                                        }
+                                    }
+                                }
                                 witnesses.push(ConfirmedUpload {
                                     server_segment: receipt.server_segment().to_string(),
                                     files: ack.files,
@@ -2084,9 +2179,15 @@ impl UploadCoordinator {
                                 Some("segment_removed".to_string()),
                             )
                             .emit();
-                            if self.finish_segment_removed(segment.index, &local_files, now) {
-                                removed_any_segment = true;
-                            }
+                            let cleanup =
+                                self.finish_segment_removed(segment.index, &local_files, now);
+                            apply_removed_cleanup(
+                                cleanup,
+                                segment.index,
+                                &mut removed_any_segment,
+                                &mut live_pending,
+                                &mut live_pending_stale,
+                            );
                             continue 'segments;
                         }
 
@@ -2139,9 +2240,15 @@ impl UploadCoordinator {
                                     Some("segment_removed".to_string()),
                                 )
                                 .emit();
-                                if self.finish_segment_removed(segment.index, &local_files, now) {
-                                    removed_any_segment = true;
-                                }
+                                let cleanup =
+                                    self.finish_segment_removed(segment.index, &local_files, now);
+                                apply_removed_cleanup(
+                                    cleanup,
+                                    segment.index,
+                                    &mut removed_any_segment,
+                                    &mut live_pending,
+                                    &mut live_pending_stale,
+                                );
                                 continue 'segments;
                             }
                         }
@@ -2164,6 +2271,7 @@ impl UploadCoordinator {
                         if is_attributable_rejection(&e) {
                             if self.register_reject(segment.index) {
                                 removed_any_segment = true;
+                                live_pending.retain(|s| s.index != segment.index);
                             }
                             self.register_segment_error(
                                 segment.index,
@@ -2344,8 +2452,10 @@ impl UploadCoordinator {
                                         item.stream.as_deref().unwrap_or("_default"),
                                         item.original_key.as_deref().unwrap_or(&unk.segment_key),
                                     );
-                                    removed_any_segment |=
-                                        self.finish_new_ack(unk.index, &ack, now);
+                                    removed_any_segment |= matches!(
+                                        self.finish_new_ack(unk.index, &ack, now),
+                                        AckCleanup::Deleted
+                                    );
                                 } else {
                                     self.on_unknown_kept();
                                     self.register_segment_bound(
@@ -3383,12 +3493,18 @@ mod tests {
     struct FaultStore {
         inner: crate::sealed::LocalSealedStore,
         fail_list_entries: bool,
+        fail_list_only: Option<u64>,
         fail_save: bool,
+        fail_save_only: Option<u64>,
+        fail_scan: Arc<std::sync::atomic::AtomicBool>,
         saves: Arc<AtomicUsize>,
         gate_reads: Arc<AtomicUsize>,
         pending_scans: Arc<AtomicUsize>,
+        scan_all_calls: Arc<AtomicUsize>,
+        quarantine_reads: Arc<AtomicUsize>,
         after_save: Option<Box<dyn Fn() + Send + Sync>>,
         fail_remove_dir: bool,
+        fail_remove_dir_only: Option<u64>,
         fail_remove_marker: bool,
     }
 
@@ -3397,12 +3513,18 @@ mod tests {
             Self {
                 inner: crate::sealed::LocalSealedStore::new(root, 300),
                 fail_list_entries: false,
+                fail_list_only: None,
                 fail_save: false,
+                fail_save_only: None,
+                fail_scan: Arc::new(std::sync::atomic::AtomicBool::new(false)),
                 saves: Arc::default(),
                 gate_reads: Arc::default(),
                 pending_scans: Arc::default(),
+                scan_all_calls: Arc::default(),
+                quarantine_reads: Arc::default(),
                 after_save: None,
                 fail_remove_dir: false,
+                fail_remove_dir_only: None,
                 fail_remove_marker: false,
             }
         }
@@ -3411,10 +3533,14 @@ mod tests {
     impl SealedStore for FaultStore {
         fn scan(&self) -> std::io::Result<Vec<SealedSegment>> {
             self.pending_scans.fetch_add(1, Ordering::SeqCst);
+            if self.fail_scan.load(Ordering::SeqCst) {
+                return Err(std::io::Error::other("injected scan error"));
+            }
             self.inner.scan()
         }
 
         fn scan_all(&self) -> std::io::Result<(Vec<SealedSegment>, Vec<SealedSegment>)> {
+            self.scan_all_calls.fetch_add(1, Ordering::SeqCst);
             self.inner.scan_all()
         }
 
@@ -3444,7 +3570,7 @@ mod tests {
 
         fn list_entries(&self, index: u64) -> std::io::Result<Vec<DirEntryFact>> {
             self.gate_reads.fetch_add(1, Ordering::SeqCst);
-            if self.fail_list_entries {
+            if self.fail_list_entries || self.fail_list_only == Some(index) {
                 return Err(std::io::Error::other("list failed"));
             }
             self.inner.list_entries(index)
@@ -3461,7 +3587,7 @@ mod tests {
         }
 
         fn remove_dir(&self, index: u64) -> std::io::Result<()> {
-            if self.fail_remove_dir {
+            if self.fail_remove_dir || self.fail_remove_dir_only == Some(index) {
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::PermissionDenied,
                     "directory locked",
@@ -3476,7 +3602,7 @@ mod tests {
 
         fn write_ack(&self, index: u64, ack: &UploadAck) -> std::io::Result<()> {
             self.saves.fetch_add(1, Ordering::SeqCst);
-            if self.fail_save {
+            if self.fail_save || self.fail_save_only == Some(index) {
                 return Err(std::io::Error::other("save failed"));
             }
             self.inner.write_ack(index, ack)?;
@@ -3491,6 +3617,7 @@ mod tests {
         }
 
         fn quarantined_media_dirs(&self) -> std::io::Result<u64> {
+            self.quarantine_reads.fetch_add(1, Ordering::SeqCst);
             self.inner.quarantined_media_dirs()
         }
     }
@@ -5591,7 +5718,7 @@ mod tests {
             assert_eq!(saves.load(Ordering::SeqCst), 1);
             assert_eq!(reads.load(Ordering::SeqCst), 0);
             assert!(coordinator.delete_holds.lock().unwrap().is_empty());
-            assert_eq!(scans.load(Ordering::SeqCst), usize::from(!listing));
+            assert_eq!(scans.load(Ordering::SeqCst), 0);
             assert_eq!(witnesses.len(), usize::from(!listing));
             if !listing {
                 assert_eq!(witnesses[0].files[0].written, "renamed.flac");
@@ -6772,7 +6899,7 @@ mod tests {
             coordinator.try_gate_delete(5, &ack.files).unwrap(),
             DeleteGate::Partial
         );
-        assert!(!coordinator.finish_new_ack(5, &ack, 0));
+        assert_eq!(coordinator.finish_new_ack(5, &ack, 0), AckCleanup::Partial);
         assert!(seg5.exists());
 
         // 6. Extra file: covered media and the marker go, the extra file and .len stay (Partial)
@@ -6803,7 +6930,10 @@ mod tests {
             coordinator.try_gate_delete(7, &ack.files).unwrap(),
             DeleteGate::Stopped
         );
-        assert!(!coordinator.finish_new_ack(7, &ack, 0));
+        assert_eq!(
+            coordinator.finish_new_ack(7, &ack, 0),
+            AckCleanup::AckedStillOnDisk
+        );
         assert!(seg7.exists());
 
         // 8. Foreign journal_identity retains
@@ -8274,5 +8404,512 @@ mod tests {
 
         let _ = cancel_tx.send(SlotExit::Shutdown);
         task.await.unwrap();
+    }
+
+    type ObservingIngestFn = Box<
+        dyn FnMut(
+                usize,
+                &str,
+                &[FilePart],
+            ) -> Result<(IngestResponse, SendMetadata), TransportError>
+            + Send,
+    >;
+
+    /// Test client that invokes a closure on every `ingest()` call so tests can
+    /// observe `SyncSnapshot` and store call counters strictly mid-tick (before
+    /// end-of-tick `scan_all()`).
+    struct ObservingClient {
+        calls: AtomicUsize,
+        handler: Mutex<ObservingIngestFn>,
+    }
+
+    impl ObservingClient {
+        fn new(handler: ObservingIngestFn) -> Arc<Self> {
+            Arc::new(Self {
+                calls: AtomicUsize::new(0),
+                handler: Mutex::new(handler),
+            })
+        }
+    }
+
+    impl UploadClient for ObservingClient {
+        fn journal_identity(&self) -> JournalIdentity {
+            test_identity(
+                "test",
+                "0000000000000000000000000000000000000000000000000000000000000000",
+            )
+        }
+
+        fn ingest<'a>(
+            &'a self,
+            segment: &'a str,
+            _day: &'a str,
+            files: Vec<FilePart>,
+            _zone: Option<&'a observer_model::LocalZone>,
+            _audio_sources: &'a [String],
+        ) -> IngestFuture<'a> {
+            let call = self.calls.fetch_add(1, Ordering::SeqCst);
+            let res = (self.handler.lock().unwrap())(call, segment, &files);
+            Box::pin(async move { res.map_err(RouteError::from) })
+        }
+
+        fn list_segments<'a>(&'a self, _day: &'a str) -> ListSegmentsFuture<'a> {
+            Box::pin(async { unreachable!("unexpected list_segments") })
+        }
+
+        fn refusal_stop(&self) -> Option<HandshakeStop> {
+            None
+        }
+    }
+
+    fn accepted_response(segment: &str, files: &[FilePart]) -> (IngestResponse, SendMetadata) {
+        let descriptors = files
+            .iter()
+            .map(|p| FileDescriptor {
+                submitted: p.filename.clone(),
+                written: p.filename.clone(),
+                size: p.bytes.len() as u64,
+                sha256: ca::sha256_hex(&p.bytes),
+                disposition: "written".to_string(),
+            })
+            .collect();
+        (
+            IngestResponse {
+                status: IngestStatus::Ok,
+                segment: Some(segment.to_string()),
+                existing_segment: None,
+                file_descriptors: FileDescriptors::Decoded(descriptors),
+                reason_code: None,
+                refused_files: vec![],
+            },
+            SendMetadata {
+                path: TransportPath::Direct,
+                attempts: 1,
+            },
+        )
+    }
+
+    fn write_sealed_file(root: &std::path::Path, index: u64, name: &str, bytes: &[u8]) {
+        let dir = root.join(index.to_string());
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(name), bytes).unwrap();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn happy_path_mixed_source_backlog_drain_issues_zero_mid_tick_scans() {
+        let root = TestRoot::new("happy-drain-20");
+        // 10 screen.mp4 segments followed by 10 audio.flac segments so waiting_primary_sources
+        // transitions ["audio", "screen"] -> ["audio"] mid-tick after segment 10 confirms.
+        for i in 0..10u64 {
+            write_sealed_file(root.path(), TEST_INDEX + i, "screen.mp4", b"screen-bytes");
+        }
+        for i in 10..20u64 {
+            write_sealed_file(root.path(), TEST_INDEX + i, "audio.flac", b"audio-bytes");
+        }
+
+        let store = FaultStore::new(root.path());
+        let pending_scans = store.pending_scans.clone();
+        let scan_all_calls = store.scan_all_calls.clone();
+        let quarantine_reads = store.quarantine_reads.clone();
+        let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+        let observed = Arc::new(Mutex::new(Vec::<(u64, u64, Vec<String>)>::new()));
+
+        let sync_obs = sync.clone();
+        let observed_cb = observed.clone();
+        let client = ObservingClient::new(Box::new(move |call, seg, files| {
+            if call > 0 {
+                let snap = sync_obs.lock().unwrap().upload.clone();
+                observed_cb.lock().unwrap().push((
+                    snap.pending_segments,
+                    snap.refused_segments,
+                    snap.waiting_primary_sources,
+                ));
+            }
+            Ok(accepted_response(seg, files))
+        }));
+
+        let coordinator = coordinator_with_client(client, Box::new(store), sync.clone());
+        let outcome = coordinator.tick_with_witness().await.unwrap();
+        assert_eq!(outcome.len(), 20);
+        assert_eq!(pending_scans.load(Ordering::SeqCst), 0);
+        assert_eq!(scan_all_calls.load(Ordering::SeqCst), 2);
+        assert_eq!(quarantine_reads.load(Ordering::SeqCst), 2);
+
+        let obs = observed.lock().unwrap();
+        assert_eq!(obs.len(), 19);
+        for (step, (pend, refu, sources)) in obs.iter().enumerate() {
+            let remaining = (19 - step) as u64;
+            assert_eq!(*pend, remaining, "step={step}");
+            assert_eq!(*refu, 0, "step={step}");
+            let expected_sources = if step < 9 {
+                vec!["audio".to_string(), "screen".to_string()]
+            } else {
+                vec!["audio".to_string()]
+            };
+            assert_eq!(*sources, expected_sources, "step={step}");
+        }
+        let final_up = &sync.lock().unwrap().upload;
+        assert_eq!(final_up.pending_segments, 0);
+        assert_eq!(final_up.uploaded_segments, 20);
+        assert!(final_up.waiting_primary_sources.is_empty());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn mid_tick_refusal_segment_removed_and_quarantine_maintain_exact_counts() {
+        // Case A: 4 segments [screen+audio confirm, screen refuse, audio confirm, audio observer]
+        {
+            let root = TestRoot::new("mid-refusal");
+            write_sealed_file(root.path(), TEST_INDEX, "screen.mp4", b"s1");
+            write_sealed_file(root.path(), TEST_INDEX, "audio.flac", b"a1");
+            write_sealed_file(root.path(), TEST_INDEX + 1, "screen.mp4", b"s2");
+            write_sealed_file(root.path(), TEST_INDEX + 2, "audio.flac", b"a3");
+            write_sealed_file(root.path(), TEST_INDEX + 3, "audio.flac", b"a4");
+
+            let store = FaultStore::new(root.path());
+            let pending_scans = store.pending_scans.clone();
+            let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+            let at_seg4 = Arc::new(Mutex::new(None));
+            let sync_cb = sync.clone();
+            let at_seg4_cb = at_seg4.clone();
+            let client = ObservingClient::new(Box::new(move |call, seg, files| {
+                if call == 3 {
+                    *at_seg4_cb.lock().unwrap() = Some(sync_cb.lock().unwrap().upload.clone());
+                }
+                if call == 1 {
+                    return Err(TransportError::Rejected {
+                        status: 400,
+                        body: r#"{"reason_code":"bad_media"}"#.to_string(),
+                    });
+                }
+                Ok(accepted_response(seg, files))
+            }));
+            let coordinator = coordinator_with_client(client, Box::new(store), sync);
+            coordinator.tick_with_witness().await.unwrap();
+            let snap = at_seg4.lock().unwrap().clone().expect("observed at seg4");
+            assert_eq!(snap.pending_segments, 1);
+            assert_eq!(snap.refused_segments, 1);
+            assert_eq!(snap.waiting_primary_sources, vec!["audio"]);
+            assert_eq!(pending_scans.load(Ordering::SeqCst), 0);
+        }
+
+        // Case B: segment_removed -> Deleted (both HTTP 200 and HTTP 4xx paths)
+        for http_4xx in [false, true] {
+            let root = TestRoot::new("mid-seg-removed-del");
+            write_sealed_file(root.path(), TEST_INDEX, "screen.mp4", b"s1");
+            write_sealed_file(root.path(), TEST_INDEX + 1, "audio.flac", b"a2");
+            write_sealed_file(root.path(), TEST_INDEX + 2, "audio.flac", b"a3");
+
+            let store = FaultStore::new(root.path());
+            let pending_scans = store.pending_scans.clone();
+            let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+            let at_seg3 = Arc::new(Mutex::new(None));
+            let sync_cb = sync.clone();
+            let at_seg3_cb = at_seg3.clone();
+            let client = ObservingClient::new(Box::new(move |call, seg, files| {
+                if call == 2 {
+                    *at_seg3_cb.lock().unwrap() = Some(sync_cb.lock().unwrap().upload.clone());
+                }
+                if call == 0 {
+                    if http_4xx {
+                        return Err(TransportError::Rejected {
+                            status: 410,
+                            body: r#"{"reason_code":"segment_removed"}"#.to_string(),
+                        });
+                    }
+                    return Ok((
+                        IngestResponse {
+                            status: IngestStatus::Conflict,
+                            segment: None,
+                            existing_segment: None,
+                            file_descriptors: FileDescriptors::Absent,
+                            reason_code: Some("segment_removed".to_string()),
+                            refused_files: vec![],
+                        },
+                        SendMetadata {
+                            path: TransportPath::Direct,
+                            attempts: 1,
+                        },
+                    ));
+                }
+                Ok(accepted_response(seg, files))
+            }));
+            let coordinator = coordinator_with_client(client, Box::new(store), sync);
+            coordinator.tick_with_witness().await.unwrap();
+            let snap = at_seg3.lock().unwrap().clone().expect("observed at seg3");
+            assert_eq!(snap.pending_segments, 1, "http_4xx={http_4xx}");
+            assert_eq!(snap.refused_segments, 0, "http_4xx={http_4xx}");
+            assert_eq!(snap.waiting_primary_sources, vec!["audio"]);
+            assert_eq!(pending_scans.load(Ordering::SeqCst), 0);
+        }
+
+        // Case C: segment_removed -> Partial (uncovered audio.flac added inside seg1 ingest hook)
+        for http_4xx in [false, true] {
+            let root = TestRoot::new("mid-seg-removed-partial");
+            write_sealed_file(root.path(), TEST_INDEX, "screen.mp4", b"s1");
+            write_sealed_file(root.path(), TEST_INDEX + 1, "audio.flac", b"a2");
+            write_sealed_file(root.path(), TEST_INDEX + 2, "audio.flac", b"a3");
+
+            let store = FaultStore::new(root.path());
+            let pending_scans = store.pending_scans.clone();
+            let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+            let at_seg3 = Arc::new(Mutex::new(None));
+            let sync_cb = sync.clone();
+            let at_seg3_cb = at_seg3.clone();
+            let seg1_dir = root.path().join(TEST_INDEX.to_string());
+            let client = ObservingClient::new(Box::new(move |call, seg, files| {
+                if call == 0 {
+                    // Add uncovered audio.flac after local_files was read so finish_segment_removed is Partial.
+                    std::fs::write(seg1_dir.join("audio.flac"), b"late-audio").unwrap();
+                    if http_4xx {
+                        return Err(TransportError::Rejected {
+                            status: 410,
+                            body: r#"{"reason_code":"segment_removed"}"#.to_string(),
+                        });
+                    }
+                    return Ok((
+                        IngestResponse {
+                            status: IngestStatus::Conflict,
+                            segment: None,
+                            existing_segment: None,
+                            file_descriptors: FileDescriptors::Absent,
+                            reason_code: Some("segment_removed".to_string()),
+                            refused_files: vec![],
+                        },
+                        SendMetadata {
+                            path: TransportPath::Direct,
+                            attempts: 1,
+                        },
+                    ));
+                }
+                if call == 2 {
+                    *at_seg3_cb.lock().unwrap() = Some(sync_cb.lock().unwrap().upload.clone());
+                }
+                Ok(accepted_response(seg, files))
+            }));
+            let coordinator = coordinator_with_client(client, Box::new(store), sync);
+            coordinator.tick_with_witness().await.unwrap();
+            let snap = at_seg3.lock().unwrap().clone().expect("observed at seg3");
+            assert_eq!(snap.pending_segments, 2, "http_4xx={http_4xx}");
+            assert_eq!(snap.waiting_primary_sources, vec!["audio"]);
+            // seg2 triggered 1 recovery scan; seg3 cleared live_pending_stale so total stays 1!
+            assert_eq!(pending_scans.load(Ordering::SeqCst), 1);
+        }
+
+        // Case D: 5th attributable rejection quarantines seg1 -> seg2 confirms -> seg3 observes no double-count
+        {
+            let root = TestRoot::new("mid-quarantine");
+            write_sealed_file(root.path(), TEST_INDEX, "screen.mp4", b"s1");
+            write_sealed_file(root.path(), TEST_INDEX + 1, "audio.flac", b"a2");
+            write_sealed_file(root.path(), TEST_INDEX + 2, "audio.flac", b"a3");
+
+            let store = FaultStore::new(root.path());
+            let pending_scans = store.pending_scans.clone();
+            let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+            let at_seg3 = Arc::new(Mutex::new(None));
+            let sync_cb = sync.clone();
+            let at_seg3_cb = at_seg3.clone();
+            let client = ObservingClient::new(Box::new(move |call, seg, files| {
+                if call == 0 {
+                    return Err(TransportError::Rejected {
+                        status: 413,
+                        body: "payload too large".to_string(),
+                    });
+                }
+                if call == 2 {
+                    *at_seg3_cb.lock().unwrap() = Some(sync_cb.lock().unwrap().upload.clone());
+                }
+                Ok(accepted_response(seg, files))
+            }));
+            let coordinator = coordinator_with_client(client, Box::new(store), sync);
+            // Seed 4 prior rejects so the 5th attributable rejection in this tick quarantines seg1.
+            for _ in 0..(QUARANTINE_AFTER_REJECTS - 1) {
+                assert!(!coordinator.register_reject(TEST_INDEX));
+            }
+            coordinator.tick_with_witness().await.unwrap();
+            let snap = at_seg3.lock().unwrap().clone().expect("observed at seg3");
+            assert_eq!(snap.pending_segments, 1);
+            assert_eq!(snap.refused_segments, 0);
+            assert_eq!(snap.quarantined_segments, 1);
+            assert_eq!(snap.waiting_primary_sources, vec!["audio"]);
+            assert_eq!(pending_scans.load(Ordering::SeqCst), 0);
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn write_ack_failed_blocked_stopped_partial_and_stale_recovery_parity() {
+        // 1. WriteAckFailed stays on zero-scan fast path and restores pending_segments mid-tick.
+        {
+            let root = TestRoot::new("write-ack-fail-mid");
+            write_sealed_file(root.path(), TEST_INDEX, "screen.mp4", b"s1");
+            write_sealed_file(root.path(), TEST_INDEX + 1, "audio.flac", b"a2");
+            let mut store = FaultStore::new(root.path());
+            store.fail_save_only = Some(TEST_INDEX);
+            let pending_scans = store.pending_scans.clone();
+            let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+            let at_seg2 = Arc::new(Mutex::new(None));
+            let sync_cb = sync.clone();
+            let at_seg2_cb = at_seg2.clone();
+            let client = ObservingClient::new(Box::new(move |call, seg, files| {
+                if call == 1 {
+                    *at_seg2_cb.lock().unwrap() = Some(sync_cb.lock().unwrap().upload.clone());
+                }
+                Ok(accepted_response(seg, files))
+            }));
+            let coordinator = coordinator_with_client(client, Box::new(store), sync);
+            coordinator.tick_with_witness().await.unwrap();
+            let snap = at_seg2.lock().unwrap().clone().expect("observed at seg2");
+            assert_eq!(snap.pending_segments, 2);
+            assert_eq!(snap.waiting_primary_sources, vec!["audio", "screen"]);
+            assert_eq!(pending_scans.load(Ordering::SeqCst), 0);
+        }
+
+        // 2. 3-segment Partial: seg1 Partial (late screen.mp4), seg2 Deleted, seg3 Deleted.
+        {
+            let root = TestRoot::new("partial-3-seg");
+            write_sealed_file(root.path(), TEST_INDEX, "audio.flac", b"a1");
+            write_sealed_file(root.path(), TEST_INDEX + 1, "audio.flac", b"a2");
+            write_sealed_file(root.path(), TEST_INDEX + 2, "audio.flac", b"a3");
+            let mut store = FaultStore::new(root.path());
+            let late_screen = root.path().join(TEST_INDEX.to_string()).join("screen.mp4");
+            let added = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let added_cb = added.clone();
+            store.after_save = Some(Box::new(move || {
+                if !added_cb.swap(true, Ordering::SeqCst) {
+                    std::fs::write(&late_screen, b"late-screen").unwrap();
+                }
+            }));
+            let pending_scans = store.pending_scans.clone();
+            let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+            let obs = Arc::new(Mutex::new(Vec::<(usize, u64, Vec<String>)>::new()));
+            let sync_cb = sync.clone();
+            let obs_cb = obs.clone();
+            let scans_cb = pending_scans.clone();
+            let client = ObservingClient::new(Box::new(move |call, seg, files| {
+                if call >= 1 {
+                    let up = sync_cb.lock().unwrap().upload.clone();
+                    obs_cb.lock().unwrap().push((
+                        scans_cb.load(Ordering::SeqCst),
+                        up.pending_segments,
+                        up.waiting_primary_sources,
+                    ));
+                }
+                Ok(accepted_response(seg, files))
+            }));
+            let coordinator = coordinator_with_client(client, Box::new(store), sync);
+            coordinator.tick_with_witness().await.unwrap();
+            let obs = obs.lock().unwrap();
+            assert_eq!(
+                obs[0],
+                (1, 3, vec!["audio".to_string(), "screen".to_string()])
+            );
+            assert_eq!(
+                obs[1],
+                (1, 2, vec!["audio".to_string(), "screen".to_string()])
+            );
+            assert_eq!(pending_scans.load(Ordering::SeqCst), 1);
+        }
+
+        // 3. Blocked, Stopped (proving !is_held falsifier), and try_gate_delete Err.
+        for mode in ["blocked", "stopped", "list_err"] {
+            let root = TestRoot::new(&format!("acked-still-on-disk-{mode}"));
+            write_sealed_file(root.path(), TEST_INDEX, "screen.mp4", b"s1");
+            write_sealed_file(root.path(), TEST_INDEX + 1, "audio.flac", b"a2");
+            if mode == "stopped" {
+                std::fs::create_dir_all(root.path().join(TEST_INDEX.to_string()).join("subdir"))
+                    .unwrap();
+            }
+            let mut store = FaultStore::new(root.path());
+            if mode == "blocked" {
+                store.fail_remove_dir_only = Some(TEST_INDEX);
+            } else if mode == "list_err" {
+                store.fail_list_only = Some(TEST_INDEX);
+            }
+            let pending_scans = store.pending_scans.clone();
+            let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+            let at_seg2 = Arc::new(Mutex::new(None));
+            let sync_cb = sync.clone();
+            let at_seg2_cb = at_seg2.clone();
+            let client = ObservingClient::new(Box::new(move |call, seg, files| {
+                if call == 1 {
+                    *at_seg2_cb.lock().unwrap() = Some(sync_cb.lock().unwrap().upload.clone());
+                }
+                Ok(accepted_response(seg, files))
+            }));
+            let coordinator = coordinator_with_client(client, Box::new(store), sync);
+            coordinator.tick_with_witness().await.unwrap();
+            let snap = at_seg2.lock().unwrap().clone().expect("observed at seg2");
+            assert_eq!(snap.pending_segments, 1, "mode={mode}");
+            assert_eq!(snap.waiting_primary_sources, vec!["audio"], "mode={mode}");
+            assert_eq!(pending_scans.load(Ordering::SeqCst), 0, "mode={mode}");
+            if mode == "stopped" {
+                let now = coordinator.monotonic_now_epoch_secs();
+                assert!(
+                    !coordinator.is_held(TEST_INDEX, now),
+                    "Stopped must not rely on delete_holds to clear waiting counts"
+                );
+            }
+        }
+
+        // 4. 5-segment live_pending_stale state-adoption proof:
+        // seg1 Partial (late screen.mp4) while scan() errors -> live_pending_stale = true (scans=1);
+        // seg2 confirms with scan() restored -> refreshes live_pending with seg1's screen.mp4 (scans=2);
+        // seg3..seg5 confirm on fast path -> pending_segments steps 4 -> 3 -> 2,
+        // waiting_primary_sources stays ["audio", "screen"], total scans stays 2!
+        {
+            let root = TestRoot::new("stale-recovery-5-seg");
+            for i in 0..5u64 {
+                write_sealed_file(root.path(), TEST_INDEX + i, "audio.flac", b"a");
+            }
+            let mut store = FaultStore::new(root.path());
+            let fail_scan = store.fail_scan.clone();
+            fail_scan.store(true, Ordering::SeqCst);
+            let pending_scans = store.pending_scans.clone();
+            let late_screen = root.path().join(TEST_INDEX.to_string()).join("screen.mp4");
+            let added = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let added_cb = added.clone();
+            store.after_save = Some(Box::new(move || {
+                if !added_cb.swap(true, Ordering::SeqCst) {
+                    std::fs::write(&late_screen, b"late-screen").unwrap();
+                }
+            }));
+            let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+            let obs = Arc::new(Mutex::new(Vec::<(usize, u64, Vec<String>)>::new()));
+            let sync_cb = sync.clone();
+            let obs_cb = obs.clone();
+            let scans_cb = pending_scans.clone();
+            let fail_scan_cb = fail_scan.clone();
+            let client = ObservingClient::new(Box::new(move |call, seg, files| {
+                if call == 1 {
+                    // Restore scan() before seg2 confirms so seg2 refreshes live_pending.
+                    fail_scan_cb.store(false, Ordering::SeqCst);
+                }
+                if call >= 2 {
+                    let up = sync_cb.lock().unwrap().upload.clone();
+                    obs_cb.lock().unwrap().push((
+                        scans_cb.load(Ordering::SeqCst),
+                        up.pending_segments,
+                        up.waiting_primary_sources,
+                    ));
+                }
+                Ok(accepted_response(seg, files))
+            }));
+            let coordinator = coordinator_with_client(client, Box::new(store), sync);
+            coordinator.tick_with_witness().await.unwrap();
+            let obs = obs.lock().unwrap();
+            assert_eq!(obs.len(), 3);
+            assert_eq!(
+                obs[0],
+                (2, 4, vec!["audio".to_string(), "screen".to_string()])
+            );
+            assert_eq!(
+                obs[1],
+                (2, 3, vec!["audio".to_string(), "screen".to_string()])
+            );
+            assert_eq!(
+                obs[2],
+                (2, 2, vec!["audio".to_string(), "screen".to_string()])
+            );
+            assert_eq!(pending_scans.load(Ordering::SeqCst), 2);
+        }
     }
 }
