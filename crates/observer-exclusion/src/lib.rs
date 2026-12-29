@@ -222,10 +222,12 @@ pub enum ExclusionDecision {
 /// browsing cannot make an ordinary window match. Add a row only from a
 /// measured title, anchored the same way.
 fn private_title_suffix(exe_name: &str) -> Option<&'static str> {
-    match exe_name {
-        "msedge.exe" => Some("[inprivate] - microsoft\u{200b} edge"),
-        "firefox.exe" => Some("mozilla firefox private browsing"),
-        _ => None,
+    if exe_name.eq_ignore_ascii_case("msedge.exe") {
+        Some("[inprivate] - microsoft\u{200b} edge")
+    } else if exe_name.eq_ignore_ascii_case("firefox.exe") {
+        Some("mozilla firefox private browsing")
+    } else {
+        None
     }
 }
 
@@ -234,11 +236,13 @@ fn private_title_suffix(exe_name: &str) -> Option<&'static str> {
 /// is never matched. Public so the running-app picker and tests can reuse the
 /// exact production logic.
 pub fn is_private_window(exe_name: &str, title: &str) -> bool {
-    let exe = exe_name.to_ascii_lowercase();
-    let Some(suffix) = private_title_suffix(&exe) else {
+    let Some(suffix) = private_title_suffix(exe_name) else {
         return false;
     };
-    title.to_ascii_lowercase().ends_with(suffix)
+    let title_bytes = title.as_bytes();
+    let suffix_bytes = suffix.as_bytes();
+    title_bytes.len() >= suffix_bytes.len()
+        && title_bytes[title_bytes.len() - suffix_bytes.len()..].eq_ignore_ascii_case(suffix_bytes)
 }
 
 fn exe_excluded(exe_name: &str, excluded: &[String]) -> bool {
@@ -250,16 +254,46 @@ fn exe_excluded(exe_name: &str, excluded: &[String]) -> bool {
     excluded.iter().any(|x| x.eq_ignore_ascii_case(exe_name))
 }
 
+fn contains_ascii_case_insensitive(haystack: &str, needle: &str) -> bool {
+    if needle.is_empty() || needle.len() > haystack.len() {
+        return false;
+    }
+    haystack
+        .as_bytes()
+        .windows(needle.len())
+        .any(|window| window.eq_ignore_ascii_case(needle.as_bytes()))
+}
+
+fn fold_sigma(s: &str) -> String {
+    let lower = s.to_lowercase();
+    if lower.contains('ς') {
+        lower.replace('ς', "σ")
+    } else {
+        lower
+    }
+}
+
 fn title_excluded(title: &str, patterns: &[String]) -> bool {
     if title.is_empty() || patterns.is_empty() {
         return false;
     }
+    if title.is_ascii() && patterns.iter().all(|p| p.is_ascii()) {
+        return patterns
+            .iter()
+            .any(|p| contains_ascii_case_insensitive(title, p));
+    }
     // A final sigma can change form at a substring boundary.
-    let fold = |s: &str| s.to_lowercase().replace('ς', "σ");
-    let title = fold(title);
-    patterns
-        .iter()
-        .any(|p| !p.is_empty() && title.contains(&fold(p)))
+    let folded_title = fold_sigma(title);
+    patterns.iter().any(|p| {
+        if p.is_empty() {
+            return false;
+        }
+        if p.bytes().all(|b| b.is_ascii() && !b.is_ascii_uppercase()) {
+            folded_title.contains(p.as_str())
+        } else {
+            folded_title.contains(&fold_sigma(p))
+        }
+    })
 }
 
 /// Match a foreground window against exclusion rules (exe, title substring, and private browsing).
@@ -866,6 +900,82 @@ mod tests {
             assert_eq!(
                 evaluate(&rules, &[window]),
                 ExclusionDecision::Redact(vec![bounds])
+            );
+        }
+    }
+
+    #[test]
+    fn is_private_window_zero_alloc_parity_across_unicode_and_short_titles() {
+        let ref_private = |exe: &str, title: &str| -> bool {
+            let suffix = match exe.to_ascii_lowercase().as_str() {
+                "msedge.exe" => "[inprivate] - microsoft\u{200b} edge",
+                "firefox.exe" => "mozilla firefox private browsing",
+                _ => return false,
+            };
+            title.to_ascii_lowercase().ends_with(suffix)
+        };
+
+        let cases = [
+            ("msedge.exe", "Page - [InPrivate] - Microsoft\u{200b} Edge"),
+            ("MSEDGE.EXE", "日本語[InPrivate] - MICROSOFT\u{200b} EDGE"),
+            ("msedge.exe", "Short"),
+            ("msedge.exe", "Normal - Microsoft\u{200b} Edge"),
+            ("firefox.exe", "Café — Mozilla Firefox Private Browsing"),
+            ("FIREFOX.EXE", "éMOZILLA FIREFOX PRIVATE BROWSING"),
+            ("firefox.exe", "Too short"),
+            (
+                "firefox.exe",
+                "Mozilla Firefox Private Browsing — Blog Post",
+            ),
+            ("chrome.exe", "Page - [InPrivate] - Microsoft\u{200b} Edge"),
+            ("brave.exe", "Page — Mozilla Firefox Private Browsing"),
+            ("", ""),
+        ];
+        for (exe, title) in cases {
+            assert_eq!(
+                is_private_window(exe, title),
+                ref_private(exe, title),
+                "exe={exe:?} title={title:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn title_excluded_fast_paths_match_reference_and_guard_empty_patterns() {
+        let ref_excluded = |title: &str, patterns: &[String]| -> bool {
+            if title.is_empty() || patterns.is_empty() {
+                return false;
+            }
+            let fold = |s: &str| s.to_lowercase().replace('ς', "σ");
+            let t = fold(title);
+            patterns
+                .iter()
+                .any(|p| !p.is_empty() && t.contains(&fold(p)))
+        };
+
+        let cases: &[(&str, &[&str])] = &[
+            ("Bank Statement", &[""]),
+            ("Bank Statement", &["", "bank"]),
+            ("Bank Statement", &["", "secret"]),
+            ("Short", &["much longer pattern"]),
+            ("", &["anything"]),
+            ("500K", &["\u{212A}"]),
+            ("500\u{212A}", &["k"]),
+            ("İstanbul", &["i"]),
+            ("Straße", &["SS"]),
+            ("Page - Microsoft\u{200b} Edge", &["page"]),
+            ("Page - Microsoft\u{200b} Edge", &["PRIVATE"]),
+            ("Page — Mozilla Firefox", &["firefox"]),
+            ("ΟΣΑ", &["ος"]),
+            ("αβς", &["Σ"]),
+            ("Ordinary Window", &["banking", "payroll"]),
+        ];
+        for (title, raw_patterns) in cases {
+            let patterns: Vec<String> = raw_patterns.iter().map(|s| (*s).to_owned()).collect();
+            assert_eq!(
+                title_excluded(title, &patterns),
+                ref_excluded(title, &patterns),
+                "title={title:?} patterns={patterns:?}"
             );
         }
     }

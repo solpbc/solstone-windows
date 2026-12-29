@@ -25,6 +25,7 @@
 //! bounds become `None` (excluded ones then drop the frame). The app manifest
 //! declares PMv2 so this fallback does not trigger in normal operation.
 
+use std::collections::HashMap;
 use std::ffi::c_void;
 
 use observer_exclusion::{Rect, RunningApp, WindowInfo};
@@ -75,8 +76,9 @@ pub fn enumerate_primary_monitor_windows(
     }
 
     let mut windows = Vec::new();
+    let mut pid_cache: HashMap<u32, (String, bool)> = HashMap::new();
     for hwnd in hwnds {
-        if let Some(info) = describe_window(hwnd, &monitor, geometry_reliable) {
+        if let Some(info) = describe_window(hwnd, &monitor, geometry_reliable, &mut pid_cache) {
             windows.push(info);
         }
     }
@@ -115,6 +117,7 @@ pub fn list_running_apps() -> Vec<RunningApp> {
     }
 
     let mut apps: Vec<RunningApp> = Vec::new();
+    let mut pid_cache: HashMap<u32, (String, bool)> = HashMap::new();
     for hwnd in hwnds {
         // SAFETY: read-only Win32 queries on a live HWND from EnumWindows.
         unsafe {
@@ -133,7 +136,8 @@ pub fn list_running_apps() -> Vec<RunningApp> {
             }
             let mut pid: u32 = 0;
             GetWindowThreadProcessId(hwnd, Some(&mut pid));
-            let (exe_name, uncertain) = read_exe_name(pid);
+            let (exe_name, uncertain) =
+                super::super::resolve_pid_cached(pid, &mut pid_cache, |p| read_exe_name(p));
             if uncertain || exe_name.is_empty() {
                 continue;
             }
@@ -180,7 +184,12 @@ fn primary_monitor_rect() -> Option<RECT> {
 
 /// Build a [`WindowInfo`] for one window, or `None` if it is not a real visible
 /// surface on the captured monitor (and so cannot contribute pixels to the frame).
-fn describe_window(hwnd: HWND, monitor: &RECT, geometry_reliable: bool) -> Option<WindowInfo> {
+fn describe_window(
+    hwnd: HWND,
+    monitor: &RECT,
+    geometry_reliable: bool,
+    pid_cache: &mut HashMap<u32, (String, bool)>,
+) -> Option<WindowInfo> {
     // SAFETY: all calls are read-only Win32 queries on a live HWND from EnumWindows.
     unsafe {
         if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
@@ -217,7 +226,8 @@ fn describe_window(hwnd: HWND, monitor: &RECT, geometry_reliable: bool) -> Optio
 
         let mut pid: u32 = 0;
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
-        let (exe_name, identity_uncertain) = read_exe_name(pid);
+        let (exe_name, identity_uncertain) =
+            super::super::resolve_pid_cached(pid, pid_cache, |p| read_exe_name(p));
         let title = read_title(hwnd);
 
         Some(super::super::described_window(

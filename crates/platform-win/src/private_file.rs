@@ -122,8 +122,17 @@ fn canonical_sddl(sddl: &str) -> io::Result<String> {
     }
 }
 
+fn expected_canonical_acl() -> io::Result<&'static str> {
+    static CANONICAL: OnceLock<String> = OnceLock::new();
+    if let Some(acl) = CANONICAL.get() {
+        return Ok(acl.as_str());
+    }
+    let acl = canonical_sddl(expected_acl()?)?;
+    Ok(CANONICAL.get_or_init(|| acl).as_str())
+}
+
 #[allow(unsafe_code)]
-fn check_acl(handle: HANDLE, expected: &str) -> io::Result<()> {
+fn check_acl(handle: HANDLE) -> io::Result<()> {
     let mut sd = PSECURITY_DESCRIPTOR::default();
     // SAFETY: on success the API returns a local allocation: print it, then
     // release it on every path. On failure nothing is allocated. Compare the
@@ -145,8 +154,8 @@ fn check_acl(handle: HANDLE, expected: &str) -> io::Result<()> {
         text?
     };
     // Both sides use the system's spelling: the handle's text is printed by it
-    // and the expected text is put through the same printer.
-    if actual != canonical_sddl(expected)? {
+    // and the expected text is put through the same printer (cached once).
+    if actual != expected_canonical_acl()? {
         return Err(io::ErrorKind::PermissionDenied.into());
     }
     Ok(())
@@ -266,8 +275,11 @@ pub struct Identity(u32, u32, u32);
 /// restricted descriptor before exposing the file name, even for empty files.
 #[allow(unsafe_code)]
 pub fn open(path: &Path, create: bool) -> io::Result<(File, Identity)> {
-    let expected = expected_acl()?;
-    let sddl: Option<Vec<_>> = create.then(|| expected.encode_utf16().chain([0]).collect());
+    let sddl: Option<Vec<_>> = if create {
+        Some(expected_acl()?.encode_utf16().chain([0]).collect())
+    } else {
+        None
+    };
     let name: Vec<_> = path.as_os_str().encode_wide().collect();
     let root = local_root()?;
     let mut relative =
@@ -344,7 +356,7 @@ pub fn open(path: &Path, create: bool) -> io::Result<(File, Identity)> {
     {
         return Err(io::ErrorKind::PermissionDenied.into());
     }
-    check_acl(handle, expected)?;
+    check_acl(handle)?;
     Ok((
         file,
         Identity(
@@ -503,5 +515,13 @@ mod tests {
             open(&plain, false).err().map(|e| e.kind()),
             Some(io::ErrorKind::PermissionDenied)
         );
+    }
+
+    #[test]
+    fn expected_canonical_acl_reuses_static_cache_and_matches_canonical_sddl() {
+        let first = expected_canonical_acl().unwrap();
+        let second = expected_canonical_acl().unwrap();
+        assert!(std::ptr::eq(first, second));
+        assert_eq!(first, canonical_sddl(expected_acl().unwrap()).unwrap());
     }
 }

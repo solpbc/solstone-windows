@@ -74,10 +74,20 @@ fn resolve_rules_or_drop(
 
 /// Never pass a prefix as the title: a private marker is at the end.
 /// A zero-length read with no error is a real untitled window.
+/// Uses a 512-code-unit stack buffer on the first pass so ordinary titles
+/// avoid heap allocation, falling back to heap buffers on truncation.
 #[cfg(any(windows, test))]
 fn complete_title(mut read: impl FnMut(&mut [u16]) -> (usize, u32)) -> Option<String> {
-    for size in [512, 2048, 32769] {
-        let mut buf = vec![0; size];
+    let mut stack_buf = [0u16; 512];
+    let (copied, error) = read(&mut stack_buf);
+    if copied == 0 && error != 0 {
+        return None;
+    }
+    if copied < stack_buf.len() - 1 {
+        return String::from_utf16(&stack_buf[..copied]).ok();
+    }
+    for size in [2048, 32769] {
+        let mut buf = vec![0u16; size];
         let (copied, error) = read(&mut buf);
         if copied == 0 && error != 0 {
             return None;
@@ -87,6 +97,29 @@ fn complete_title(mut read: impl FnMut(&mut [u16]) -> (usize, u32)) -> Option<St
         }
     }
     None
+}
+
+/// Per-enumeration PID -> `(exe_name, identity_uncertain)` cache helper.
+/// Callers MUST instantiate a fresh map per enumeration call and drop it
+/// before returning so PID reuse across frames can never poison identity.
+#[cfg(any(windows, test))]
+pub(crate) fn resolve_pid_cached<F>(
+    pid: u32,
+    cache: &mut std::collections::HashMap<u32, (String, bool)>,
+    lookup: F,
+) -> (String, bool)
+where
+    F: FnOnce(u32) -> (String, bool),
+{
+    if pid == 0 {
+        return (String::new(), true);
+    }
+    if let Some(cached) = cache.get(&pid) {
+        return cached.clone();
+    }
+    let value = lookup(pid);
+    cache.insert(pid, value.clone());
+    value
 }
 
 #[cfg(any(windows, test))]
@@ -211,6 +244,134 @@ mod tests {
         })
         .unwrap();
         assert!(observer_exclusion::is_private_window("firefox.exe", &title));
+    }
+
+    #[test]
+    fn complete_title_buffer_progression_and_invalid_utf16_short_circuit() {
+        let run = |units: &[u16]| -> (Option<String>, Vec<usize>) {
+            let mut sizes = Vec::new();
+            let out = complete_title(|buf| {
+                sizes.push(buf.len());
+                let n = units.len().min(buf.len() - 1);
+                buf[..n].copy_from_slice(&units[..n]);
+                (n, 0)
+            });
+            (out, sizes)
+        };
+
+        // 0 and 510 UTF-16 units fit strictly in the 512-unit stack pass (1 read).
+        let (out0, sz0) = run(&[]);
+        assert_eq!(out0.as_deref(), Some(""));
+        assert_eq!(sz0, vec![512]);
+        let s510 = "a".repeat(510);
+        let (out510, sz510) = run(&s510.encode_utf16().collect::<Vec<_>>());
+        assert_eq!(out510.as_deref(), Some(s510.as_str()));
+        assert_eq!(sz510, vec![512]);
+
+        // 511, 512, and 2046 trigger the 2048 heap fallback (copied < 2048 - 1).
+        for len in [511usize, 512, 2046] {
+            let s = "b".repeat(len);
+            let (out, sz) = run(&s.encode_utf16().collect::<Vec<_>>());
+            assert_eq!(out.as_deref(), Some(s.as_str()), "len={len}");
+            assert_eq!(sz, vec![512, 2048], "len={len}");
+        }
+
+        // 2047, 2048, and 32767 trigger the 32769 heap fallback (copied < 32769 - 1).
+        for len in [2047usize, 2048, 32767] {
+            let s = "c".repeat(len);
+            let (out, sz) = run(&s.encode_utf16().collect::<Vec<_>>());
+            assert_eq!(out.as_deref(), Some(s.as_str()), "len={len}");
+            assert_eq!(sz, vec![512, 2048, 32769], "len={len}");
+        }
+
+        // 32768 overflows the maximum buffer and fails closed with None.
+        let s32768 = "d".repeat(32768);
+        let (out_max, sz_max) = run(&s32768.encode_utf16().collect::<Vec<_>>());
+        assert_eq!(out_max, None);
+        assert_eq!(sz_max, vec![512, 2048, 32769]);
+
+        // Error in stack pass short-circuits at [512].
+        let mut err_sz = Vec::new();
+        assert_eq!(
+            complete_title(|buf| {
+                err_sz.push(buf.len());
+                (0, 5)
+            }),
+            None
+        );
+        assert_eq!(err_sz, vec![512]);
+
+        // Error in 2048 heap pass short-circuits at [512, 2048].
+        let mut err2_sz = Vec::new();
+        assert_eq!(
+            complete_title(|buf| {
+                err2_sz.push(buf.len());
+                if buf.len() == 512 {
+                    (511, 0)
+                } else {
+                    (0, 5)
+                }
+            }),
+            None
+        );
+        assert_eq!(err2_sz, vec![512, 2048]);
+
+        // Unpaired UTF-16 surrogate fails closed immediately in stack pass [512] and heap pass [512, 2048].
+        let (bad_stack, sz_bad_stack) = run(&[0xD800u16]);
+        assert_eq!(bad_stack, None);
+        assert_eq!(sz_bad_stack, vec![512]);
+
+        let mut bad_heap_units = vec![b'x' as u16; 511];
+        bad_heap_units.push(0xD800u16);
+        let (bad_heap, sz_bad_heap) = run(&bad_heap_units);
+        assert_eq!(bad_heap, None);
+        assert_eq!(sz_bad_heap, vec![512, 2048]);
+    }
+
+    #[test]
+    fn resolve_pid_cached_deduplicates_within_one_map_and_isolates_across_frames() {
+        let mut lookups = 0usize;
+        let mut frame1 = std::collections::HashMap::new();
+
+        // pid == 0 always fails closed with 0 lookups.
+        assert_eq!(
+            resolve_pid_cached(0, &mut frame1, |_| {
+                lookups += 1;
+                ("never.exe".into(), false)
+            }),
+            (String::new(), true)
+        );
+        assert_eq!(lookups, 0);
+
+        // Repeated PIDs within frame 1 invoke lookup once each, including uncertain PIDs.
+        for _ in 0..4 {
+            assert_eq!(
+                resolve_pid_cached(42, &mut frame1, |_| {
+                    lookups += 1;
+                    ("chrome.exe".into(), false)
+                }),
+                ("chrome.exe".into(), false)
+            );
+            assert_eq!(
+                resolve_pid_cached(99, &mut frame1, |_| {
+                    lookups += 1;
+                    (String::new(), true)
+                }),
+                (String::new(), true)
+            );
+        }
+        assert_eq!(lookups, 2);
+
+        // Fresh map for frame 2 re-queries PID 42 cleanly (PID reuse cannot poison identity).
+        let mut frame2 = std::collections::HashMap::new();
+        assert_eq!(
+            resolve_pid_cached(42, &mut frame2, |_| {
+                lookups += 1;
+                ("1password.exe".into(), false)
+            }),
+            ("1password.exe".into(), false)
+        );
+        assert_eq!(lookups, 3);
     }
 
     #[test]

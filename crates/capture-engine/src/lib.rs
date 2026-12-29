@@ -2080,16 +2080,18 @@ where
             return;
         }
         let breaker_open = self.is_breaker_open(SourceKind::DesktopActivity);
-        if self.sources.desktop_activity.state() == SourceState::Inactive
+        let mut state = self.sources.desktop_activity.state();
+        if state == SourceState::Inactive
             && !self
                 .retry_at_epoch_secs
                 .contains_key(&SourceKind::DesktopActivity)
             && !breaker_open
         {
             self.start_source(SourceKind::DesktopActivity);
+            state = self.sources.desktop_activity.state();
         }
         let now_ms = self.clock.now_epoch_us() / 1000;
-        if self.sources.desktop_activity.state() != SourceState::Active {
+        if state != SourceState::Active {
             let rows = self
                 .desktop_activity_scheduler
                 .source_unavailable(self.sources.desktop_activity.as_mut(), now_ms);
@@ -3275,6 +3277,8 @@ mod tests {
         starts: usize,
         stops: usize,
         cancels: usize,
+        state_calls: usize,
+        poll_calls: usize,
         events: Vec<observer_model::desktop_activity::DesktopActivityProbeEvent>,
         url_results: Vec<observer_model::desktop_activity::DesktopActivityUrlResult>,
         url_requests: Vec<observer_model::desktop_activity::DesktopActivityUrlRequest>,
@@ -3291,6 +3295,8 @@ mod tests {
                     starts: 0,
                     stops: 0,
                     cancels: 0,
+                    state_calls: 0,
+                    poll_calls: 0,
                     events: Vec::new(),
                     url_results: Vec::new(),
                     url_requests: Vec::new(),
@@ -3358,13 +3364,25 @@ mod tests {
         }
 
         fn state(&self) -> SourceState {
-            self.handle.state()
+            let mut inner = self.handle.inner.lock().unwrap();
+            inner.state_calls += 1;
+            inner.state.clone()
         }
 
         fn poll_events(
             &mut self,
         ) -> Vec<observer_model::desktop_activity::DesktopActivityProbeEvent> {
-            std::mem::take(&mut self.handle.inner.lock().unwrap().events)
+            let mut inner = self.handle.inner.lock().unwrap();
+            inner.poll_calls += 1;
+            std::mem::take(&mut inner.events)
+        }
+
+        fn poll_coarse_events(
+            &mut self,
+        ) -> Vec<observer_model::desktop_activity::DesktopActivityProbeEvent> {
+            let mut inner = self.handle.inner.lock().unwrap();
+            inner.poll_calls += 1;
+            std::mem::take(&mut inner.events)
         }
 
         fn request_url(
@@ -7587,6 +7605,97 @@ mod tests {
             assert!(engine
                 .committed_activity_lens
                 .contains_key(&(k3, "a3.jsonl".into())));
+        }
+
+        #[test]
+        fn pump_desktop_activity_reads_state_once_when_steady_and_twice_when_starting() {
+            let clock = FakeClock::new(100);
+            let (sources, handles) = fake_sources_with_activity(
+                SourceState::Active,
+                SourceState::Active,
+                SourceState::Active,
+                SourceState::Active,
+            );
+            let segment_fs = FakeSegmentFs::default();
+            let mut engine =
+                engine_with(clock.clone(), segment_fs, EngineConfig::default(), sources);
+            engine.apply_command(EngineCommand::SetSourceEnabled {
+                kind: SourceKind::DesktopActivity,
+                enabled: true,
+            });
+            engine.start();
+            assert!(engine.desktop_activity_may_run());
+
+            let reset_counts = || {
+                let mut inner = handles.desktop_activity.inner.lock().unwrap();
+                inner.state_calls = 0;
+                inner.poll_calls = 0;
+                inner.cancels = 0;
+            };
+
+            // 1. Steady Active -> 1 state() call, poll_events runs.
+            handles.desktop_activity.set_state(SourceState::Active);
+            reset_counts();
+            engine.pump_desktop_activity();
+            {
+                let inner = handles.desktop_activity.inner.lock().unwrap();
+                assert_eq!(inner.state_calls, 1);
+                assert_eq!(inner.poll_calls, 1);
+            }
+
+            // 2. Faulted -> 1 state() call, source_unavailable runs (cancels URL, 0 poll_events).
+            handles.desktop_activity.set_state(SourceState::Faulted {
+                reason: ErrorReason::Unknown,
+                detail: String::new(),
+            });
+            reset_counts();
+            engine.pump_desktop_activity();
+            {
+                let inner = handles.desktop_activity.inner.lock().unwrap();
+                assert_eq!(inner.state_calls, 1);
+                assert_eq!(inner.poll_calls, 0);
+                assert_eq!(inner.cancels, 1);
+            }
+
+            // 3. Inactive with retry scheduled -> 1 state() call, does not start, source_unavailable runs.
+            handles.desktop_activity.set_state(SourceState::Inactive);
+            engine
+                .retry_at_epoch_secs
+                .insert(SourceKind::DesktopActivity, 999);
+            reset_counts();
+            engine.pump_desktop_activity();
+            {
+                let inner = handles.desktop_activity.inner.lock().unwrap();
+                assert_eq!(inner.state_calls, 1);
+                assert_eq!(inner.poll_calls, 0);
+                assert_eq!(inner.cancels, 1);
+            }
+            engine
+                .retry_at_epoch_secs
+                .remove(&SourceKind::DesktopActivity);
+
+            // 4. Inactive -> Active (live) -> 2 state() calls (before + after start_source), poll_events runs.
+            handles.desktop_activity.make_live();
+            handles.desktop_activity.set_state(SourceState::Inactive);
+            reset_counts();
+            engine.pump_desktop_activity();
+            {
+                let inner = handles.desktop_activity.inner.lock().unwrap();
+                assert_eq!(inner.state_calls, 2);
+                assert_eq!(inner.poll_calls, 1);
+            }
+
+            // 5. Inactive -> still Inactive (not live) -> 2 state() calls, source_unavailable runs.
+            handles.desktop_activity.inner.lock().unwrap().live = false;
+            handles.desktop_activity.set_state(SourceState::Inactive);
+            reset_counts();
+            engine.pump_desktop_activity();
+            {
+                let inner = handles.desktop_activity.inner.lock().unwrap();
+                assert_eq!(inner.state_calls, 2);
+                assert_eq!(inner.poll_calls, 0);
+                assert_eq!(inner.cancels, 1);
+            }
         }
     }
 }

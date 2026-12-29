@@ -13,9 +13,81 @@
 
 #[cfg_attr(not(windows), allow(dead_code))]
 mod reselect {
+    use std::time::Duration;
+
     /// Pure copy of the Windows `AUDCLNT_E_DEVICE_INVALIDATED` HRESULT,
     /// drift-guarded by a cfg(windows) test.
     pub(crate) const AUDCLNT_E_DEVICE_INVALIDATED_CODE: i32 = 0x8889_0004u32 as i32;
+
+    /// Pure copy of the Windows `HRESULT_FROM_WIN32(ERROR_NOT_FOUND)` HRESULT,
+    /// drift-guarded by a cfg(windows) test.
+    pub(crate) const ERROR_NOT_FOUND_HRESULT_CODE: i32 = 0x8007_0490u32 as i32;
+
+    /// Backstop tick count (30 s at 1 s ticks) for parking in `NoInputDevice`
+    /// so a Windows Audio Service restart severing COM notifications can never
+    /// wedge loopback capture indefinitely.
+    pub(crate) const NO_RENDER_DEVICE_BACKSTOP_TICKS: u32 = 30;
+
+    /// Whether `GetDefaultAudioEndpoint` failed specifically because no default
+    /// render endpoint exists (`HRESULT_FROM_WIN32(ERROR_NOT_FOUND)`).
+    pub(crate) fn is_no_default_device_error(code: i32) -> bool {
+        code == ERROR_NOT_FOUND_HRESULT_CODE
+    }
+
+    /// Cadence gate for render-loopback reselection inside the 100 ms pull loop.
+    /// Invokes `take_change` ONLY when `elapsed` crosses `interval` so sub-second
+    /// device-change flags are never consumed early and unregistered watches
+    /// fall back to 1 Hz rather than 10 Hz.
+    #[derive(Debug)]
+    pub(crate) struct LoopbackReselectGate {
+        since_reselect: Duration,
+        interval: Duration,
+    }
+
+    impl LoopbackReselectGate {
+        pub(crate) fn new(interval: Duration) -> Self {
+            Self {
+                since_reselect: Duration::ZERO,
+                interval,
+            }
+        }
+
+        pub(crate) fn tick(&mut self, step: Duration, take_change: impl FnOnce() -> bool) -> bool {
+            self.since_reselect += step;
+            if self.since_reselect >= self.interval {
+                self.since_reselect = Duration::ZERO;
+                take_change()
+            } else {
+                false
+            }
+        }
+    }
+
+    /// Wait decision when `default_render_device` fails with `err_code`.
+    /// Parks only on `ERROR_NOT_FOUND` up to `backstop_ticks` 1 s ticks while
+    /// checking `stop` and `take_change` each tick; non-`ERROR_NOT_FOUND` errors
+    /// wait one tick and retry without parking.
+    pub(crate) fn wait_for_render_device(
+        err_code: i32,
+        backstop_ticks: u32,
+        mut should_stop: impl FnMut() -> bool,
+        mut sleep_one_tick: impl FnMut(),
+        mut take_change: impl FnMut() -> bool,
+    ) {
+        if !is_no_default_device_error(err_code) {
+            sleep_one_tick();
+            return;
+        }
+        for _ in 0..backstop_ticks {
+            if should_stop() {
+                return;
+            }
+            sleep_one_tick();
+            if should_stop() || take_change() {
+                return;
+            }
+        }
+    }
 
     /// Reopen when the opened render endpoint id differs from the current
     /// default. None-vs-None means no reopen because neither side provided an id.
@@ -180,6 +252,96 @@ mod reselect {
             assert!(!is_render_reselect_error(0x8000_4005u32 as i32));
         }
 
+        #[test]
+        fn loopback_reselect_gate_preserves_subsecond_changes_and_caps_unregistered_rate() {
+            let step = Duration::from_millis(100);
+            let interval = Duration::from_secs(1);
+
+            // 1. Steady state (registered, no changes): 0 triggers, take() called exactly 60 times in 60 s.
+            let mut gate = LoopbackReselectGate::new(interval);
+            let mut take_calls = 0usize;
+            let mut triggers = 0usize;
+            for i in 1..=600 {
+                if gate.tick(step, || {
+                    take_calls += 1;
+                    false
+                }) {
+                    triggers += 1;
+                }
+                if i < 10 {
+                    assert_eq!(take_calls, 0, "must not call take() before 1000 ms");
+                }
+            }
+            assert_eq!(triggers, 0);
+            assert_eq!(take_calls, 60);
+
+            // 2. Sub-second event at t=300ms is NOT consumed before t=1000ms and triggers once at t=1000ms.
+            let mut gate = LoopbackReselectGate::new(interval);
+            let mut changed = false;
+            let mut triggers = Vec::new();
+            for tick in 1..=20 {
+                if tick == 3 {
+                    changed = true;
+                }
+                let fired = gate.tick(step, || std::mem::replace(&mut changed, false));
+                if fired {
+                    triggers.push(tick);
+                }
+            }
+            assert_eq!(triggers, vec![10]);
+
+            // 3. Unregistered watch (take() always returns true): 1 Hz, never 10 Hz.
+            let mut gate = LoopbackReselectGate::new(interval);
+            let mut unreg_triggers = 0usize;
+            for _ in 0..100 {
+                if gate.tick(step, || true) {
+                    unreg_triggers += 1;
+                }
+            }
+            assert_eq!(unreg_triggers, 10);
+        }
+
+        #[test]
+        fn wait_for_render_device_parks_with_backstop_only_on_not_found() {
+            // Non-ERROR_NOT_FOUND waits exactly 1 tick without polling watch.
+            let mut sleeps = 0u32;
+            let mut takes = 0u32;
+            wait_for_render_device(
+                0x8000_4005u32 as i32,
+                NO_RENDER_DEVICE_BACKSTOP_TICKS,
+                || false,
+                || sleeps += 1,
+                || {
+                    takes += 1;
+                    false
+                },
+            );
+            assert_eq!(sleeps, 1);
+            assert_eq!(takes, 0);
+
+            // ERROR_NOT_FOUND with live watch exits immediately when watch signals.
+            let sleeps = std::cell::Cell::new(0u32);
+            wait_for_render_device(
+                ERROR_NOT_FOUND_HRESULT_CODE,
+                NO_RENDER_DEVICE_BACKSTOP_TICKS,
+                || false,
+                || sleeps.set(sleeps.get() + 1),
+                || sleeps.get() == 4,
+            );
+            assert_eq!(sleeps.get(), 4);
+
+            // ERROR_NOT_FOUND with silent watch (e.g., dead Audiosrv) exits at backstop instead of wedging.
+            let mut sleeps = 0u32;
+            wait_for_render_device(
+                ERROR_NOT_FOUND_HRESULT_CODE,
+                NO_RENDER_DEVICE_BACKSTOP_TICKS,
+                || false,
+                || sleeps += 1,
+                || false,
+            );
+            assert_eq!(sleeps, NO_RENDER_DEVICE_BACKSTOP_TICKS);
+        }
+
         #[cfg(windows)]
         mod windows_drift {
             #[test]
@@ -195,6 +357,14 @@ mod reselect {
                 assert_eq!(
                     super::super::E_ACCESSDENIED_CODE,
                     windows::Win32::Foundation::E_ACCESSDENIED.0
+                );
+            }
+
+            #[test]
+            fn error_not_found_code_matches_windows_constant() {
+                assert_eq!(
+                    super::super::ERROR_NOT_FOUND_HRESULT_CODE,
+                    windows::Win32::Foundation::ERROR_NOT_FOUND.to_hresult().0
                 );
             }
         }
@@ -501,15 +671,16 @@ pub(crate) mod arming {
 mod imp {
     use std::ptr;
     use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-    use std::sync::{Arc, Mutex, RwLock};
+    use std::sync::{Arc, Mutex, OnceLock, RwLock};
     use std::thread;
     use std::time::Duration;
 
     use crate::arming::{ArmGate, GateAction, Worker};
     use crate::reselect::{
         consent_refuses, is_access_denied, is_render_reselect_error, packet_start_us,
-        render_reopen_needed, MicTicks, CONSENT_EVERY_TICKS, MIC_CONSENT_DESKTOP_KEY,
-        MIC_CONSENT_KEY,
+        render_reopen_needed, wait_for_render_device, LoopbackReselectGate, MicTicks,
+        CONSENT_EVERY_TICKS, MIC_CONSENT_DESKTOP_KEY, MIC_CONSENT_KEY,
+        NO_RENDER_DEVICE_BACKSTOP_TICKS,
     };
     use crate::{ActivateError, ArmedState};
     use observer_mic::{apply_gain_f32, apply_gain_i16, MicConfig, MicDeviceRef};
@@ -554,14 +725,21 @@ mod imp {
     /// The monotonic clock and the performance counter read together, the
     /// counter in the 100 ns units Windows stamps packets with.
     fn clocks_now() -> (u64, u64) {
+        static QPC_FREQ: OnceLock<i64> = OnceLock::new();
         let now_us = monotonic_us();
-        let mut counter = 0i64;
-        let mut frequency = 0i64;
-        let read = unsafe {
-            QueryPerformanceCounter(&mut counter).is_ok()
-                && QueryPerformanceFrequency(&mut frequency).is_ok()
+        let frequency = match QPC_FREQ.get().copied() {
+            Some(freq) => freq,
+            None => {
+                let mut f = 0i64;
+                if unsafe { QueryPerformanceFrequency(&mut f) }.is_err() || f <= 0 {
+                    return (now_us, 0);
+                }
+                *QPC_FREQ.get_or_init(|| f)
+            }
         };
-        if !read || counter <= 0 || frequency <= 0 {
+        let mut counter = 0i64;
+        let read = unsafe { QueryPerformanceCounter(&mut counter).is_ok() };
+        if !read || counter <= 0 {
             return (now_us, 0);
         }
         let now_100ns = (counter as u128 * 10_000_000 / frequency as u128) as u64;
@@ -1298,14 +1476,24 @@ mod imp {
         let _com = ComApartment::new()?;
         let enumerator: IMMDeviceEnumerator =
             unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)? };
+        let watch = DeviceWatch::new(&enumerator);
 
         while !stop.load(Ordering::Relaxed) {
             sink.begin_stream();
+            // Drain any stale change flag strictly before opening so a switch
+            // racing device setup is still caught on the first tick inside `'inner`.
+            let _ = watch.take();
             let device = match default_render_device(&enumerator) {
                 Ok(device) => device,
-                Err(_) => {
+                Err(err) => {
                     set_state(&state, SourceState::NoInputDevice);
-                    thread::sleep(MIC_RESELECT_INTERVAL);
+                    wait_for_render_device(
+                        err.code().0,
+                        NO_RENDER_DEVICE_BACKSTOP_TICKS,
+                        || stop.load(Ordering::Relaxed),
+                        || thread::sleep(MIC_RESELECT_INTERVAL),
+                        || watch.take(),
+                    );
                     continue;
                 }
             };
@@ -1379,10 +1567,9 @@ mod imp {
             }
             set_state(&state, SourceState::Active);
 
-            let mut since_reselect = Duration::ZERO;
+            let mut reselect_gate = LoopbackReselectGate::new(MIC_RESELECT_INTERVAL);
             'inner: while !stop.load(Ordering::Relaxed) {
                 thread::sleep(PULL_INTERVAL);
-                since_reselect += PULL_INTERVAL;
                 loop {
                     let packet = match unsafe { capture.GetNextPacketSize() } {
                         Ok(packet) => packet,
@@ -1444,8 +1631,7 @@ mod imp {
                         Err(err) => return Err(err),
                     }
                 }
-                if since_reselect >= MIC_RESELECT_INTERVAL {
-                    since_reselect = Duration::ZERO;
+                if reselect_gate.tick(PULL_INTERVAL, || watch.take()) {
                     let current = default_render_device(&enumerator)
                         .ok()
                         .and_then(|device| device_id(&device));

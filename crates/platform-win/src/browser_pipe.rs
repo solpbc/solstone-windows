@@ -156,8 +156,13 @@ mod imp {
         sid
     }
 
-    pub(crate) fn current_user_sid() -> io::Result<String> {
-        process_user_sid(unsafe { GetCurrentProcess() })
+    pub(crate) fn current_user_sid() -> io::Result<&'static str> {
+        static CURRENT_USER_SID: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        if let Some(sid) = CURRENT_USER_SID.get() {
+            return Ok(sid.as_str());
+        }
+        let sid = process_user_sid(unsafe { GetCurrentProcess() })?;
+        Ok(CURRENT_USER_SID.get_or_init(|| sid).as_str())
     }
 
     pub(super) fn current_session() -> io::Result<u32> {
@@ -356,7 +361,7 @@ mod imp {
         } else {
             0
         };
-        connect_scoped_expected(name, scope, timeout, &sid, session).await
+        connect_scoped_expected(name, scope, timeout, sid, session).await
     }
 
     pub(super) async fn connect_scoped_expected(
@@ -639,7 +644,7 @@ mod imp {
         } else {
             0
         };
-        connect_sync_expected(name, scope, connect_timeout, &sid, session)
+        connect_sync_expected(name, scope, connect_timeout, sid, session)
     }
 
     pub(super) fn connect_sync_expected(
@@ -905,13 +910,12 @@ mod tests {
 
         // UserSession wrong session -> PermissionDenied
         let name3 = name.clone();
-        let sid3 = real_sid.clone();
         let err = tokio::task::spawn_blocking(move || {
             imp::connect_sync_expected(
                 &name3,
                 PipeScope::UserSession,
                 Duration::from_secs(1),
-                &sid3,
+                real_sid,
                 other_session,
             )
         })
@@ -932,7 +936,7 @@ mod tests {
                 &acct_name,
                 PipeScope::UserAccount,
                 Duration::from_secs(1),
-                &real_sid,
+                real_sid,
                 other_session,
             )
         })
@@ -993,5 +997,13 @@ mod tests {
         .unwrap()
         .unwrap();
         assert!(sync.is_none());
+    }
+
+    #[test]
+    fn current_user_sid_reuses_static_cache() {
+        let first = imp::current_user_sid().unwrap();
+        let second = imp::current_user_sid().unwrap();
+        assert!(!first.is_empty());
+        assert!(std::ptr::eq(first, second));
     }
 }
