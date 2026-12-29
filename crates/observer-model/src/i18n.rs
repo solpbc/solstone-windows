@@ -248,11 +248,27 @@ mod tests {
         }
     }
     #[test]
+    fn marathi_negotiates_to_its_packaged_locale() {
+        for (input, expected) in [
+            (&["mr"][..], "mr"),
+            (&["mr-IN", "en-US"][..], "mr"),
+            (&["mr-Deva-IN"][..], "mr"),
+            (&["vi-VN", "mr-IN"][..], "mr"),
+            (&["hi-IN", "mr-IN"][..], "hi"),
+        ] {
+            assert_eq!(
+                negotiate(&preferences(input), super::SUPPORTED_LOCALES),
+                expected,
+                "{input:?}"
+            );
+        }
+    }
+    #[test]
     fn ltr_and_rtl_locales_control_bidi_isolation() {
         for ltr in [
-            "en-US", "en-XA", "es-419", "de", "fr", "hi", "id", "it", "ja", "ko", "my", "pt-BR",
-            "te", "te-IN", "th", "zh-Hans", "ar-Latn", "sd-Deva", "sd-DEVA", "ug-Latn", "pa-Guru",
-            "", "bad_tag",
+            "en-US", "en-XA", "es-419", "de", "fr", "hi", "id", "it", "ja", "ko", "mr", "my",
+            "pt-BR", "te", "te-IN", "th", "zh-Hans", "ar-Latn", "sd-Deva", "sd-DEVA", "ug-Latn",
+            "pa-Guru", "", "bad_tag",
         ] {
             assert!(!is_rtl_locale(ltr), "expected LTR for {ltr:?}");
         }
