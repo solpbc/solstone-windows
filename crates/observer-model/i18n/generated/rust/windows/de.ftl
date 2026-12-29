@@ -721,25 +721,25 @@ m77696e646f77732e666f6c646572732e726573756d656c6162656c = Abgleich fortsetzen
 
 m77696e646f77732e666f6c646572732e73636f70656e6f7465 = Unterordner sind inbegriffen. Downloads werden erst nach Abschluss berücksichtigt. versteckte Dateien werden übersprungen.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e = bring them in
+m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e = übernehmen
 
-m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d626f6479 = anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later.
+m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d626f6479 = alles darin, was den gewählten Typen und dem Zeitraum entspricht, wird in dein Journal übernommen. das können tausende Dateien sein, und sie bleiben dort, wenn du das später ausschaltest.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65 = bring in software packages?
+m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65 = Softwarepakete übernehmen?
 
-m77696e646f77732e666f6c646572732e736f6674776172652e68656164696e67 = software packages
+m77696e646f77732e666f6c646572732e736f6674776172652e68656164696e67 = Softwarepakete
 
-m77696e646f77732e666f6c646572732e736f6674776172652e6c6566746f7574 = software packages left out
+m77696e646f77732e666f6c646572732e736f6674776172652e6c6566746f7574 = ausgelassene Softwarepakete
 
-m77696e646f77732e666f6c646572732e736f6674776172652e6f66666e6f7465 = toolkits, code libraries and build output usually aren't your own work, so they stay out unless you turn this on.
+m77696e646f77732e666f6c646572732e736f6674776172652e6f66666e6f7465 = Toolkits, Code-Bibliotheken und Build-Ausgaben sind meist nicht deine eigene Arbeit und bleiben daher ausgelassen, sofern du das nicht einschaltest.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e6f6e6e6f7465 = toolkits, code libraries and build output come in too, but only what matches the kinds and range you chose.
+m77696e646f77732e666f6c646572732e736f6674776172652e6f6e6e6f7465 = Toolkits, Code-Bibliotheken und Build-Ausgaben werden ebenfalls übernommen, aber nur, was den gewählten Typen und dem Zeitraum entspricht.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e73686f77616c6c = show all { $count }
+m77696e646f77732e666f6c646572732e736f6674776172652e73686f77616c6c = alle { $count } anzeigen
 
-m77696e646f77732e666f6c646572732e736f6674776172652e73746179736e6f7465 = what's already in your journal stays.
+m77696e646f77732e666f6c646572732e736f6674776172652e73746179736e6f7465 = was schon in deinem Journal ist, bleibt dort.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e746f67676c65 = bring in software packages
+m77696e646f77732e666f6c646572732e736f6674776172652e746f67676c65 = Softwarepakete übernehmen
 
 m77696e646f77732e666f6c646572732e7370616e616c6c = alles
 

@@ -706,25 +706,25 @@ m77696e646f77732e666f6c646572732e726573756d656c6162656c = lanjutkan sinkronisasi
 
 m77696e646f77732e666f6c646572732e73636f70656e6f7465 = termasuk subfolder. unduhan yang belum selesai menunggu sampai selesai; file tersembunyi dilewati.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e = bring them in
+m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e = masukkan paket tersebut
 
-m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d626f6479 = anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later.
+m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d626f6479 = apa pun di dalamnya yang cocok dengan jenis dan rentang pilihan Anda akan masuk ke jurnal Anda. jumlahnya dapat mencapai ribuan file, dan file tersebut tetap ada di sana jika Anda menonaktifkan opsi ini nanti.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65 = bring in software packages?
+m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65 = masukkan paket perangkat lunak?
 
-m77696e646f77732e666f6c646572732e736f6674776172652e68656164696e67 = software packages
+m77696e646f77732e666f6c646572732e736f6674776172652e68656164696e67 = paket perangkat lunak
 
-m77696e646f77732e666f6c646572732e736f6674776172652e6c6566746f7574 = software packages left out
+m77696e646f77732e666f6c646572732e736f6674776172652e6c6566746f7574 = paket perangkat lunak yang tidak disertakan
 
-m77696e646f77732e666f6c646572732e736f6674776172652e6f66666e6f7465 = toolkits, code libraries and build output usually aren't your own work, so they stay out unless you turn this on.
+m77696e646f77732e666f6c646572732e736f6674776172652e6f66666e6f7465 = toolkit, pustaka kode, dan hasil build biasanya bukan hasil kerja Anda sendiri, jadi semuanya tidak disertakan kecuali Anda mengaktifkan opsi ini.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e6f6e6e6f7465 = toolkits, code libraries and build output come in too, but only what matches the kinds and range you chose.
+m77696e646f77732e666f6c646572732e736f6674776172652e6f6e6e6f7465 = toolkit, pustaka kode, dan hasil build juga masuk, tetapi hanya yang cocok dengan jenis dan rentang pilihan Anda.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e73686f77616c6c = show all { $count }
+m77696e646f77732e666f6c646572732e736f6674776172652e73686f77616c6c = tampilkan semua ({ $count })
 
-m77696e646f77732e666f6c646572732e736f6674776172652e73746179736e6f7465 = what's already in your journal stays.
+m77696e646f77732e666f6c646572732e736f6674776172652e73746179736e6f7465 = yang sudah ada di jurnal Anda tetap ada.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e746f67676c65 = bring in software packages
+m77696e646f77732e666f6c646572732e736f6674776172652e746f67676c65 = masukkan paket perangkat lunak
 
 m77696e646f77732e666f6c646572732e7370616e616c6c = semuanya
 

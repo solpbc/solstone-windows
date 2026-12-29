@@ -736,25 +736,25 @@ m77696e646f77732e666f6c646572732e726573756d656c6162656c = retomar a sincronizaç
 
 m77696e646f77732e666f6c646572732e73636f70656e6f7465 = inclui subpastas. downloads incompletos aguardam até terminarem. arquivos ocultos são ignorados.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e = bring them in
+m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e = importá-los
 
-m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d626f6479 = anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later.
+m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d626f6479 = tudo o que estiver dentro deles e corresponder aos tipos e ao intervalo que você escolheu vai para o seu diário. podem ser milhares de arquivos, e eles continuam lá se você desativar isto depois.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65 = bring in software packages?
+m77696e646f77732e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65 = importar pacotes de software?
 
-m77696e646f77732e666f6c646572732e736f6674776172652e68656164696e67 = software packages
+m77696e646f77732e666f6c646572732e736f6674776172652e68656164696e67 = pacotes de software
 
-m77696e646f77732e666f6c646572732e736f6674776172652e6c6566746f7574 = software packages left out
+m77696e646f77732e666f6c646572732e736f6674776172652e6c6566746f7574 = pacotes de software deixados de fora
 
-m77696e646f77732e666f6c646572732e736f6674776172652e6f66666e6f7465 = toolkits, code libraries and build output usually aren't your own work, so they stay out unless you turn this on.
+m77696e646f77732e666f6c646572732e736f6674776172652e6f66666e6f7465 = kits de ferramentas, bibliotecas de código e saída de compilação geralmente não são trabalho seu, então ficam de fora, a menos que você ative isto.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e6f6e6e6f7465 = toolkits, code libraries and build output come in too, but only what matches the kinds and range you chose.
+m77696e646f77732e666f6c646572732e736f6674776172652e6f6e6e6f7465 = kits de ferramentas, bibliotecas de código e saída de compilação também chegam, mas só o que corresponde aos tipos e ao intervalo que você escolheu.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e73686f77616c6c = show all { $count }
+m77696e646f77732e666f6c646572732e736f6674776172652e73686f77616c6c = mostrar todos os { $count }
 
-m77696e646f77732e666f6c646572732e736f6674776172652e73746179736e6f7465 = what's already in your journal stays.
+m77696e646f77732e666f6c646572732e736f6674776172652e73746179736e6f7465 = o que já está no seu diário continua lá.
 
-m77696e646f77732e666f6c646572732e736f6674776172652e746f67676c65 = bring in software packages
+m77696e646f77732e666f6c646572732e736f6674776172652e746f67676c65 = importar pacotes de software
 
 m77696e646f77732e666f6c646572732e7370616e616c6c = tudo
 
