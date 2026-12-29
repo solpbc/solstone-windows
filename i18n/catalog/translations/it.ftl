@@ -3073,3 +3073,23 @@ windows.browser.reopenfailed = nuovo tentativo effettuato, ma non è stato comun
 windows.local.saveretrying = questo dispositivo non è ancora riuscito a salvare la tua scelta. la tua scelta resta in vigore qui, e l'app di solstone continua a provare a salvarla.
 
 windows.updates.lastcheckedunknown = orario dell'ultimo controllo sconosciuto
+
+windows.folders.software.confirmaction = importali
+
+windows.folders.software.confirmbody = tutto ciò che contengono e che corrisponde ai tipi e all'intervallo che hai scelto andrà nel tuo diario. possono essere migliaia di file e resteranno lì se in seguito disattivi questa opzione.
+
+windows.folders.software.confirmtitle = importare i pacchetti software?
+
+windows.folders.software.heading = pacchetti software
+
+windows.folders.software.leftout = pacchetti software esclusi
+
+windows.folders.software.offnote = toolkit, librerie di codice e output di compilazione di solito non sono un tuo lavoro, quindi restano esclusi a meno che tu non attivi questa opzione.
+
+windows.folders.software.onnote = arrivano anche toolkit, librerie di codice e output di compilazione, ma solo ciò che corrisponde ai tipi e all'intervallo che hai scelto.
+
+windows.folders.software.showall = mostra tutti ({ $count })
+
+windows.folders.software.staysnote = quello che è già nel tuo diario resta.
+
+windows.folders.software.toggle = importa pacchetti software

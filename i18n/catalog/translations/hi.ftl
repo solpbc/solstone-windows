@@ -2952,3 +2952,23 @@ windows.browser.reopenfailed = फिर कोशिश की, पर इस P
 windows.local.saveretrying = यह डिवाइस अभी आपका विकल्प सहेज नहीं सका। आपका विकल्प यहाँ लागू रहता है, और solstone ऐप इसे सहेजने की कोशिश करता रहता है।
 
 windows.updates.lastcheckedunknown = आखिरी जाँच का समय मालूम नहीं
+
+windows.folders.software.confirmaction = इन्हें जोड़ें
+
+windows.folders.software.confirmbody = इनके अंदर जो कुछ भी आपके चुने हुए प्रकार और दायरे से मेल खाता है, वह आपके जर्नल में जाएगा। ये हज़ारों फ़ाइलें हो सकती हैं, और बाद में इसे बंद करने पर भी वे वहीं रहती हैं।
+
+windows.folders.software.confirmtitle = सॉफ़्टवेयर पैकेज जोड़ें?
+
+windows.folders.software.heading = सॉफ़्टवेयर पैकेज
+
+windows.folders.software.leftout = शामिल न किए गए सॉफ़्टवेयर पैकेज
+
+windows.folders.software.offnote = टूलकिट, कोड लाइब्रेरी और बिल्ड आउटपुट आमतौर पर आपका अपना काम नहीं होते, इसलिए जब तक आप इसे चालू न करें, ये शामिल नहीं रहते।
+
+windows.folders.software.onnote = टूलकिट, कोड लाइब्रेरी और बिल्ड आउटपुट भी आते हैं, लेकिन सिर्फ़ वही जो आपके चुने हुए प्रकार और दायरे से मेल खाता है।
+
+windows.folders.software.showall = सभी { $count } दिखाएँ
+
+windows.folders.software.staysnote = आपके जर्नल में पहले से मौजूद डेटा वहीं रहता है।
+
+windows.folders.software.toggle = सॉफ़्टवेयर पैकेज जोड़ें

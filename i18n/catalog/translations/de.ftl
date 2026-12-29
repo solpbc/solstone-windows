@@ -2948,3 +2948,23 @@ windows.browser.reopenfailed = erneut versucht, und die Browserseiten auf diesem
 windows.local.saveretrying = dieses Gerät konnte deine Auswahl noch nicht speichern. deine Auswahl gilt hier weiter, und die solstone-App versucht weiter, sie zu speichern.
 
 windows.updates.lastcheckedunknown = Zeitpunkt der letzten Prüfung unbekannt
+
+windows.folders.software.confirmaction = übernehmen
+
+windows.folders.software.confirmbody = alles darin, was den gewählten Typen und dem Zeitraum entspricht, wird in dein Journal übernommen. das können tausende Dateien sein, und sie bleiben dort, wenn du das später ausschaltest.
+
+windows.folders.software.confirmtitle = Softwarepakete übernehmen?
+
+windows.folders.software.heading = Softwarepakete
+
+windows.folders.software.leftout = ausgelassene Softwarepakete
+
+windows.folders.software.offnote = Toolkits, Code-Bibliotheken und Build-Ausgaben sind meist nicht deine eigene Arbeit und bleiben daher ausgelassen, sofern du das nicht einschaltest.
+
+windows.folders.software.onnote = Toolkits, Code-Bibliotheken und Build-Ausgaben werden ebenfalls übernommen, aber nur, was den gewählten Typen und dem Zeitraum entspricht.
+
+windows.folders.software.showall = alle { $count } anzeigen
+
+windows.folders.software.staysnote = was schon in deinem Journal ist, bleibt dort.
+
+windows.folders.software.toggle = Softwarepakete übernehmen

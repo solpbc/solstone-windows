@@ -2833,3 +2833,23 @@ windows.browser.reopenfailed = ลองอีกครั้งแล้ว แ
 windows.local.saveretrying = อุปกรณ์นี้ยังบันทึกตัวเลือกของคุณไม่ได้ ตัวเลือกนี้ยังมีผลที่นี่ และแอป solstone กำลังลองบันทึกต่อ
 
 windows.updates.lastcheckedunknown = ไม่ทราบเวลาตรวจสอบล่าสุด
+
+windows.folders.software.confirmaction = นำเข้าแพ็กเกจเหล่านี้
+
+windows.folders.software.confirmbody = ไฟล์ใดก็ตามข้างในที่ตรงกับประเภทไฟล์และช่วงเวลาที่คุณเลือกจะเข้า journal ของคุณ ซึ่งอาจมีหลายพันไฟล์ และไฟล์เหล่านั้นจะยังอยู่หากคุณปิดตัวเลือกนี้ภายหลัง
+
+windows.folders.software.confirmtitle = นำเข้าแพ็กเกจซอฟต์แวร์ไหม?
+
+windows.folders.software.heading = แพ็กเกจซอฟต์แวร์
+
+windows.folders.software.leftout = แพ็กเกจซอฟต์แวร์ที่เว้นไว้
+
+windows.folders.software.offnote = ชุดเครื่องมือ ไลบรารีโค้ด และผลลัพธ์จากการบิลด์มักไม่ใช่งานของคุณเอง จึงจะเว้นไว้หากคุณไม่เปิดตัวเลือกนี้
+
+windows.folders.software.onnote = ชุดเครื่องมือ ไลบรารีโค้ด และผลลัพธ์จากการบิลด์จะเข้ามาด้วย แต่เฉพาะที่ตรงกับประเภทไฟล์และช่วงเวลาที่คุณเลือก
+
+windows.folders.software.showall = แสดงทั้งหมด { $count } รายการ
+
+windows.folders.software.staysnote = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
+
+windows.folders.software.toggle = นำเข้าแพ็กเกจซอฟต์แวร์

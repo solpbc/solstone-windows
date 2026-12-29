@@ -2833,3 +2833,23 @@ windows.browser.reopenfailed = 已重试，仍无法读取这台 PC 上的浏览
 windows.local.saveretrying = 这台设备暂时无法保存你的选择。你的选择在这里继续生效，solstone 应用会继续尝试保存它。
 
 windows.updates.lastcheckedunknown = 上次检查时间未知
+
+windows.folders.software.confirmaction = 导入它们
+
+windows.folders.software.confirmbody = 其中符合你选择的种类和范围的内容都会进入你的 journal。这可能包含数千个文件。如果之后关闭此项，这些文件仍会留在你的 journal 里。
+
+windows.folders.software.confirmtitle = 导入软件包？
+
+windows.folders.software.heading = 软件包
+
+windows.folders.software.leftout = 已排除的软件包
+
+windows.folders.software.offnote = 工具包、代码库和构建输出通常不是你自己的作品，除非打开此项，否则不会导入。
+
+windows.folders.software.onnote = 工具包、代码库和构建输出也会导入，但只限于符合你选择的种类和范围的内容。
+
+windows.folders.software.showall = 显示全部 { $count } 个
+
+windows.folders.software.staysnote = 已经在你的 journal 里的内容会留着。
+
+windows.folders.software.toggle = 导入软件包

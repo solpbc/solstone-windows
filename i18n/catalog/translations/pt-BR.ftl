@@ -3452,3 +3452,23 @@ windows.browser.reopenfailed = depois de tentar novamente, ainda não foi possí
 windows.local.saveretrying = este dispositivo não conseguiu salvar sua escolha ainda. ela continua valendo aqui, e o app solstone continua tentando salvá-la.
 
 windows.updates.lastcheckedunknown = horário da última verificação desconhecido
+
+windows.folders.software.confirmaction = importá-los
+
+windows.folders.software.confirmbody = tudo o que estiver dentro deles e corresponder aos tipos e ao intervalo que você escolheu vai para o seu diário. podem ser milhares de arquivos, e eles continuam lá se você desativar isto depois.
+
+windows.folders.software.confirmtitle = importar pacotes de software?
+
+windows.folders.software.heading = pacotes de software
+
+windows.folders.software.leftout = pacotes de software deixados de fora
+
+windows.folders.software.offnote = kits de ferramentas, bibliotecas de código e saída de compilação geralmente não são trabalho seu, então ficam de fora, a menos que você ative isto.
+
+windows.folders.software.onnote = kits de ferramentas, bibliotecas de código e saída de compilação também chegam, mas só o que corresponde aos tipos e ao intervalo que você escolheu.
+
+windows.folders.software.showall = mostrar todos os { $count }
+
+windows.folders.software.staysnote = o que já está no seu diário continua lá.
+
+windows.folders.software.toggle = importar pacotes de software

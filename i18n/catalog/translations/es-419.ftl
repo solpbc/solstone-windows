@@ -3073,3 +3073,23 @@ windows.browser.reopenfailed = se volvió a intentar y todavía no se pudieron l
 windows.local.saveretrying = este dispositivo todavía no pudo guardar tu elección. tu elección sigue vigente aquí y la app de solstone sigue intentando guardarla.
 
 windows.updates.lastcheckedunknown = fecha de última búsqueda desconocida
+
+windows.folders.software.confirmaction = agregarlos
+
+windows.folders.software.confirmbody = todo lo que haya dentro de esos paquetes y coincida con los tipos y el período que elegiste irá a tu diario. pueden ser miles de archivos y se quedarán ahí si desactivas esto después.
+
+windows.folders.software.confirmtitle = ¿agregar paquetes de software?
+
+windows.folders.software.heading = paquetes de software
+
+windows.folders.software.leftout = paquetes de software excluidos
+
+windows.folders.software.offnote = los kits de herramientas, las bibliotecas de código y la salida de compilación no suelen ser trabajo tuyo, así que quedan fuera a menos que actives esto.
+
+windows.folders.software.onnote = los kits de herramientas, las bibliotecas de código y la salida de compilación también se reciben, pero solo lo que coincida con los tipos y el período que elegiste.
+
+windows.folders.software.showall = mostrar los { $count }
+
+windows.folders.software.staysnote = lo que ya está en tu diario se queda.
+
+windows.folders.software.toggle = agregar paquetes de software

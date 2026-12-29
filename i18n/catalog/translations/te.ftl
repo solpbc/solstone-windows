@@ -2952,3 +2952,23 @@ windows.browser.reopenfailed = మళ్ళీ ప్రయత్నించి
 windows.local.saveretrying = ఈ పరికరం మీ ఎంపికను ఇంకా సేవ్ చేయలేకపోయింది. మీ ఎంపిక ఇక్కడ అమలులోనే ఉంటుంది, solstone యాప్ దాన్ని సేవ్ చేయడానికి ప్రయత్నిస్తూనే ఉంటుంది.
 
 windows.updates.lastcheckedunknown = చివరి తనిఖీ సమయం తెలియదు
+
+windows.folders.software.confirmaction = వాటిని తీసుకురండి
+
+windows.folders.software.confirmbody = వాటిలో మీరు ఎంచుకున్న రకాలకు, పరిధికి సరిపోయేవి ఏవైనా మీ జర్నల్‌లోకి వెళ్తాయి. అవి వేల కొద్దీ ఫైళ్లు కావచ్చు; తర్వాత దీన్ని ఆఫ్ చేసినా అవి అక్కడే ఉంటాయి.
+
+windows.folders.software.confirmtitle = సాఫ్ట్‌వేర్ ప్యాకేజీలను తీసుకురావాలా?
+
+windows.folders.software.heading = సాఫ్ట్‌వేర్ ప్యాకేజీలు
+
+windows.folders.software.leftout = మినహాయించిన సాఫ్ట్‌వేర్ ప్యాకేజీలు
+
+windows.folders.software.offnote = టూల్‌కిట్‌లు, కోడ్ లైబ్రరీలు, బిల్డ్ అవుట్‌పుట్ సాధారణంగా మీ సొంత పని కాదు, కాబట్టి మీరు దీన్ని ఆన్ చేసే వరకు అవి బయటే ఉంటాయి.
+
+windows.folders.software.onnote = టూల్‌కిట్‌లు, కోడ్ లైబ్రరీలు, బిల్డ్ అవుట్‌పుట్ కూడా వస్తాయి, కానీ మీరు ఎంచుకున్న రకాలకు, పరిధికి సరిపోయేవి మాత్రమే.
+
+windows.folders.software.showall = అన్నీ చూపండి ({ $count })
+
+windows.folders.software.staysnote = ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
+
+windows.folders.software.toggle = సాఫ్ట్‌వేర్ ప్యాకేజీలను తీసుకురండి

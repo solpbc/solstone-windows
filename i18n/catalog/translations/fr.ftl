@@ -3073,3 +3073,23 @@ windows.browser.reopenfailed = nouvel essai effectué, et toujours impossible de
 windows.local.saveretrying = cet appareil n’a pas encore pu enregistrer ton choix. ton choix reste en vigueur ici, et l’app solstone continue d’essayer de l’enregistrer.
 
 windows.updates.lastcheckedunknown = date de dernière vérification inconnue
+
+windows.folders.software.confirmaction = les importer
+
+windows.folders.software.confirmbody = tout ce qu’ils contiennent et qui correspond aux types et à la période que tu as choisis ira dans ton journal. cela peut représenter des milliers de fichiers, et ils y restent si tu désactives cette option plus tard.
+
+windows.folders.software.confirmtitle = importer les paquets logiciels ?
+
+windows.folders.software.heading = paquets logiciels
+
+windows.folders.software.leftout = paquets logiciels exclus
+
+windows.folders.software.offnote = les kits de développement, les bibliothèques de code et les fichiers générés par la compilation ne sont généralement pas ton propre travail ; ils restent donc exclus sauf si tu actives cette option.
+
+windows.folders.software.onnote = les kits de développement, les bibliothèques de code et les fichiers générés par la compilation sont aussi importés, mais uniquement ce qui correspond aux types et à la période que tu as choisis.
+
+windows.folders.software.showall = tout afficher ({ $count })
+
+windows.folders.software.staysnote = ce qui est déjà dans ton journal y reste.
+
+windows.folders.software.toggle = importer les paquets logiciels

@@ -3212,3 +3212,23 @@ windows.browser.reopenfailed = sudah dicoba lagi, dan tetap tidak dapat membaca 
 windows.local.saveretrying = perangkat ini belum dapat menyimpan pilihan Anda. pilihan Anda tetap berlaku di sini, dan aplikasi solstone terus mencoba menyimpannya.
 
 windows.updates.lastcheckedunknown = waktu pemeriksaan terakhir tidak diketahui
+
+windows.folders.software.confirmaction = masukkan paket tersebut
+
+windows.folders.software.confirmbody = apa pun di dalamnya yang cocok dengan jenis dan rentang pilihan Anda akan masuk ke jurnal Anda. jumlahnya dapat mencapai ribuan file, dan file tersebut tetap ada di sana jika Anda menonaktifkan opsi ini nanti.
+
+windows.folders.software.confirmtitle = masukkan paket perangkat lunak?
+
+windows.folders.software.heading = paket perangkat lunak
+
+windows.folders.software.leftout = paket perangkat lunak yang tidak disertakan
+
+windows.folders.software.offnote = toolkit, pustaka kode, dan hasil build biasanya bukan hasil kerja Anda sendiri, jadi semuanya tidak disertakan kecuali Anda mengaktifkan opsi ini.
+
+windows.folders.software.onnote = toolkit, pustaka kode, dan hasil build juga masuk, tetapi hanya yang cocok dengan jenis dan rentang pilihan Anda.
+
+windows.folders.software.showall = tampilkan semua ({ $count })
+
+windows.folders.software.staysnote = yang sudah ada di jurnal Anda tetap ada.
+
+windows.folders.software.toggle = masukkan paket perangkat lunak
