@@ -3212,3 +3212,23 @@ windows.ui.yousaidthismarkdoesntmatch = 이 표식이 내 저널에 표시된 �
 windows.updates.lastcheckedunknown = 마지막 확인 시각을 알 수 없음
 
 windows.window.exitfullscreen = 전체 화면 종료
+
+windows.folders.software.confirmaction = 가져오기
+
+windows.folders.software.confirmbody = 패키지 안에서 선택한 종류와 범위에 맞는 것은 모두 내 저널로 들어갑니다. 파일이 수천 개에 이를 수 있으며, 나중에 이 옵션을 꺼도 그 파일들은 내 저널에 그대로 남습니다.
+
+windows.folders.software.confirmtitle = 소프트웨어 패키지를 가져오시겠습니까?
+
+windows.folders.software.heading = 소프트웨어 패키지
+
+windows.folders.software.leftout = 제외된 소프트웨어 패키지
+
+windows.folders.software.offnote = 툴킷, 코드 라이브러리, 빌드 결과물은 대개 직접 만든 것이 아니므로, 이 옵션을 켜지 않으면 들어오지 않습니다.
+
+windows.folders.software.onnote = 툴킷, 코드 라이브러리, 빌드 결과물도 들어오지만, 선택한 종류와 범위에 맞는 것만 들어옵니다.
+
+windows.folders.software.showall = { $count }개 모두 보기
+
+windows.folders.software.staysnote = 이미 내 저널에 있는 것은 그대로 남습니다.
+
+windows.folders.software.toggle = 소프트웨어 패키지 가져오기
