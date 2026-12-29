@@ -6930,12 +6930,6 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.ui.not": {
-    resourceKey: "m77696e646f77732e75692e6e6f74",
-    formatIntent: "text",
-    arguments: [
-    ],
-  },
   "windows.ui.notanswered": {
     resourceKey: "m77696e646f77732e75692e6e6f74616e737765726564",
     formatIntent: "text",
@@ -7008,6 +7002,12 @@ const MESSAGES = {
   },
   "windows.ui.notonthiscomputer": {
     resourceKey: "m77696e646f77732e75692e6e6f746f6e74686973636f6d7075746572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.notpresented": {
+    resourceKey: "m77696e646f77732e75692e6e6f7470726573656e746564",
     formatIntent: "text",
     arguments: [
     ],
@@ -7264,12 +7264,6 @@ const MESSAGES = {
   },
   "windows.ui.placeholder2": {
     resourceKey: "m77696e646f77732e75692e706c616365686f6c64657232",
-    formatIntent: "text",
-    arguments: [
-    ],
-  },
-  "windows.ui.presented": {
-    resourceKey: "m77696e646f77732e75692e70726573656e746564",
     formatIntent: "text",
     arguments: [
     ],

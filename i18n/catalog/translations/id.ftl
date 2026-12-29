@@ -2257,7 +2257,7 @@ windows.ui.nosoundoutputfound = tidak ada keluaran suara yang ditemukan.
 
 windows.ui.nosoundoutputisavailableconnectorenableoneinwind = tidak ada keluaran suara yang tersedia. hubungkan atau aktifkan keluaran suara di pengaturan suara windows. aplikasi solstone akan mulai menggunakannya dengan sendirinya.
 
-windows.ui.not = tidak
+windows.ui.notpresented = tidak · diberikan
 
 windows.ui.notanswered = belum dijawab
 
@@ -2372,8 +2372,6 @@ windows.ui.pendingcount = { $count ->
 windows.ui.placeholder = tempel tautan pemasangan
 
 windows.ui.placeholder2 = kata kunci, mis. perbankan
-
-windows.ui.presented = diberikan
 
 windows.ui.pressyourshortcut = tekan pintasan Anda…
 

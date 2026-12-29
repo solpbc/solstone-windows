@@ -1033,9 +1033,7 @@ windows.ui.arg0x211b8ba1 = { $arg0 }%
 
 windows.ui.unavailable = မရနိုင်ပါ
 
-windows.ui.not = မ
-
-windows.ui.presented = ပြထား
+windows.ui.notpresented = အထောက်အထား · မပြထားပါ
 
 windows.ui.arg0arg1arg2 = { $arg0 } { $arg1 }၊ { $arg2 }
 

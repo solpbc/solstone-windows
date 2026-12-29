@@ -2261,7 +2261,7 @@ windows.ui.nosoundoutputfound = サウンド出力が見つかりません。
 
 windows.ui.nosoundoutputisavailableconnectorenableoneinwind = 利用できるサウンド出力がありません。windowsのサウンド設定で接続するかオンにしてください。solstoneアプリは自動で使い始めます。
 
-windows.ui.not = 未
+windows.ui.notpresented = 未 · 提示
 
 windows.ui.notanswered = 未回答
 
@@ -2376,8 +2376,6 @@ windows.ui.pendingcount = { $count ->
 windows.ui.placeholder = ペアリングリンクを貼り付け
 
 windows.ui.placeholder2 = キーワード（例: 銀行）
-
-windows.ui.presented = 提示
 
 windows.ui.pressyourshortcut = ショートカットのキーを押してください…
 

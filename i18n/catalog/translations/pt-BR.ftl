@@ -2225,7 +2225,7 @@ windows.ui.nosoundoutputfound = nenhuma saída de som encontrada.
 
 windows.ui.nosoundoutputisavailableconnectorenableoneinwind = nenhuma saída de som está disponível. conecte ou ative uma nas configurações de som do windows. o app solstone passa a usá-la por conta própria.
 
-windows.ui.not = não
+windows.ui.notpresented = não · apresentada
 
 windows.ui.notanswered = sem resposta
 
@@ -2322,8 +2322,6 @@ windows.ui.pausesallsources = pausa todas as fontes.
 windows.ui.placeholder = cole um link de pareamento do seu diário
 
 windows.ui.placeholder2 = uma palavra-chave, ex.: banco
-
-windows.ui.presented = apresentada
 
 windows.ui.pressyourshortcut = pressione o seu atalho…
 

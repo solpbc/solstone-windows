@@ -1327,7 +1327,7 @@ windows.ui.nosoundoutputfound = ไม่พบอุปกรณ์ส่งเ
 
 windows.ui.nosoundoutputisavailableconnectorenableoneinwind = ไม่มีอุปกรณ์ส่งเสียงที่ใช้งานได้ เชื่อมต่อหรือเปิดใช้งานอุปกรณ์ในการตั้งค่าเสียงของ windows แอป solstone จะเริ่มใช้เอง
 
-windows.ui.not = ไม่ได้
+windows.ui.notpresented = ไม่ได้ · แสดง
 
 windows.ui.notanswered = ยังไม่ได้ตอบ
 
@@ -1424,8 +1424,6 @@ windows.ui.pausesallsources = พักทุกแหล่งข้อมู�
 windows.ui.placeholder = วางลิงก์จับคู่จาก journal ของคุณ
 
 windows.ui.placeholder2 = คำสำคัญ เช่น ธนาคาร
-
-windows.ui.presented = แสดง
 
 windows.ui.pressyourshortcut = กดแป้นพิมพ์ลัดของคุณ…
 

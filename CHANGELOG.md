@@ -12,6 +12,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
+- in Hindi, Telugu and Burmese, when something answered instead of your journal and didn't show a mark, the label under "what answered" could read awkwardly. it now reads naturally.
 - when you copied an old file into a folder you'd already turned on, it could show up years back in your journal.
 - in a narrow window, the button that opens windows settings for your microphone could run past the edge, and so could the choices for starting the solstone app when you sign in to windows.
 - in setup, when a heading took two lines in Telugu or Burmese, its letters could touch the line above or below. the lines now have more room.

@@ -1169,9 +1169,7 @@ windows.ui.arg0x211b8ba1 = { $arg0 }%
 
 windows.ui.unavailable = unavailable
 
-windows.ui.not = not
-
-windows.ui.presented = presented
+windows.ui.notpresented = not · presented
 
 
 

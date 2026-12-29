@@ -2263,7 +2263,7 @@ windows.ui.nosoundoutputfound = 소리 출력을 찾을 수 없습니다.
 
 windows.ui.nosoundoutputisavailableconnectorenableoneinwind = 사용할 수 있는 소리 출력이 없습니다. windows 소리 설정에서 출력 기기를 연결하거나 켜세요. solstone 앱이 알아서 사용하기 시작합니다.
 
-windows.ui.not = 제시되지
+windows.ui.notpresented = 제시되지 · 않음
 
 windows.ui.notanswered = 답하지 않음
 
@@ -2378,8 +2378,6 @@ windows.ui.pendingcount = { $count ->
 windows.ui.placeholder = 페어링 링크 붙여넣기
 
 windows.ui.placeholder2 = 키워드, 예: 은행
-
-windows.ui.presented = 않음
 
 windows.ui.pressyourshortcut = 단축키를 누르세요…
 

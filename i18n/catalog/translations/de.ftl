@@ -1353,7 +1353,7 @@ windows.ui.nosoundoutputfound = keine Tonausgabe gefunden.
 
 windows.ui.nosoundoutputisavailableconnectorenableoneinwind = keine Audioausgabe verfügbar. schließe ein Ausgabegerät an oder aktiviere es in den Windows-Soundeinstellungen. die solstone-App verwendet es dann automatisch.
 
-windows.ui.not = nicht
+windows.ui.notpresented = nicht · vorgelegt
 
 windows.ui.notanswered = nicht beantwortet
 
@@ -1450,8 +1450,6 @@ windows.ui.pausesallsources = pausiert alle Quellen.
 windows.ui.placeholder = füge einen Kopplungs-Link aus deinem Journal ein
 
 windows.ui.placeholder2 = ein Schlüsselwort, z. B. Banking
-
-windows.ui.presented = vorgelegt
 
 windows.ui.pressyourshortcut = drücke dein Tastaturkürzel…
 

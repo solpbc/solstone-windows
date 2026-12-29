@@ -2351,7 +2351,7 @@ windows.ui.nosoundoutputfound = कोणतेही साउंड आउट�
 
 windows.ui.nosoundoutputisavailableconnectorenableoneinwind = कोणतेही साउंड आउटपुट उपलब्ध नाही. windows साउंड सेटिंग्जमध्ये एखादे कनेक्ट करा किंवा चालू करा. solstone ॲप ते आपोआप वापरायला सुरुवात करते.
 
-windows.ui.not = न
+windows.ui.notpresented = न · दाखवलेली
 
 windows.ui.notanswered = उत्तर दिलेले नाही
 
@@ -2470,8 +2470,6 @@ windows.ui.pendingcount = { $count ->
 windows.ui.placeholder = तुमच्या जर्नलमधील पेअरिंग लिंक पेस्ट करा
 
 windows.ui.placeholder2 = कीवर्ड, उदा. banking
-
-windows.ui.presented = दाखवलेली
 
 windows.ui.pressyourshortcut = तुमचा शॉर्टकट दाबा…
 

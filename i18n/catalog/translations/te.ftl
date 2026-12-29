@@ -1033,9 +1033,7 @@ windows.ui.arg0x211b8ba1 = { $arg0 }%
 
 windows.ui.unavailable = అందుబాటులో లేదు
 
-windows.ui.not = కాదు
-
-windows.ui.presented = చూపించబడింది
+windows.ui.notpresented = మార్క్ · చూపలేదు
 
 windows.ui.arg0arg1arg2 = { $arg0 } { $arg1 }, { $arg2 }
 

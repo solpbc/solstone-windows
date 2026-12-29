@@ -54,6 +54,20 @@ it.each(compiler.locales)("puts the placeholder's two words in the order %s uses
   if (locale === "th") expect(words[0]).toBe("journal");
 });
 
+it.each(compiler.locales)("puts the not-presented card's two parts in the order %s uses", async (locale) => {
+  vi.resetModules();
+  vi.stubGlobal("__SOLSTONE_LOCALE__", {locale, formatLocale:locale});
+  const {t} = await import("../src/i18n");
+  const {renderMarkCard} = await import("../src/mark");
+  const phrase = t("windows.ui.notpresented");
+  expect(phrase.split("·")).toHaveLength(2);
+  const words = [...renderMarkCard(null, "not-presented").querySelectorAll(".mark-words span")].map((span) => span.textContent);
+  expect(words).toHaveLength(3);
+  expect(words.every(Boolean)).toBe(true);
+  expect(words.join(" ")).toBe(phrase);
+  if (locale === "en-US") expect([words[0], words[2]]).toEqual(["not", "presented"]);
+});
+
 it("uses four Indonesian greeting dayparts while keeping other locales on three", async () => {
   vi.resetModules();
   vi.stubGlobal("__SOLSTONE_LOCALE__", {locale:"id", formatLocale:"id"});

@@ -286,7 +286,9 @@ export function renderMarkCard(
     name = t("windows.ui.yourjournalsmarkunavailablerightnow");
   } else if (fallback === "not-presented") {
     chips.append(notPresentedChip(), notPresentedChip());
-    words = wordsElement(t("windows.ui.not"), t("windows.ui.presented"));
+    // One translated phrase, so each language puts the two parts in its own order.
+    const [first, second] = t("windows.ui.notpresented").split("·");
+    words = wordsElement((first ?? "").trim(), (second ?? "").trim());
     name = t("windows.ui.noidentitypresented");
   } else {
     chips.append(genericChip(GENERIC_CHIPS[0], false), genericChip(GENERIC_CHIPS[1], true));

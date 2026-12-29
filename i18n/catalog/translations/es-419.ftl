@@ -1036,9 +1036,7 @@ windows.ui.arg0x211b8ba1 = { $arg0 }%
 
 windows.ui.unavailable = no disponible
 
-windows.ui.not = no
-
-windows.ui.presented = presentada
+windows.ui.notpresented = no · presentada
 
 windows.ui.arg0arg1arg2 = { $arg1 } de { $arg0 } de { $arg2 }
 

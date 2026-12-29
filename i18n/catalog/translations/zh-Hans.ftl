@@ -1030,9 +1030,7 @@ windows.ui.arg0x211b8ba1 = { $arg0 }%
 
 windows.ui.unavailable = 不可用
 
-windows.ui.not = 未
-
-windows.ui.presented = 出示
+windows.ui.notpresented = 未 · 出示
 
 windows.ui.arg0arg1arg2 = { $arg0 } { $arg1 }，{ $arg2 }
 
