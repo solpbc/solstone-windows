@@ -72,7 +72,7 @@ windows.addmore.localscreenshotsdesc = ảnh chụp màn hình lưu trên PC nà
 
 windows.addmore.needsjournal = cần nhật ký
 
-windows.addmore.offlinenote = hiện không kết nối được tới nhật ký của bạn. nguồn trên PC này và bản nhập tệp vẫn hoạt động.
+windows.addmore.offlinenote = hiện không kết nối được tới nhật ký của bạn. nguồn trên PC này và nhập tệp vẫn hoạt động.
 
 windows.addmore.openfailed = lúc này không mở được nhật ký của bạn. thử lại.
 
@@ -114,9 +114,9 @@ windows.agents.checkingdetail = đang kiểm tra các phiên { $agent } của b�
 
 windows.agents.choicehelper = với "giữ bật", lịch sử hiện có đi vào nhật ký của bạn và nguồn vẫn bật cho các phiên mới. với "nhập một lần", bạn đưa lịch sử hiện có vào một lần và nguồn vẫn tắt.
 
-windows.agents.claudecodebreath = ứng dụng solstone nhận những gì bạn gõ trong Claude Code kèm câu trả lời trước đó, và câu trả lời cuối của mỗi phiên sau khi phiên yên lặng 30 phút. tất cả đi vào nhật ký của bạn. đầu ra công cụ và các phiên không tương tác hoặc SDK không đưa vào. các câu lệnh cũ hơn bản chép lời Claude Code đang giữ sẽ vào mà không có câu trả lời.
+windows.agents.claudecodebreath = ứng dụng solstone nhận những gì bạn gõ trong Claude Code kèm câu trả lời trước đó, và câu trả lời cuối của mỗi phiên sau khi phiên yên lặng 30 phút. tất cả đi vào nhật ký của bạn. đầu ra công cụ và các phiên không tương tác hoặc SDK không được đưa vào. các câu lệnh cũ hơn bản chép lời Claude Code đang giữ sẽ vào mà không có câu trả lời.
 
-windows.agents.codexbreath = ứng dụng solstone nhận những gì bạn gõ trong Codex kèm câu trả lời trước đó, và câu trả lời cuối của mỗi phiên sau khi phiên yên lặng 30 phút. tất cả đi vào nhật ký của bạn. đầu ra công cụ và các phiên không tương tác hoặc SDK không đưa vào.
+windows.agents.codexbreath = ứng dụng solstone nhận những gì bạn gõ trong Codex kèm câu trả lời trước đó, và câu trả lời cuối của mỗi phiên sau khi phiên yên lặng 30 phút. tất cả đi vào nhật ký của bạn. đầu ra công cụ và các phiên không tương tác hoặc SDK không được đưa vào.
 
 windows.agents.importing = đang nhập lịch sử…
 
@@ -126,7 +126,7 @@ windows.agents.importonce = nhập một lần
 
 windows.agents.keepon = giữ bật
 
-windows.agents.paused = tạm dừng khi ứng dụng solstone đang tạm dừng.
+windows.agents.paused = đã tạm dừng trong lúc ứng dụng solstone đang tạm dừng.
 
 windows.agents.staysinjournal = những gì đã có trong nhật ký của bạn vẫn ở đó nếu bạn tắt mục này.
 
@@ -160,7 +160,7 @@ windows.browser.storagefailed = không đọc được trang trình duyệt trê
 
 windows.dashboardlock.heading = khóa trang tổng quan
 
-windows.dashboardlock.locked = trang tổng quan của nhật ký đang khóa
+windows.dashboardlock.locked = trang tổng quan của nhật ký đã khóa
 
 windows.dashboardlock.on = đang bật cho cửa sổ nhật ký trong ứng dụng solstone trên PC này. các trang mở trong trình duyệt chỉ khóa nếu bạn cũng đặt mã PIN nhật ký.
 
@@ -174,9 +174,9 @@ windows.dashboardlock.pin = dùng mã PIN nhật ký
 
 windows.dashboardlock.reason = mở khóa trang tổng quan của nhật ký
 
-windows.dashboardlock.retry = chưa mở khóa xong. thử lại.
+windows.dashboardlock.retry = mở khóa không hoàn tất. thử lại.
 
-windows.dashboardlock.setup = thiết lập Windows Hello trong tùy chọn đăng nhập windows để dùng mở khóa thiết bị tại đây. bạn cũng có thể đặt mã PIN nhật ký trong cài đặt nhật ký của bạn.
+windows.dashboardlock.setup = thiết lập Windows Hello trong tùy chọn đăng nhập windows để dùng tính năng mở khóa thiết bị tại đây. bạn cũng có thể đặt mã PIN nhật ký trong cài đặt nhật ký của bạn.
 
 windows.dashboardlock.toggle = mở khóa bằng Windows Hello
 
@@ -264,7 +264,7 @@ windows.desktop.shared.copy.replacedevice = thay thế thiết bị
 
 windows.desktop.shared.copy.replaceofferbody = bạn có thể giữ cả hai, hoặc chọn thiết bị để thiết bị này thay thế.
 
-windows.desktop.shared.copy.replaceoffertitle = thiết bị này thay thế một thiết bị của bạn?
+windows.desktop.shared.copy.replaceoffertitle = thiết bị này có thay thế một trong các thiết bị của bạn không?
 
 windows.desktop.shared.copy.settingsjournalopen = mở nhật ký
 
@@ -379,7 +379,7 @@ windows.exclusions.activity = { $count ->
 }
 
 windows.exclusions.redactedcount = { $count ->
-   *[other] thêm { $display } khung hình đã đến nhật ký của bạn với cửa sổ bị loại trừ đã được che đen
+   *[other] thêm { $display } khung hình đã vào nhật ký của bạn, trong đó cửa sổ không đưa vào đã được che đen
 }
 
 windows.export.savingfromjournal = đang lưu bản sao từ nhật ký của bạn.
@@ -412,7 +412,7 @@ windows.folders.chooseatleastone = chọn ít nhất một loại để đưa v�
 
 windows.folders.cloud.confirmaction = tải xuống tệp chỉ có trên mạng
 
-windows.folders.cloud.confirmbody = bật mục này sẽ tải xuống các tệp có thể đưa nội dung vào để đưa vào nhật ký của bạn. khi nhật ký của bạn đã nhận tệp, ứng dụng solstone sẽ yêu cầu windows gỡ bản đã tải để lấy lại dung lượng nếu tệp không đổi. các tệp bạn đã có hoặc chọn giữ trên PC này vẫn nằm nguyên đó, và việc tải xuống tạm dừng trên kết nối có giới hạn dữ liệu và khi Trình tiết kiệm pin đang bật.
+windows.folders.cloud.confirmbody = bật mục này sẽ tải xuống các tệp mà nội dung có thể đi vào, để các tệp đó vào nhật ký của bạn. khi nhật ký của bạn đã nhận tệp, ứng dụng solstone sẽ yêu cầu windows gỡ bản đã tải để lấy lại dung lượng nếu tệp không đổi. các tệp bạn đã có hoặc chọn giữ trên PC này vẫn nằm nguyên đó, và việc tải xuống tạm dừng trên kết nối có giới hạn dữ liệu và khi Trình tiết kiệm pin đang bật.
 
 windows.folders.cloud.confirmsize = cần tải xuống khoảng { $size }.
 
@@ -424,9 +424,9 @@ windows.folders.cloud.downloadingone = 1 tệp chỉ có trên mạng đang ch�
 
 windows.folders.cloud.heading = tệp chỉ có trên mạng
 
-windows.folders.cloud.offnote = tệp chỉ có trên mạng vẫn nằm trên đám mây cho đến khi bạn mở trên PC này hoặc bật mục này. tệp chỉ đi vào với thông tin chi tiết theo loại hoặc kích thước vẫn vào mà không cần tải xuống.
+windows.folders.cloud.offnote = tệp chỉ có trên mạng vẫn nằm trên đám mây cho đến khi bạn mở trên PC này hoặc bật mục này. những tệp do loại hoặc kích thước mà chỉ đi vào dưới dạng thông tin chi tiết thì vẫn vào mà không cần tải xuống.
 
-windows.folders.cloud.onnote = chỉ các tệp có thể đưa nội dung vào mới được tải xuống. khi nhật ký của bạn đã nhận tệp, ứng dụng solstone sẽ yêu cầu windows gỡ bản đã tải để lấy lại dung lượng nếu tệp không đổi. việc tải xuống tạm dừng trên kết nối có giới hạn dữ liệu và khi Trình tiết kiệm pin đang bật.
+windows.folders.cloud.onnote = chỉ những tệp mà nội dung có thể đi vào mới được tải xuống. khi nhật ký của bạn đã nhận tệp, ứng dụng solstone sẽ yêu cầu windows gỡ bản đã tải để lấy lại dung lượng nếu tệp không đổi. việc tải xuống tạm dừng trên kết nối có giới hạn dữ liệu và khi Trình tiết kiệm pin đang bật.
 
 windows.folders.cloud.pausedbatterymany = { $count } tệp chỉ có trên mạng đang chờ. việc tải xuống tạm dừng khi Trình tiết kiệm pin đang bật.
 
@@ -460,7 +460,7 @@ windows.folders.estdaysone = 1 ngày
 
 windows.folders.estgloss = các tệp thay đổi trong vòng 5 phút dùng chung một đoạn. tệp chỉ có thông tin chi tiết không tốn lượt suy nghĩ.
 
-windows.folders.estheading = khối lượng ước tính trong nhật ký của bạn
+windows.folders.estheading = khối lượng công việc ước tính trong nhật ký của bạn
 
 windows.folders.estoffline = không có ước tính khi nhật ký của bạn ngoại tuyến. bạn vẫn có thể xác nhận và tệp sẽ chờ trên PC này.
 
@@ -512,7 +512,7 @@ windows.folders.kind.documents.desc = các tệp như PDF và tài liệu văn b
 
 windows.folders.kind.notes = ghi chú
 
-windows.folders.kind.notes.desc = markdown và ghi chú văn bản. thay đổi đi vào khi bạn chỉnh sửa.
+windows.folders.kind.notes.desc = ghi chú markdown và văn bản. thay đổi đi vào khi bạn chỉnh sửa.
 
 windows.folders.kind.other = tệp khác (chỉ tên và thông tin chi tiết)
 
@@ -716,7 +716,7 @@ windows.folders.software.heading = gói phần mềm
 
 windows.folders.software.leftout = các gói phần mềm không đưa vào
 
-windows.folders.software.offnote = bộ công cụ, thư viện mã nguồn và kết quả bản dựng thường không phải công việc của chính bạn nên sẽ không đưa vào trừ khi bạn bật mục này.
+windows.folders.software.offnote = bộ công cụ, thư viện mã nguồn và kết quả bản dựng thường không phải sản phẩm của chính bạn nên sẽ không đưa vào trừ khi bạn bật mục này.
 
 windows.folders.software.onnote = bộ công cụ, thư viện mã nguồn và kết quả bản dựng cũng sẽ đi vào, nhưng chỉ những gì khớp với loại và khoảng thời gian bạn chọn.
 
@@ -776,7 +776,7 @@ windows.glow.guide.motion.pause.a11y = tạm dừng hoạt ảnh
 
 windows.glow.guide.motion.play.a11y = phát hoạt ảnh
 
-windows.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W hoặc di chuột lên góc trên bên phải ×
+windows.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W hoặc di chuột lên × ở góc trên bên phải
 
 windows.glow.guide.tile.finish.title = hoàn tất
 
@@ -818,7 +818,7 @@ windows.glow.settings.mic.selectedmissing = { $name } chưa kết nối
 
 windows.glow.settings.openossettings = mở cài đặt
 
-windows.glow.settings.savefailed = không lưu được cài đặt glow. thử lại sau giây lát.
+windows.glow.settings.savefailed = không lưu được cài đặt glow. thử lại sau một lát.
 
 windows.glow.settings.scene.garden = khu vườn
 
@@ -852,9 +852,9 @@ windows.glow.state.notready = glow chưa sẵn sàng trên thiết bị này. gl
 
 windows.glow.state.notready.retry = thử lại
 
-windows.glow.state.openfailed = lúc này không mở được glow. thử lại sau giây lát.
+windows.glow.state.openfailed = lúc này không mở được glow. thử lại sau một lát.
 
-windows.glow.state.savefailed.generic = không lưu được glow trên thiết bị này. thử lại sau giây lát.
+windows.glow.state.savefailed.generic = không lưu được glow trên thiết bị này. thử lại sau một lát.
 
 windows.glow.state.savefailed.storagefull = không lưu được glow vì dung lượng lưu trữ đã đầy. giải phóng dung lượng trên thiết bị này rồi thử lại.
 
@@ -896,7 +896,7 @@ windows.home.tile.a11y.hint = mở ô này
 
 windows.home.tile.a11y.kind = ô
 
-windows.home.tile.a11y.moved = đã chuyển đến vị trí { $position }/{ $count }
+windows.home.tile.a11y.moved = đã chuyển đến vị trí { $position } trên { $count }
 
 windows.home.tile.menu.earlier = chuyển lên trước
 
@@ -908,7 +908,7 @@ windows.home.tile.offline = mở khi có kết nối
 
 windows.home.tile.origin.agent = do { $agent } tạo
 
-windows.home.tile.origin.file = thêm từ tệp
+windows.home.tile.origin.file = đã thêm từ tệp
 
 windows.home.tile.origin.record = từ @{ $handle }
 
@@ -1048,7 +1048,7 @@ windows.import.discovery.detailsb3 = bỏ qua tệp giữ chỗ chỉ có trên 
 
 windows.import.discovery.detailsb4 = tách riêng khỏi các thư mục đang đồng bộ của bạn; tắt kiểm tra không ảnh hưởng đến những thư mục đó.
 
-windows.import.discovery.detailstoggle = những gì lần kiểm tra xem
+windows.import.discovery.detailstoggle = những gì được xem khi kiểm tra
 
 windows.import.discovery.dismissedtoggle = đã bỏ qua ({ $count })
 
@@ -1112,7 +1112,7 @@ windows.import.discovery.onetimecloudheadline = ứng dụng solstone không ki�
 
 windows.import.discovery.otherheader = kiểm tra một lần · { $folder }
 
-windows.import.discovery.othersubnote = kiểm tra định kỳ vẫn giữ trên { $repeatfolder }.
+windows.import.discovery.othersubnote = kiểm tra định kỳ vẫn áp dụng cho { $repeatfolder }.
 
 windows.import.discovery.overlaponetime = { $folder } cũng đang đồng bộ trong mục thư mục. kiểm tra bản xuất tại đây tách riêng và không ảnh hưởng đến đồng bộ trong mục thư mục.
 
@@ -1180,14 +1180,14 @@ windows.import.discovery.repeatoptinmatches = ứng dụng solstone có thể ki
 
 windows.import.discovery.repeatoptinnotnow = để sau
 
-windows.import.discovery.scopedefault = kiểm tra { $folder } để tìm bản xuất mà nhật ký của bạn có thể nhập. lần kiểm tra đọc tên tệp và danh sách tệp bên trong các tệp ZIP trên máy tại đó, kể cả tệp ZIP không liên quan; nội dung bên trong vẫn đóng, và không có gì gửi tới nhật ký của bạn cho đến khi bạn chọn một mục.
+windows.import.discovery.scopedefault = kiểm tra { $folder } để tìm bản xuất mà nhật ký của bạn có thể nhập. lần kiểm tra đọc tên tệp và danh sách tệp bên trong các tệp ZIP trên máy tại đó, kể cả tệp ZIP không liên quan; nội dung bên trong vẫn đóng, và không có gì đi vào nhật ký của bạn cho đến khi bạn chọn một mục.
 
-windows.import.discovery.scopemanual = chọn thư mục trên máy để tìm bản xuất mà nhật ký của bạn có thể nhập. lần kiểm tra đọc tên tệp và danh sách tệp bên trong các tệp ZIP trên máy tại đó, kể cả tệp ZIP không liên quan; nội dung bên trong vẫn đóng, và không có gì gửi tới nhật ký của bạn cho đến khi bạn chọn một mục.
+windows.import.discovery.scopemanual = chọn thư mục trên máy để tìm bản xuất mà nhật ký của bạn có thể nhập. lần kiểm tra đọc tên tệp và danh sách tệp bên trong các tệp ZIP trên máy tại đó, kể cả tệp ZIP không liên quan; nội dung bên trong vẫn đóng, và không có gì đi vào nhật ký của bạn cho đến khi bạn chọn một mục.
 
-windows.import.discovery.skippedbody = ứng dụng solstone bỏ qua tệp giữ chỗ trên đám mây để không tự tải xuống, cùng các tệp đang tải xuống, liên kết, mục ẩn, tệp ZIP bị mã hóa hoặc không đọc được, tệp nén vượt giới hạn danh sách và các mục còn lại nếu thư mục rất lớn chạm giới hạn kiểm tra.
+windows.import.discovery.skippedbody = ứng dụng solstone bỏ qua tệp giữ chỗ trên đám mây để không có gì tự tải xuống, cùng các tệp đang tải xuống, liên kết, mục ẩn, tệp ZIP bị mã hóa hoặc không đọc được, tệp nén vượt giới hạn danh sách và các mục còn lại nếu thư mục rất lớn chạm giới hạn kiểm tra.
 
 windows.import.discovery.skippedcounted = { $count ->
-   *[other] đã bỏ qua { $count } mục trong { $folder } không kiểm tra được.
+   *[other] đã bỏ qua { $count } mục không kiểm tra được trong { $folder }.
 }
 
 windows.import.discovery.skippedlimit = một số mục trong { $folder } không kiểm tra được.
@@ -1208,9 +1208,9 @@ windows.import.discovery.splitunknown = { $count ->
    *[other] chỉ có phần { $parts } và chưa rõ tổng số phần. ứng dụng solstone không tự gộp các phần lại.
 }
 
-windows.import.discovery.stopped = đã dừng kiểm tra { $folder } và xóa các đề xuất cùng mục đã bỏ qua đã lưu. các bản nhập bạn đã chọn không bị ảnh hưởng.
+windows.import.discovery.stopped = đã dừng kiểm tra { $folder } và xóa các đề xuất cùng lựa chọn bỏ qua đã lưu. các bản nhập bạn đã chọn không bị ảnh hưởng.
 
-windows.import.discovery.switchbody = sẽ dừng kiểm tra { $oldfolder } và xóa các mục đã bỏ qua đã lưu. các bản nhập bạn đã chọn không bị ảnh hưởng.
+windows.import.discovery.switchbody = sẽ dừng kiểm tra { $oldfolder } và xóa các lựa chọn bỏ qua đã lưu. các bản nhập bạn đã chọn không bị ảnh hưởng.
 
 windows.import.discovery.switchconfirm = đổi thư mục
 
@@ -1218,7 +1218,7 @@ windows.import.discovery.switchheading = chuyển kiểm tra định kỳ sang {
 
 windows.import.discovery.switchkeep = giữ { $oldfolder }
 
-windows.import.discovery.xdghome = chưa đặt thư mục Downloads riêng trên máy tính này. ứng dụng solstone không kiểm tra toàn bộ thư mục chính của bạn; chọn một thư mục cụ thể.
+windows.import.discovery.xdghome = chưa đặt thư mục Tải xuống riêng trên máy tính này. ứng dụng solstone không kiểm tra toàn bộ thư mục chính của bạn; chọn một thư mục cụ thể.
 
 windows.import.errorchecksum = tệp không đến nơi nguyên vẹn. thử gửi lại.
 
@@ -1256,7 +1256,7 @@ windows.import.recentfailedplaina11y = { $name }, nhập không thành công, { 
 
 windows.import.recentmeta = đã đến nhật ký của bạn · { $relative }
 
-windows.import.removereadybody = thao tác này gỡ bản sao trên thiết bị này. bản đang chờ trong nhật ký của bạn vẫn ở đó cho đến khi bạn bỏ hoặc hết hạn.
+windows.import.removereadybody = thao tác này gỡ bản sao trên thiết bị này. bản đang chờ trong nhật ký của bạn vẫn ở đó cho đến khi bạn bỏ bản đó hoặc bản đó hết hạn.
 
 windows.import.reviewaction = xem lại trong nhật ký của bạn
 
@@ -1313,14 +1313,14 @@ windows.import.tilea11y = nhập, { $state }. { $sub }.
 windows.import.tilechecking = đang kiểm tra tệp
 
 windows.import.tilediscovery = { $count ->
-   *[other] { $count } bản xuất có thể nhập
+   *[other] { $count } mục có thể là bản xuất
 }
 
 windows.import.tilediscoverya11y = { $count ->
-   *[other] nhập, { $count } bản xuất có thể nhập
+   *[other] nhập, { $count } mục có thể là bản xuất
 }
 
-windows.import.tilereadycount = { $display } sẵn sàng trong nhật ký của bạn
+windows.import.tilereadycount = { $display } mục sẵn sàng trong nhật ký của bạn
 
 windows.import.tilesendingbytes = { $sent }/{ $total }
 
@@ -1329,13 +1329,13 @@ windows.import.tilesendingcount = { $count ->
 }
 
 windows.import.tilesendingqueued = { $count ->
-   *[other] { $sent }/{ $total } · còn { $count } mục đang chờ
+   *[other] { $sent }/{ $total } · còn { $count } tệp đang chờ
 }
 
 windows.import.tilewaitingjournal = đang chờ nhật ký của bạn
 
 windows.import.waitingcount = { $count ->
-   *[other] { $count } mục đang chờ
+   *[other] { $count } tệp đang chờ
 }
 
 windows.local.confirm = khi bạn xác nhận, các ký ức đang chờ sẽ đi vào nhật ký này.
@@ -1350,7 +1350,7 @@ windows.local.demonetwork = kết nối mạng
 
 windows.local.demopair = ghép nối thiết bị
 
-windows.local.demowhere = chỉ cho tôi chỗ
+windows.local.demowhere = chỉ cho tôi chỗ đó
 
 windows.local.dependency = kết nối nhật ký của bạn để thiết lập mục này. trong lúc đó bạn vẫn có thể gom ký ức trên thiết bị này.
 
@@ -1370,7 +1370,7 @@ windows.local.history = kết nối nhật ký trước để bạn chỉ phải
 
 windows.local.incomplete = ký ức âm thanh và màn hình có thể bị thiếu trong số lượng này cho đến khi bạn kết nối.
 
-windows.local.intro = bạn có thể bắt đầu ngay. ký ức của bạn chờ trên thiết bị này cho đến khi bạn kết nối nhật ký của bạn.
+windows.local.intro = bạn có thể bắt đầu ngay. ký ức của bạn chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
 
 windows.local.legendbook = trong nhật ký của bạn
 
@@ -1384,13 +1384,13 @@ windows.local.pairinglink = liên kết ghép nối
 
 windows.local.pasteplaceholder = dán liên kết ghép nối
 
-windows.local.save = máy tính này không lưu được lựa chọn của bạn. thử lại.
+windows.local.save = thiết bị này không lưu được lựa chọn của bạn. thử lại.
 
 windows.local.saveretrying = thiết bị này chưa lưu được lựa chọn của bạn. lựa chọn vẫn có hiệu lực tại đây, và ứng dụng solstone vẫn đang thử lưu lại.
 
 windows.local.start = bắt đầu ghi nhớ
 
-windows.local.wait = ký ức của bạn chờ trên thiết bị này cho đến khi bạn kết nối nhật ký của bạn.
+windows.local.wait = ký ức của bạn chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
 
 windows.local.waiting = { $count ->
    *[other] { $display } ký ức đang chờ
@@ -1454,7 +1454,7 @@ windows.notices.deniedcta = mở cài đặt windows
 
 windows.notices.device.offline.body = mọi thứ đã lưu vẫn ở trên PC này trong lúc không kết nối được tới nhật ký của bạn.
 
-windows.notices.device.offline.recovered = PC này đã kết nối lại khi kết nối được tới nhật ký của bạn.
+windows.notices.device.offline.recovered = PC này đã kết nối lại ngay khi tới được nhật ký của bạn.
 
 windows.notices.device.offline.title = PC này không kết nối được tới nhật ký của bạn
 
@@ -1474,7 +1474,7 @@ windows.notices.device.stopped.title = việc tiếp nhận gặp sự cố trê
 
 windows.notices.history = lịch sử thông báo
 
-windows.notices.locked = nhật ký của bạn đang khóa. mở để mở khóa và đọc thông báo.
+windows.notices.locked = nhật ký của bạn đã khóa. mở nhật ký để mở khóa và đọc thông báo.
 
 windows.notices.off = đang tắt. bạn vẫn có thể mở lịch sử thông báo lúc nào cũng được.
 
@@ -1524,7 +1524,7 @@ windows.pair.disconnectbody = những gì đã đến nhật ký của bạn v�
 
 windows.pair.disconnectconfirm = ngắt kết nối PC này?
 
-windows.pair.disconnectfailed = không ngắt kết nối xong PC này. thử lại.
+windows.pair.disconnectfailed = không ngắt kết nối xong PC này được. thử lại.
 
 windows.pair.disconnectfirst = PC này đã ghép nối rồi. ngắt kết nối PC này trước để ghép nối nhật ký mới. ghép nối hiện tại không thay đổi.
 
@@ -1583,7 +1583,7 @@ windows.pill.offlinewaitingcount = { $count ->
 }
 
 windows.pill.readytoreviewcount = { $count ->
-   *[other] { $count } sẵn sàng để xem lại
+   *[other] { $count } bản nhập sẵn sàng để xem lại
 }
 
 windows.pill.refused = ghép nối lại
@@ -1698,11 +1698,11 @@ windows.socialjoin.checking = đang kiểm tra…
 
 windows.socialjoin.discardinvite = bỏ lời mời
 
-windows.socialjoin.needsupdatebody = lời mời này cần phiên bản nhật ký mới hơn có hỗ trợ chia sẻ. lời mời vẫn được lưu trên thiết bị này nên bạn không cần người gửi gửi lại. cập nhật nhật ký của bạn xong thì thử lại.
+windows.socialjoin.needsupdatebody = lời mời này cần phiên bản nhật ký mới hơn có hỗ trợ chia sẻ. lời mời vẫn được lưu trên thiết bị này nên bạn không cần nhờ gửi lại. cập nhật nhật ký của bạn xong thì thử lại.
 
 windows.socialjoin.needsupdatetitle = nhật ký của bạn chưa mở được lời mời này
 
-windows.socialjoin.notreadybody = nhật ký của bạn vẫn đang được thiết lập hoặc khôi phục. lời mời vẫn được lưu trên thiết bị này nên bạn không cần người gửi gửi lại. hoàn tất trong nhật ký của bạn, rồi thử lại.
+windows.socialjoin.notreadybody = nhật ký của bạn vẫn đang được thiết lập hoặc khôi phục. lời mời vẫn được lưu trên thiết bị này nên bạn không cần nhờ gửi lại. hoàn tất trong nhật ký của bạn, rồi thử lại.
 
 windows.socialjoin.notreadytitle = nhật ký của bạn chưa sẵn sàng
 
@@ -1712,7 +1712,7 @@ windows.socialjoin.stillneedsupdate = vừa kiểm tra xong. nhật ký của b�
 
 windows.socialjoin.stillnotready = vừa kiểm tra xong. nhật ký của bạn vẫn đang được thiết lập hoặc khôi phục.
 
-windows.socialjoin.unreachable = lúc này không kiểm tra được nhật ký của bạn. lời mời vẫn được lưu trên thiết bị này. thử lại sau giây lát.
+windows.socialjoin.unreachable = lúc này không kiểm tra được nhật ký của bạn. lời mời vẫn được lưu trên thiết bị này. thử lại sau một lát.
 
 windows.technical.listfailed = lúc này không đọc được các mục đang giữ.
 
@@ -1826,7 +1826,7 @@ windows.ui.activity = hoạt động
 
 windows.ui.activityisstillon = hoạt động vẫn đang bật.
 
-windows.ui.addappnameswindowtitlesandpage = thêm tên ứng dụng, tiêu đề cửa sổ và địa chỉ trang web, cùng việc bạn đang hoạt động hay đang rảnh, hoặc PC này đang khóa, vào nhật ký của bạn. mục này bật khi nguồn màn hình đang bật, và tạm dừng cùng nguồn màn hình. địa chỉ trang web gồm tên trang và đường dẫn, không gồm phần sau ? hoặc #.
+windows.ui.addappnameswindowtitlesandpage = thêm tên ứng dụng, tiêu đề cửa sổ và địa chỉ trang web, cùng việc bạn đang hoạt động hay đang rảnh, hoặc PC này đã khóa, vào nhật ký của bạn. mục này bật khi nguồn màn hình đang bật, và tạm dừng cùng nguồn màn hình. địa chỉ trang web gồm tên miền và đường dẫn, không gồm phần sau ? hoặc #.
 
 windows.ui.addmore = thêm nguồn
 
@@ -1846,7 +1846,7 @@ windows.ui.allsourceson = mọi nguồn đang bật
 
 windows.ui.alouderinputforquietmicrophoneschanges = tăng âm lượng đầu vào cho micrô nhỏ tiếng. thay đổi có hiệu lực ngay. tăng mạnh hơn có thể lẫn thêm tiếng ồn nền trong phòng yên tĩnh.
 
-windows.ui.alreadyonhome = đang ở trang chính
+windows.ui.alreadyonhome = đã có trên trang chính
 
 windows.ui.amountsince = { $total }, từ { $date }
 
@@ -1901,13 +1901,13 @@ windows.ui.automaticchecksareoff = tự động kiểm tra đang tắt
 
 windows.ui.automaticchecksareon = tự động kiểm tra đang bật
 
-windows.ui.awindowthatclosesormovescan = cửa sổ vừa đóng hoặc di chuyển có thể xuất hiện tối đa một khung hình trước khi quy tắc loại trừ có hiệu lực.
+windows.ui.awindowthatclosesormovescan = cửa sổ vừa đóng hoặc di chuyển có thể xuất hiện tối đa một khung hình trước khi quy tắc bỏ qua có hiệu lực.
 
-windows.ui.backgrounddatauserestricted = hạn chế dùng dữ liệu trong nền
+windows.ui.backgrounddatauserestricted = việc dùng dữ liệu trong nền đang bị hạn chế
 
 windows.ui.browsers = trình duyệt
 
-windows.ui.browserstateunavailable = hiện không có trạng thái trình duyệt. thử lại sau giây lát.
+windows.ui.browserstateunavailable = hiện không có trạng thái trình duyệt. thử lại sau một lát.
 
 windows.ui.change = thay đổi
 
@@ -1927,7 +1927,7 @@ windows.ui.chooseafolder = chọn thư mục.
 
 windows.ui.chooseafolderxdbec742d = chọn thư mục…
 
-windows.ui.chooseanapptoexclude = chọn ứng dụng cần loại trừ
+windows.ui.chooseanapptoexclude = chọn ứng dụng không đưa vào nhật ký
 
 windows.ui.choosearunningapp = chọn ứng dụng đang chạy…
 
@@ -1949,7 +1949,7 @@ windows.ui.closenavigation = đóng điều hướng
 
 windows.ui.computersound = âm thanh máy tính
 
-windows.ui.computersoundlevel = mức âm lượng âm thanh máy tính
+windows.ui.computersoundlevel = mức âm thanh máy tính
 
 windows.ui.confirmthemark = xác nhận dấu nhận biết
 
@@ -1991,7 +1991,7 @@ windows.ui.couldnotsaveturningthisonitstaysofftryagain = không lưu được th
 
 windows.ui.couldnotsaveyoursetupprogresstry = không lưu được tiến độ thiết lập của bạn. thử lại.
 
-windows.ui.couldnotupdatestartatlogin = không cập nhật được khởi động cùng máy
+windows.ui.couldnotupdatestartatlogin = không cập nhật được cài đặt khởi động cùng máy
 
 windows.ui.couldntcheckforupdates = không kiểm tra được cập nhật
 
@@ -2011,7 +2011,7 @@ windows.ui.couldntinstallupdate = không cài được bản cập nhật
 
 windows.ui.couldntloadthesolstoneapps = không tải được trạng thái của ứng dụng solstone lúc này.
 
-windows.ui.couldntopenthestorepagein = không mở được trang cửa hàng trong { $value }. thử lại sau giây lát.
+windows.ui.couldntopenthestorepagein = không mở được trang cửa hàng trong { $value }. thử lại sau một lát.
 
 windows.ui.couldntopenyourjournal = không mở được nhật ký của bạn.
 
@@ -2061,7 +2061,7 @@ windows.ui.downloadingsolstone = đang tải xuống solstone { $v }
 
 windows.ui.downloadthelatestfromsolstoneappdownloadwindows = tải xuống bản mới nhất từ solstone.app/download/windows
 
-windows.ui.edgeandfirefoxsettoenglish = Edge và Firefox đặt tiếng Anh
+windows.ui.edgeandfirefoxsettoenglish = Edge và Firefox đặt ngôn ngữ tiếng Anh
 
 windows.ui.enable = bật
 
@@ -2075,9 +2075,9 @@ windows.ui.everypicturesavedinarg0comesinnotonlyyourscreens = mọi ảnh lưu t
 
 windows.ui.everythingisinyourjournal = mọi thứ đã ở trong nhật ký của bạn
 
-windows.ui.exclude = loại trừ
+windows.ui.exclude = không đưa vào
 
-windows.ui.exclusionactivity = hoạt động loại trừ
+windows.ui.exclusionactivity = phần không đưa vào
 
 windows.ui.failedtoacquiresetuplock = hiện chưa thiết lập được. khởi động lại ứng dụng solstone rồi thử lại.
 
@@ -2157,7 +2157,7 @@ windows.ui.inyourjournal = đã đến nhật ký của bạn.
 
 windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = trong nhật ký của bạn, chọn "ghép nối thiết bị" rồi dán liên kết vào đây.
 
-windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = bản cập nhật sẽ cài vào lần tới ứng dụng solstone khởi động, gồm cả khi bạn đăng nhập vào windows
+windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = bản cập nhật sẽ cài vào lần tới ứng dụng solstone khởi động, kể cả khi bạn đăng nhập vào windows
 
 windows.ui.itslargerthanyourjournaltakes = tệp lớn hơn mức nhật ký của bạn nhận
 
@@ -2179,9 +2179,9 @@ windows.ui.july = tháng 7
 
 windows.ui.june = tháng 6
 
-windows.ui.keeponwhilepausedorscreenis = vẫn bật khi tạm dừng hoặc tắt nguồn màn hình
+windows.ui.keeponwhilepausedorscreenis = vẫn bật khi tạm dừng hoặc khi nguồn màn hình đang tắt
 
-windows.ui.keepprivatewindowsoutofyourjournal = không đưa cửa sổ riêng tư vào nhật ký của bạn: Edge và Firefox đặt tiếng Anh
+windows.ui.keepprivatewindowsoutofyourjournal = không đưa cửa sổ riêng tư vào nhật ký của bạn: Edge và Firefox đặt ngôn ngữ tiếng Anh
 
 windows.ui.keptonthispc = đang giữ trên PC này
 
@@ -2233,7 +2233,7 @@ windows.ui.minutescount = { $count ->
    *[other] { $count } phút
 }
 
-windows.ui.moreaboutthis = thêm về mục này
+windows.ui.moreaboutthis = tìm hiểu thêm về mục này
 
 windows.ui.moreimports = thêm bản nhập
 
@@ -2255,9 +2255,9 @@ windows.ui.nobrowserconnectednow = hiện chưa có trình duyệt nào kết n�
 
 windows.ui.nocredentialaccess = PC này không đọc được kết nối đã lưu. khởi động lại ứng dụng solstone rồi thử lại.
 
-windows.ui.noexclusionsactive = chưa có mục loại trừ nào đang bật
+windows.ui.noexclusionsactive = chưa có mục không đưa vào nào đang bật
 
-windows.ui.noidentitypresented = chưa hiển thị danh tính
+windows.ui.noidentitypresented = không hiển thị danh tính
 
 windows.ui.noinputdevice = không có thiết bị đầu vào
 
@@ -2275,7 +2275,7 @@ windows.ui.nonedisplay = không có
 
 windows.ui.nootherappsrunning = không có ứng dụng nào khác đang chạy
 
-windows.ui.noroommorerightnownew = hiện hết chỗ chứa thêm. trang mới sẽ lại được nhận khi còn chỗ.
+windows.ui.noroommorerightnownew = hiện hết chỗ chứa thêm. trang mới sẽ lại được nhận khi có chỗ.
 
 windows.ui.noshortcutset = chưa đặt phím tắt
 
@@ -2295,9 +2295,9 @@ windows.ui.notesinjournal = { $count ->
    *[other] { $sent }/{ $found } ghi chú trong nhật ký của bạn
 }
 
-windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = hiện chưa gửi tới nhật ký của bạn. từng mục có ghi lý do.
+windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = hiện chưa đi vào nhật ký của bạn. từng mục có ghi lý do.
 
-windows.ui.nothingexcludedyet = chưa loại trừ gì
+windows.ui.nothingexcludedyet = danh sách không đưa vào đang trống
 
 windows.ui.nothingfrombeforetoday = không lấy gì từ trước hôm nay
 
@@ -2309,11 +2309,11 @@ windows.ui.nothingyetxec5a8da6 = chưa có gì.
 
 windows.ui.notonthiscomputer = không có trên máy tính này
 
-windows.ui.notpresented = chưa · hiển thị
+windows.ui.notpresented = không · hiển thị
 
 windows.ui.notreachingyourjournalrightnow = hiện không kết nối được tới nhật ký của bạn
 
-windows.ui.notreported = không báo
+windows.ui.notreported = chưa báo về
 
 windows.ui.notyet = chưa
 
@@ -2467,7 +2467,7 @@ windows.ui.settingupword = đang thiết lập
 
 windows.ui.setupconnectionchanged = kết nối đã thay đổi trong lúc thiết lập. bắt đầu lại từ nhật ký của bạn.
 
-windows.ui.setupisbusytryagainina = trình thiết lập đang bận. thử lại sau giây lát.
+windows.ui.setupisbusytryagainina = trình thiết lập đang bận. thử lại sau một lát.
 
 windows.ui.setupprogresscouldnotbesaved = không lưu được tiến độ thiết lập trên PC này. kiểm tra dung lượng trống rồi thử lại.
 
@@ -2495,7 +2495,7 @@ windows.ui.solstoneappdidntfindvault = ứng dụng solstone không tìm thấy 
 
 windows.ui.solstoneapptakesnotesonevault = ứng dụng solstone nhận các ghi chú trong một vault trên máy tính này. tất cả đi vào nhật ký của bạn, rồi từng ghi chú đi vào khi thay đổi. vault của bạn vẫn giữ nguyên.
 
-windows.ui.solstonearg0installsthenexttimethesolstoneappsta = solstone { $arg0 } sẽ cài vào lần tới ứng dụng solstone khởi động, gồm cả khi bạn đăng nhập vào windows
+windows.ui.solstonearg0installsthenexttimethesolstoneappsta = solstone { $arg0 } sẽ cài vào lần tới ứng dụng solstone khởi động, kể cả khi bạn đăng nhập vào windows
 
 windows.ui.solstoneisavailable = đã có solstone { $v }
 
@@ -2505,13 +2505,13 @@ windows.ui.solstonereadyinstall = solstone đã sẵn sàng cài
 
 windows.ui.somenotescouldntgointo = một số ghi chú không vào được nhật ký của bạn. ứng dụng solstone sẽ thử lại vào lần khởi động tiếp theo.
 
-windows.ui.somethingansweredpcatisnt = có bên khác phản hồi PC này tại { $value }, và không phải nhật ký mà PC này đã ghép nối. đây có thể là thiết bị khác đang dùng địa chỉ đó, hoặc là nhật ký của bạn nếu danh tính của nhật ký đã được đặt lại. nếu dấu nhận biết dưới "bên đã phản hồi" khớp với dấu nhật ký của bạn hiện hiển thị, hãy ghép nối lại PC này.
+windows.ui.somethingansweredpcatisnt = có nơi khác phản hồi PC này tại { $value }, và không phải nhật ký mà PC này đã ghép nối. đây có thể là thiết bị khác đang dùng địa chỉ đó, hoặc là nhật ký của bạn nếu danh tính của nhật ký đã được đặt lại. nếu dấu nhận biết dưới "nơi đã phản hồi" khớp với dấu nhận biết mà nhật ký đang hiện, hãy ghép nối lại PC này.
 
-windows.ui.somethingansweredpcthroughrelayisn = có bên khác phản hồi PC này qua máy chủ chuyển tiếp, và không phải nhật ký mà PC này đã ghép nối. điều này kém chắc chắn hơn kết nối trực tiếp. nếu dấu nhận biết dưới "bên đã phản hồi" khớp với dấu nhật ký của bạn hiện hiển thị, hãy ghép nối lại PC này; nếu không, đừng ghép nối.
+windows.ui.somethingansweredpcthroughrelayisn = có nơi khác phản hồi PC này qua máy chủ chuyển tiếp, và không phải nhật ký mà PC này đã ghép nối. điều này kém chắc chắn hơn kết nối trực tiếp. nếu dấu nhận biết dưới "nơi đã phản hồi" khớp với dấu nhận biết mà nhật ký đang hiện, hãy ghép nối lại PC này; nếu không, đừng ghép nối.
 
-windows.ui.somethingotherthanyourjournalansweredcompare = một bên khác đã phản hồi thay vì nhật ký của bạn
+windows.ui.somethingotherthanyourjournalansweredcompare = một nơi khác đã phản hồi thay vì nhật ký của bạn
 
-windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = mục bạn đang thêm chưa lưu xong. thêm lại mục đó.
+windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = việc lưu mục bạn đang thêm không hoàn tất. thêm lại mục đó.
 
 windows.ui.sourcesetupisunfinished = hoàn tất thiết lập các nguồn của bạn, rồi thử lại.
 
@@ -2525,7 +2525,7 @@ windows.ui.storage = dung lượng lưu trữ
 
 windows.ui.storagelocation = nơi lưu trữ
 
-windows.ui.storeappsallappsfromthemicrosoft = ứng dụng cửa hàng (tất cả). các ứng dụng từ Microsoft Store dùng chung một mục, nên loại trừ mục này sẽ loại trừ tất cả
+windows.ui.storeappsallappsfromthemicrosoft = ứng dụng cửa hàng (tất cả). các ứng dụng từ Microsoft Store dùng chung một mục, nên bỏ qua mục này là bỏ qua tất cả
 
 windows.ui.storedlocally = { $value } được lưu trên máy
 
@@ -2636,7 +2636,7 @@ windows.ui.takeoutphotos.completed.maincopyplain = bản xuất của bạn vẫ
 windows.ui.takeoutphotos.completed.maincopyreceived = bản xuất của bạn vẫn ở nguyên chỗ cũ làm bản chính. bạn có thể xem lại bản nhập này hoặc xóa từng ảnh trong nhật ký của bạn.
 
 windows.ui.takeoutphotos.completed.matched.allbody = { $count ->
-   *[other] { $display } ảnh đã chọn đã khớp với ảnh có sẵn trong nhật ký của bạn và đã liên kết mà không thêm bản sao khác.
+   *[other] { $display } ảnh đã chọn khớp với ảnh có sẵn trong nhật ký của bạn và đã liên kết mà không thêm bản sao khác.
 }
 
 windows.ui.takeoutphotos.completed.matched.heading = đã khớp ảnh Google Takeout
@@ -2677,7 +2677,7 @@ windows.ui.takeoutphotos.completed.stayedout.allsuppressed = { $count ->
    *[other] { $display } ảnh đã chọn trước đây đã gỡ khỏi nhật ký của bạn nên vẫn ở ngoài.
 }
 
-windows.ui.takeoutphotos.completed.stayedout.heading = không thêm ảnh mới nào
+windows.ui.takeoutphotos.completed.stayedout.heading = không có ảnh mới nào được thêm
 
 windows.ui.takeoutphotos.destination = đích
 
@@ -2728,12 +2728,12 @@ windows.ui.takeoutphotos.discovery.mixedcaveat = các sản phẩm Google Takeou
 windows.ui.takeoutphotos.discovery.reasonphotos = danh sách ZIP khớp với Google Photos.
 
 windows.ui.takeoutphotos.discovery.reasonphotosgroup = { $count ->
-   *[other] danh sách ZIP khớp với Google Photos qua { $display } phần.
+   *[other] danh sách ZIP khớp với Google Photos trong { $display } phần.
 }
 
-windows.ui.takeoutphotos.empty.noeligible.body = ứng dụng solstone không tìm thấy ảnh JPEG hoặc PNG hợp lệ nào để kiểm tra trong bản xuất này. bản xuất của bạn vẫn nguyên vẹn.
+windows.ui.takeoutphotos.empty.noeligible.body = ứng dụng solstone không tìm thấy ảnh JPEG hoặc PNG phù hợp nào để kiểm tra trong bản xuất này. bản xuất của bạn vẫn nguyên vẹn.
 
-windows.ui.takeoutphotos.empty.noeligible.heading = không có ảnh hợp lệ để kiểm tra
+windows.ui.takeoutphotos.empty.noeligible.heading = không có ảnh phù hợp để kiểm tra
 
 windows.ui.takeoutphotos.empty.nomemorable.body = { $count ->
    *[other] không có ảnh đáng nhớ nào trong { $display } ảnh đã kiểm tra. bản xuất của bạn vẫn nguyên vẹn.
@@ -2755,9 +2755,9 @@ windows.ui.takeoutphotos.failed.encrypted.body = ứng dụng solstone không qu
 
 windows.ui.takeoutphotos.failed.encrypted.heading = không đọc được tệp nén bị mã hóa
 
-windows.ui.takeoutphotos.failed.folder.body = ứng dụng solstone không đọc xong được thư mục này. kiểm tra xem thư mục có chứa tệp trên máy đọc được, không có lối tắt, bí danh hay tệp giữ chỗ chỉ có trên đám mây, rồi thử lại. chưa sao chép gì.
+windows.ui.takeoutphotos.failed.folder.body = ứng dụng solstone không đọc xong được thư mục này. kiểm tra xem thư mục có chứa tệp đọc được trên máy, không có lối tắt, bí danh hay tệp giữ chỗ chỉ có trên đám mây, rồi thử lại. chưa sao chép gì.
 
-windows.ui.takeoutphotos.failed.folder.bodypartial = ứng dụng solstone không đọc xong được thư mục này. kiểm tra xem thư mục có chứa tệp trên máy đọc được, không có lối tắt, bí danh hay tệp giữ chỗ chỉ có trên đám mây, rồi quét lại để đưa nốt ảnh còn lại vào. bản xuất của bạn vẫn ở nguyên chỗ cũ.
+windows.ui.takeoutphotos.failed.folder.bodypartial = ứng dụng solstone không đọc xong được thư mục này. kiểm tra xem thư mục có chứa tệp đọc được trên máy, không có lối tắt, bí danh hay tệp giữ chỗ chỉ có trên đám mây, rồi quét lại để đưa nốt ảnh còn lại vào. bản xuất của bạn vẫn ở nguyên chỗ cũ.
 
 windows.ui.takeoutphotos.failed.folder.heading = không đọc được thư mục bản xuất này
 
@@ -2787,15 +2787,15 @@ windows.ui.takeoutphotos.failed.space.heading = không đủ dung lượng cho n
 
 windows.ui.takeoutphotos.heading = ảnh Google Takeout
 
-windows.ui.takeoutphotos.how.b1 = ứng dụng solstone đọc ngay trên máy ngày chụp, vị trí, mục yêu thích và việc mục đó là ảnh chụp màn hình, ảnh được chia sẻ hay trong thùng rác từ các phần ZIP, TGZ hoặc thư mục bản xuất đã giải nén.
+windows.ui.takeoutphotos.how.b1 = ứng dụng solstone đọc ngay trên máy ngày chụp, vị trí, mục yêu thích và việc mục đó là ảnh chụp màn hình, ảnh được chia sẻ hay đang nằm trong thùng rác từ các phần ZIP, TGZ hoặc thư mục bản xuất đã giải nén.
 
-windows.ui.takeoutphotos.how.b2 = nhật ký của bạn chọn những ảnh đáng nhớ thuộc về các ngày của bạn chỉ từ các thông tin đó; đường dẫn tệp, tên tệp, tên album và danh sách mọi người vẫn ở trên PC này.
+windows.ui.takeoutphotos.how.b2 = nhật ký của bạn chọn những ảnh đáng nhớ thuộc về các ngày của bạn chỉ từ các thông tin đó; đường dẫn tệp, tên tệp, tên album và danh sách người vẫn ở trên PC này.
 
 windows.ui.takeoutphotos.how.b3 = chưa có hình ảnh nào đi vào nhật ký cho đến khi bạn xác nhận, và sau đó chỉ bản sao nhỏ của ảnh được chọn mới đi vào.
 
 windows.ui.takeoutphotos.how.b4 = ảnh được chia sẻ vẫn giữ ở ngoài trừ khi bạn đã đánh dấu yêu thích.
 
-windows.ui.takeoutphotos.how.b5 = phiên bản này đọc ảnh JPEG và PNG; video được bỏ qua, các định dạng ảnh khác như HEIC được bỏ qua và có đếm lại.
+windows.ui.takeoutphotos.how.b5 = phiên bản này đọc ảnh JPEG và PNG; video được bỏ qua, các định dạng ảnh khác như HEIC được bỏ qua và được đếm.
 
 windows.ui.takeoutphotos.how.b6 = tệp nén TGZ cần đọc qua lần thứ hai trên máy cho các ảnh đã chọn sau khi bạn xác nhận.
 
@@ -2837,7 +2837,7 @@ windows.ui.takeoutphotos.interrupted.restartbodyrechoose = { $count ->
    *[other] còn { $display } ảnh chưa đưa vào. chọn lại bản xuất chưa thay đổi để quét lại và xác nhận đưa phần còn lại vào.
 }
 
-windows.ui.takeoutphotos.interrupted.restartbodyunknown = bản nhập trước chưa xong. chọn lại bản xuất chưa thay đổi để quét lại và xác nhận đưa nốt ảnh còn lại vào.
+windows.ui.takeoutphotos.interrupted.restartbodyunknown = lần nhập trước không hoàn tất. chọn lại bản xuất chưa thay đổi để quét lại và xác nhận đưa nốt ảnh còn lại vào.
 
 windows.ui.takeoutphotos.interrupted.restartheadingcounts = { $count ->
    *[other] đã tạm dừng nhập ở { $doneDisplay }/{ $totalDisplay } ảnh đã chọn
@@ -2847,7 +2847,7 @@ windows.ui.takeoutphotos.interrupted.restartheadingplain = đã tạm dừng nh�
 
 windows.ui.takeoutphotos.interrupted.scanbody = chưa có gì đi vào nhật ký của bạn. bản xuất của bạn vẫn ở nguyên chỗ cũ.
 
-windows.ui.takeoutphotos.interrupted.scanheading = quét chưa xong
+windows.ui.takeoutphotos.interrupted.scanheading = quét không hoàn tất
 
 windows.ui.takeoutphotos.issue.cloud.body = ứng dụng solstone không mở tệp giữ chỗ chỉ có trên đám mây để không tự tải xuống. tải toàn bộ bản xuất về máy trước rồi chọn lại.
 
@@ -2863,7 +2863,7 @@ windows.ui.takeoutphotos.issue.gap.headingplural = thiếu phần { $missing }
 
 windows.ui.takeoutphotos.issue.gap.headingsingular = thiếu phần { $missing }
 
-windows.ui.takeoutphotos.issue.location.body = chọn tệp hoặc thư mục trên ổ đĩa trên máy, không chọn lối tắt, bí danh hay thư mục mạng. chưa sao chép gì.
+windows.ui.takeoutphotos.issue.location.body = chọn tệp hoặc thư mục trong ổ đĩa trên máy, không chọn lối tắt, bí danh hay thư mục mạng. chưa sao chép gì.
 
 windows.ui.takeoutphotos.issue.location.heading = vị trí bản xuất không được hỗ trợ
 
@@ -2881,7 +2881,7 @@ windows.ui.takeoutphotos.issue.pickerlimit.body = bạn có thể chọn tối �
 
 windows.ui.takeoutphotos.issue.pickerlimit.heading = chọn quá nhiều phần tệp nén cùng lúc
 
-windows.ui.takeoutphotos.issue.unreadable.body = ứng dụng solstone không mở được bản xuất trên máy này. kiểm tra xem các tệp có đọc được trên ổ đĩa trên máy không rồi thử lại. chưa sao chép gì.
+windows.ui.takeoutphotos.issue.unreadable.body = ứng dụng solstone không mở được bản xuất trên máy này. kiểm tra xem các tệp trên ổ đĩa của máy có đọc được không rồi thử lại. chưa sao chép gì.
 
 windows.ui.takeoutphotos.issue.unreadable.heading = không đọc được mục bạn chọn
 
@@ -2984,17 +2984,17 @@ windows.ui.takeoutphotos.transfer.progressarrived = { $count ->
 }
 
 windows.ui.takeoutphotos.transfer.progressfinished = { $count ->
-   *[other] { $doneDisplay }/{ $totalDisplay } ảnh đã chọn đã xong
+   *[other] xong { $doneDisplay }/{ $totalDisplay } ảnh đã chọn
 }
 
 windows.ui.takeoutphotos.transfer.tgznote = đang đọc ảnh đã chọn từ tệp nén TGZ trên máy.
 
 windows.ui.takeoutphotos.transfer.unreadableskipped = { $count ->
-   *[other] { $display } mục không đọc được đã được bỏ qua trong lúc quét.
+   *[other] đã bỏ qua { $display } mục không đọc được trong lúc quét.
 }
 
 windows.ui.takeoutphotos.transfer.unsupportedskipped = { $count ->
-   *[other] { $display } ảnh có định dạng không được hỗ trợ đã được bỏ qua trong lúc quét.
+   *[other] đã bỏ qua { $display } ảnh có định dạng không được hỗ trợ trong lúc quét.
 }
 
 windows.ui.takeoutphotos.unsupported.body = nhật ký của bạn cần cập nhật để chọn ảnh từ lần quét Google Takeout tại chỗ. bản xuất của bạn vẫn ở nguyên chỗ cũ và không bị sao chép.
@@ -3019,7 +3019,7 @@ windows.ui.textfilestxt = tệp văn bản (*.txt)
 
 windows.ui.thatcomboisinusebyanother = tổ hợp phím đó đang được ứng dụng khác dùng. chọn tổ hợp khác.
 
-windows.ui.thatdidnotfinish = việc đó chưa hoàn tất
+windows.ui.thatdidnotfinish = việc đó không hoàn tất
 
 windows.ui.thatfolderisntobsidianvault = thư mục đó không phải vault Obsidian nên chưa gửi gì.
 
@@ -3033,7 +3033,7 @@ windows.ui.thecopyisalreadygonesothisonlyclearsitfromhere = bản sao không cò
 
 windows.ui.thecopyonthisdeviceismissing = bản sao trên thiết bị này không còn
 
-windows.ui.thedownloaddidnotfinish = { $leading }· chưa tải xuống xong
+windows.ui.thedownloaddidnotfinish = { $leading }· việc tải xuống không hoàn tất
 
 windows.ui.thelast30days = 30 ngày qua
 
@@ -3085,11 +3085,11 @@ windows.ui.thisonlytakesamoment = việc này chỉ mất giây lát
 
 windows.ui.thispc = PC này
 
-windows.ui.thispccantconnecttoyour = PC này không kết nối được tới nhật ký của bạn bằng bản ghép nối đã lưu. lấy liên kết ghép nối mới từ nhật ký của bạn rồi ghép nối lại.
+windows.ui.thispccantconnecttoyour = PC này không kết nối được tới nhật ký của bạn bằng thông tin ghép nối đã lưu. lấy liên kết ghép nối mới từ nhật ký của bạn rồi ghép nối lại.
 
 windows.ui.thispccouldntworkoutyour = PC này không tính ra được dấu nhận biết của nhật ký nên chưa có gì để đối chiếu. chỉ tiếp tục nếu bạn chắc chắn liên kết đến từ nhật ký của bạn.
 
-windows.ui.thisreadsthewindowtitleandmatches = tính năng này đọc tiêu đề cửa sổ để khớp cửa sổ riêng tư trong Edge và Firefox. điều này đã được kiểm tra trên Edge 153 và Firefox 156 khi cả hai đặt tiếng Anh; bản cập nhật trình duyệt hoặc ngôn ngữ khác có thể làm đổi tiêu đề, khi đó cửa sổ riêng tư vẫn có thể vào nhật ký của bạn. Chrome 153 và Brave 153 không hiện chế độ riêng tư trong tiêu đề, và các trình duyệt khác không được khớp nên cửa sổ riêng tư ở đó sẽ vào nhật ký của bạn. để không đưa mọi cửa sổ của một trình duyệt vào nhật ký, hãy thêm trình duyệt đó vào mục ứng dụng không đưa vào bên dưới.
+windows.ui.thisreadsthewindowtitleandmatches = tính năng này đọc tiêu đề cửa sổ để khớp cửa sổ riêng tư trong Edge và Firefox. điều này đã được kiểm tra trên Edge 153 và Firefox 156 khi cả hai đặt ngôn ngữ tiếng Anh; bản cập nhật trình duyệt hoặc ngôn ngữ khác có thể làm đổi tiêu đề, khi đó cửa sổ riêng tư vẫn có thể vào nhật ký của bạn. Chrome 153 và Brave 153 không hiện chế độ riêng tư trong tiêu đề, và các trình duyệt khác không được khớp nên cửa sổ riêng tư ở đó sẽ vào nhật ký của bạn. để không đưa bất kỳ cửa sổ nào của một trình duyệt vào nhật ký, hãy thêm trình duyệt đó vào mục ứng dụng không đưa vào bên dưới.
 
 windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = thao tác này gỡ bản sao trên thiết bị này nên bản sao sẽ không đến nhật ký của bạn.
 
@@ -3103,7 +3103,7 @@ windows.ui.thisstepcouldntfinishtryagain = bước này không hoàn tất đư�
 
 windows.ui.titlekeywords = từ khóa tiêu đề
 
-windows.ui.titlekeywordtoexclude = từ khóa tiêu đề cần loại trừ
+windows.ui.titlekeywordtoexclude = từ khóa tiêu đề để không đưa vào
 
 windows.ui.toolargebring = quá lớn để đưa vào
 
@@ -3173,7 +3173,7 @@ windows.ui.waitingtosync = đang chờ đồng bộ
 
 windows.ui.waitingword = đang chờ
 
-windows.ui.whatanswered = bên đã phản hồi
+windows.ui.whatanswered = nơi đã phản hồi
 
 windows.ui.whatiswaiting = những gì đang chờ
 
@@ -3223,11 +3223,11 @@ windows.ui.yourjournalshowsthissamemarkbeside = nhật ký của bạn hiển th
 
 windows.ui.yourjournalsmarkunavailablerightnow = dấu nhận biết của nhật ký, hiện không có sẵn
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = nhật ký của bạn ngừng chấp nhận PC này. mọi thứ đang chờ gửi vẫn ở đây cho đến khi bạn ghép nối lại.
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = nhật ký của bạn ngừng chấp nhận thiết bị này. mọi thứ đang chờ gửi vẫn ở đây cho đến khi bạn ghép nối lại.
 
 windows.ui.yourshortcut = phím tắt của bạn
 
-windows.ui.yousaidthismarkdoesntmatch = bạn báo dấu nhận biết này không khớp với dấu nhật ký của bạn hiển thị, nên PC này chưa được ghép nối. có thể bạn đã dán nhầm liên kết, hoặc có điều gì đó chưa đúng. dán liên kết mới từ nhật ký của bạn, hoặc gửi email tới support@solstone.app để sol pbc hỗ trợ.
+windows.ui.yousaidthismarkdoesntmatch = bạn báo dấu nhận biết này không khớp với dấu mà nhật ký của bạn hiển thị, nên PC này chưa được ghép nối. có thể bạn đã dán nhầm liên kết, hoặc có điều gì đó chưa đúng. dán liên kết mới từ nhật ký của bạn, hoặc gửi email tới support@solstone.app để sol pbc hỗ trợ.
 
 windows.updates.lastcheckedunknown = không rõ thời điểm kiểm tra gần nhất
 
