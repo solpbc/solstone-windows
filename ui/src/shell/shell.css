@@ -2648,8 +2648,11 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   opacity: 0.8;
 }
 
+/* A name cut to two lines is also cut at the top of its first, and Comfortaa's accents on capitals,
+   from É to Ẩ, reach above its line. The padding is room for them. */
 .desk-pin-name {
-  margin-top: 10px;
+  margin-top: 2px;
+  padding-top: 8px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
