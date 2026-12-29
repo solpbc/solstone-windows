@@ -2969,6 +2969,6 @@ windows.folders.software.onnote = टूलकिट, कोड लाइब्�
 
 windows.folders.software.showall = सभी { $count } दिखाएँ
 
-windows.folders.software.staysnote = आपके जर्नल में पहले से मौजूद डेटा वहीं रहता है।
+windows.folders.software.staysnote = आपके जर्नल में पहले से मौजूद डेटा वहीं रहेगा।
 
 windows.folders.software.toggle = सॉफ़्टवेयर पैकेज जोड़ें
