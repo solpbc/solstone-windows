@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
 
 PackageIdentifier: solpbc.Solstone
-PackageVersion: 2.0.87
+PackageVersion: 2.0.88
 PackageLocale: en-US
 Publisher: sol pbc
 PublisherUrl: https://solpbc.org
@@ -22,16 +22,14 @@ Tags:
   - self-determination
   - solstone
 ReleaseNotes: |-
+  Changed
+  - folders you add or already have now leave out software packages (toolkits, code libraries and build output) by default. the setup preview and folder page list what's left out, with a switch to bring them in. files from them that are already in your journal stay there.
   Fixed
-  - after you visited many pages with the solstone extension, new pages could stop reaching your journal even when none were waiting to be sent.
-  - if you changed a file twice and your journal couldn't read one version, the solstone app could retry both versions with just the file details, even though your journal already had one.
-  - if you paused a download just as you started or resumed it, the app could keep downloading your journal even though it said it was paused.
-  - a floating window from an app you excluded could still appear in your journal. the solstone app could also miss an excluded word when a window title changed, couldn't be read or used a capital letter like É.
-  - if this PC couldn't save your pause, intake could start again when you reopened the solstone app. the app now warns you and keeps trying to save your choice while it's open.
-  - after an interruption, a recording could lose your microphone audio and keep only computer sound.
-  - if the app couldn't finish saving your screen video, your audio and desktop activity could be delayed until you restarted the app.
-  - a browser page could reach your journal twice after a retry. pages you chose to discard could also come back after a restart.
-  - if the app closed while removing an import, your other imports could stop working.
-ReleaseNotesUrl: https://github.com/solpbc/solstone-windows/releases/tag/v2.0.87
+  - in Burmese, dates and file sizes in the app could show Myanmar digits instead of the 0-9 digits used in the surrounding text. they now use 0-9 digits.
+  - in Hindi, Telugu and Burmese, when something answered instead of your journal and didn't show a mark, the label under "what answered" could read awkwardly. it now reads naturally.
+  - when you copied an old file into a folder you'd already turned on, it could show up years back in your journal.
+  - in a narrow window, the button that opens windows settings for your microphone could run past the edge, and so could the choices for starting the solstone app when you sign in to windows.
+  - in setup, when a heading took two lines in Telugu or Burmese, its letters could touch the line above or below. the lines now have more room.
+ReleaseNotesUrl: https://github.com/solpbc/solstone-windows/releases/tag/v2.0.88
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0
