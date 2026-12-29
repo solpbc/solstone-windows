@@ -14,6 +14,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 - when you copied an old file into a folder you'd already turned on, it could show up years back in your journal.
 - in a narrow window, the button that opens windows settings for your microphone could run past the edge, and so could the choices for starting the solstone app when you sign in to windows.
+- in setup, when a heading took two lines in Telugu or Burmese, its letters could touch the line above or below. the lines now have more room.
 
 ## [2.0.87] - 2026-12-28
 

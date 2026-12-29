@@ -225,6 +225,19 @@
   margin: 0 !important;
 }
 
+/* These scripts put marks above and below their letters, so wrapped lines need more room. */
+.setup-frame .wizard-step-title:is(:lang(hi), :lang(mr), :lang(te), :lang(th)),
+.connect-title:is(:lang(hi), :lang(mr), :lang(te), :lang(th)),
+.welcome h1:is(:lang(hi), :lang(mr), :lang(te), :lang(th)) {
+  line-height: 1.35 !important;
+}
+
+.setup-frame .wizard-step-title:lang(my),
+.connect-title:lang(my),
+.welcome h1:lang(my) {
+  line-height: 1.65 !important;
+}
+
 .setup-frame .wizard-sentence {
   color: var(--fg-subtle);
   margin: 0;
