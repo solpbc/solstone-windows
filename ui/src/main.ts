@@ -11253,7 +11253,7 @@ function glowSettings(view: GlowView, dump: HealthDump): HTMLElement {
   const amount = document.createElement("output");
   const reset = actionButton(t("windows.glow.settings.sensitivity.reset"), undefined, true, () => save({ sensitivity: 3 }), false, "standard");
   const reflect = () => {
-    amount.value = slider.value + "×";
+    amount.value = number(Number(slider.value)) + "×";
     slider.setAttribute("aria-valuetext", amount.value);
     reset.hidden = Number(slider.value) === 3;
   };
