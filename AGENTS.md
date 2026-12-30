@@ -89,6 +89,8 @@ history. Reference only the public charter and license.
 | `make run` and `cargo run -p xtask -- dev` | Both exit with status 2. Neither launcher is implemented. |
 | `make clean` | `cargo clean` + remove `ui/dist` and `Releases/` |
 
+Do not write tests that enforce design choices such as copy, casing, punctuation or color.
+
 ### Target evidence
 
 | Repository entry point | Evidence class | Exact claim |
