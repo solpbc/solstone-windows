@@ -8,6 +8,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Added
 
+- if your windows language is Vietnamese, the solstone app now shows in Vietnamese.
 - if your windows language is Marathi, the solstone app now shows in Marathi.
 
 ### Fixed

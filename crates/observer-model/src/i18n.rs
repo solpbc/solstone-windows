@@ -236,9 +236,9 @@ mod tests {
             (&["ja-JP", "en-US"][..], "ja"),
             (&["ko"][..], "ko"),
             (&["ko-KR", "en-US"][..], "ko"),
-            (&["vi-VN", "ja-JP"][..], "ja"),
-            (&["vi-VN", "ko-KR"][..], "ko"),
-            (&["vi-VN"][..], "en-US"),
+            (&["tr-TR", "ja-JP"][..], "ja"),
+            (&["tr-TR", "ko-KR"][..], "ko"),
+            (&["tr-TR"][..], "en-US"),
         ] {
             assert_eq!(
                 negotiate(&preferences(input), super::SUPPORTED_LOCALES),
@@ -253,8 +253,24 @@ mod tests {
             (&["mr"][..], "mr"),
             (&["mr-IN", "en-US"][..], "mr"),
             (&["mr-Deva-IN"][..], "mr"),
-            (&["vi-VN", "mr-IN"][..], "mr"),
+            (&["tr-TR", "mr-IN"][..], "mr"),
             (&["hi-IN", "mr-IN"][..], "hi"),
+        ] {
+            assert_eq!(
+                negotiate(&preferences(input), super::SUPPORTED_LOCALES),
+                expected,
+                "{input:?}"
+            );
+        }
+    }
+    #[test]
+    fn vietnamese_negotiates_to_its_packaged_locale() {
+        for (input, expected) in [
+            (&["vi"][..], "vi"),
+            (&["vi-VN", "en-US"][..], "vi"),
+            (&["vi-Latn-VN"][..], "vi"),
+            (&["tr-TR", "vi-VN"][..], "vi"),
+            (&["fr-FR", "vi-VN"][..], "fr"),
         ] {
             assert_eq!(
                 negotiate(&preferences(input), super::SUPPORTED_LOCALES),
@@ -268,7 +284,7 @@ mod tests {
         for ltr in [
             "en-US", "en-XA", "es-419", "de", "fr", "hi", "id", "it", "ja", "ko", "mr", "my",
             "pt-BR", "te", "te-IN", "th", "zh-Hans", "ar-Latn", "sd-Deva", "sd-DEVA", "ug-Latn",
-            "pa-Guru", "", "bad_tag",
+            "pa-Guru", "vi", "", "bad_tag",
         ] {
             assert!(!is_rtl_locale(ltr), "expected LTR for {ltr:?}");
         }
