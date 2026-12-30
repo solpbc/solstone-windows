@@ -643,6 +643,7 @@ pub fn offline_page_html(
     locale: &str,
     title: &str,
     body: &str,
+    details: (&str, &str),
     retry_label: &str,
     next_path: &str,
 ) -> String {
@@ -650,6 +651,8 @@ pub fn offline_page_html(
     let safe_next = safe_offline_next_path(next_path);
     let title = escape_html(title);
     let body = escape_html(body);
+    let summary = escape_html(details.0);
+    let reason = escape_html(details.1);
     let retry_label = escape_html(retry_label);
     let href = escape_html(&safe_next);
     format!(
@@ -721,6 +724,7 @@ a.retry {{
   font-weight: 600;
   text-decoration: none;
 }}
+summary {{ cursor: pointer; }}
 a.retry:focus-visible {{
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -732,6 +736,7 @@ a.retry:focus-visible {{
   <h1>{title}</h1>
   <p>{body}</p>
   <a class="retry" href="{href}">{retry_label}</a>
+  <details><summary>{summary}</summary><p>{reason}</p></details>
 </main>
 </body>
 </html>
@@ -1229,11 +1234,13 @@ mod tests {
             "en-US",
             "waiting for your journal to reconnect.",
             "anything waiting stays <safe>.",
+            ("<details>", "A & B"),
             "try again",
             "/app/import/20261122_143000",
         );
         assert!(html.contains("waiting for your journal to reconnect."));
         assert!(html.contains("anything waiting stays &lt;safe&gt;."));
+        assert!(html.contains("&lt;details&gt;") && html.contains("A &amp; B"));
         assert!(html.contains(r#"href="/app/import/20261122_143000""#));
         assert!(!html.contains("502"));
         assert!(!html.contains("journal unreachable"));

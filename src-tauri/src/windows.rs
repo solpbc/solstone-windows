@@ -1566,8 +1566,12 @@ where
                 let next = journal_window::offline_next_from_target(target);
                 journal_window::offline_page_html(
                     observer_model::i18n::locale(),
-                    &observer_model::i18n::message("windows.import.holdoffline", &[]),
-                    &observer_model::i18n::message("windows.desktop.shared.copy.offlinebody", &[]),
+                    &observer_model::i18n::message("windows.reopen.page", &[]),
+                    &observer_model::i18n::message("windows.reopen.check", &[]),
+                    (
+                        &observer_model::i18n::message("windows.ui.viewdetails", &[]),
+                        &observer_model::i18n::message("windows.notices.device.offline.title", &[]),
+                    ),
                     &observer_model::i18n::message("windows.desktop.shared.copy.tryagain", &[]),
                     &next,
                 )
