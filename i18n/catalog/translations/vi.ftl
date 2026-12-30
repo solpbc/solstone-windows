@@ -78,7 +78,7 @@ windows.addmore.openfailed = lúc này không mở được nhật ký của b�
 
 windows.addmore.openimports = mở bản nhập trong nhật ký của bạn
 
-windows.addmore.opensources = mở nguồn trong nhật ký của bạn
+windows.addmore.opensources = mở phần nguồn trong nhật ký của bạn
 
 windows.addmore.refusednote = nhật ký của bạn ngừng chấp nhận PC này. ghép nối lại để xem nguồn đã kết nối, trình nhập ứng dụng và nguồn trên thiết bị khác của bạn.
 
@@ -1248,11 +1248,11 @@ windows.import.recentcompletea11y = { $name }, nhập xong, { $relative }. mở 
 
 windows.import.recentcompleteplaina11y = { $name }, nhập xong, { $relative }.
 
-windows.import.recentfailed = nhập không thành công · { $relative }
+windows.import.recentfailed = không nhập được · { $relative }
 
-windows.import.recentfaileda11y = { $name }, nhập không thành công, { $relative }. mở trong nhật ký của bạn.
+windows.import.recentfaileda11y = { $name }, không nhập được, { $relative }. mở trong nhật ký của bạn.
 
-windows.import.recentfailedplaina11y = { $name }, nhập không thành công, { $relative }.
+windows.import.recentfailedplaina11y = { $name }, không nhập được, { $relative }.
 
 windows.import.recentmeta = đã đến nhật ký của bạn · { $relative }
 
@@ -2863,7 +2863,7 @@ windows.ui.takeoutphotos.issue.gap.headingplural = thiếu phần { $missing }
 
 windows.ui.takeoutphotos.issue.gap.headingsingular = thiếu phần { $missing }
 
-windows.ui.takeoutphotos.issue.location.body = chọn tệp hoặc thư mục trong ổ đĩa trên máy, không chọn lối tắt, bí danh hay thư mục mạng. chưa sao chép gì.
+windows.ui.takeoutphotos.issue.location.body = chọn tệp hoặc thư mục trên ổ đĩa của máy, không chọn lối tắt, bí danh hay thư mục mạng. chưa sao chép gì.
 
 windows.ui.takeoutphotos.issue.location.heading = vị trí bản xuất không được hỗ trợ
 
@@ -3043,7 +3043,7 @@ windows.ui.thelastcheckforupdatesfailed = { $leading }· lần kiểm tra cập 
 
 windows.ui.thelastyear = năm qua
 
-windows.ui.thepairingwindowclosedgetanew = đã hết thời gian ghép nối. lấy liên kết ghép nối mới từ nhật ký của bạn rồi thử lại.
+windows.ui.thepairingwindowclosedgetanew = hiện không có mã ghép nối nào còn hiệu lực. lấy liên kết ghép nối mới từ nhật ký của bạn rồi thử lại.
 
 windows.ui.thereisntenoughroomonthisdevice = không đủ dung lượng trên thiết bị này
 
