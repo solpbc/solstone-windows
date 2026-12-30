@@ -1,0 +1,16 @@
+{
+  "description": "can't open this page",
+  "context": "Windows journal window. Guidance, action or failure detail while a page cannot open.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "64665f99f518bae19e68aa03326f710b9ab119fc4d50a784a7dadc17b36b9af0",
+  "risk": "routine",
+  "auto_merge": true
+}

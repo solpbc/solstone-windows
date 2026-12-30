@@ -91,6 +91,7 @@ pub fn verify(owner: isize, reason: &str) -> bool {
 #[derive(Clone, Copy)]
 pub enum WindowAction {
     Unlock,
+    Details,
     FrameFailed,
     Restored,
     Activated(bool),
@@ -142,6 +143,9 @@ struct Controls {
     shield: HWND,
     pending: usize,
     button: HWND,
+    details: HWND,
+    body: HWND,
+    has_help: bool,
     title: HWND,
     title_font: HFONT,
     button_font: HFONT,
@@ -181,12 +185,14 @@ impl Controls {
             );
         }
         if !self.button_font.is_invalid() {
-            SendMessageW(
-                self.button,
-                WM_SETFONT,
-                WPARAM(self.button_font.0 as usize),
-                LPARAM(1),
-            );
+            for control in [self.button, self.body, self.details] {
+                SendMessageW(
+                    control,
+                    WM_SETFONT,
+                    WPARAM(self.button_font.0 as usize),
+                    LPARAM(1),
+                );
+            }
         }
     }
 
@@ -226,6 +232,7 @@ impl Controls {
             PCWSTR::null()
         };
         let _ = SetWindowTheme(self.button, theme, PCWSTR::null());
+        let _ = SetWindowTheme(self.details, theme, PCWSTR::null());
     }
 
     unsafe fn set_theme(&mut self, parent: HWND, dark: bool) {
@@ -267,23 +274,34 @@ impl Controls {
         let margin = scale_px(24, self.dpi);
         let max_width = scale_px(480, self.dpi);
         let width = (area.right - margin * 2).clamp(1, max_width);
-        let title_h = scale_px(76, self.dpi);
+        let title_h = scale_px(if self.has_help { 48 } else { 76 }, self.dpi);
         let gap = scale_px(16, self.dpi);
         let button_h = scale_px(40, self.dpi);
-        let total_h = title_h + gap + button_h;
+        let body_h = if self.has_help {
+            scale_px(136, self.dpi)
+        } else {
+            0
+        };
+        let total_h =
+            title_h + body_h + gap + button_h + if self.has_help { button_h + gap } else { 0 };
         let left = (area.right - width) / 2;
         let top = ((area.bottom - total_h) / 2).max(margin);
         let flags = SWP_NOACTIVATE | SWP_NOZORDER;
         let _ = SetWindowPos(self.title, None, left, top, width, title_h, flags);
-        let _ = SetWindowPos(
-            self.button,
-            None,
-            left,
-            top + title_h + gap,
-            width,
-            button_h,
-            flags,
-        );
+        let button_y = top + title_h + body_h + gap;
+        let _ = SetWindowPos(self.button, None, left, button_y, width, button_h, flags);
+        if self.has_help {
+            let _ = SetWindowPos(self.body, None, left, top + title_h, width, body_h, flags);
+            let _ = SetWindowPos(
+                self.details,
+                None,
+                left,
+                button_y + button_h + gap,
+                width,
+                button_h,
+                flags,
+            );
+        }
     }
 }
 
@@ -293,6 +311,8 @@ const WM_FINISH_FRAME: u32 = WM_APP + 0x55;
 const FRAME_TIMER: usize = 0x5347;
 const BUTTON: i32 = 0x5344;
 const TITLE: i32 = 0x5345;
+const BODY: i32 = 0x5348;
+const DETAILS: i32 = 0x5349;
 const WM_SOLSTONE_COVER_THEME: u32 = WM_APP + 0x53;
 
 unsafe extern "system" fn proc(
@@ -309,6 +329,12 @@ unsafe extern "system" fn proc(
     } else {
         let controls = &mut *(data as *mut Controls);
         match msg {
+            WM_COMMAND
+                if lp.0 == controls.details.0 as isize && wp.0 >> 16 == 0 && controls.has_help =>
+            {
+                (controls.dispatch.clone())(WindowAction::Details);
+                return LRESULT(0);
+            }
             WM_COMMAND if lp.0 == controls.button.0 as isize && wp.0 >> 16 == 0 => {
                 (controls.dispatch.clone())(WindowAction::Unlock);
                 return LRESULT(0);
@@ -332,7 +358,12 @@ unsafe extern "system" fn proc(
                 controls.set_dpi(hwnd, new_dpi);
             }
             WM_SOLSTONE_COVER_THEME => {
-                controls.set_theme(hwnd, wp.0 != 0);
+                controls.set_theme(hwnd, wp.0 & 1 != 0);
+                let has_help = wp.0 & 2 != 0;
+                if has_help != controls.has_help {
+                    controls.has_help = has_help;
+                    controls.layout(hwnd);
+                }
                 let was_covered = std::mem::replace(&mut controls.covered, lp.0 != 0);
                 return LRESULT(isize::from(was_covered));
             }
@@ -381,6 +412,33 @@ unsafe extern "system" fn proc(
                 return LRESULT(controls.bg_brush.0 as isize);
             }
             _ => {}
+        }
+    }
+    DefSubclassProc(hwnd, msg, wp, lp)
+}
+
+unsafe extern "system" fn cover_key(
+    hwnd: HWND,
+    msg: u32,
+    wp: WPARAM,
+    lp: LPARAM,
+    id: usize,
+    other: usize,
+) -> LRESULT {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{VK_RETURN, VK_TAB};
+    if msg == WM_NCDESTROY {
+        let _ = RemoveWindowSubclass(hwnd, Some(cover_key), id);
+    } else if msg == WM_KEYDOWN {
+        let sibling = HWND(other as _);
+        if wp.0 == VK_TAB.0 as usize && IsWindowVisible(sibling).as_bool() {
+            let _ = SetFocus(sibling);
+            return LRESULT(0);
+        }
+        if wp.0 == VK_RETURN.0 as usize {
+            if lp.0 & (1 << 30) == 0 {
+                SendMessageW(hwnd, BM_CLICK, WPARAM(0), LPARAM(0));
+            }
+            return LRESULT(0);
         }
     }
     DefSubclassProc(hwnd, msg, wp, lp)
@@ -447,7 +505,38 @@ pub fn install_controls(
             None,
             None,
         )?;
+        let body = CreateWindowExW(
+            WINDOW_EX_STYLE::default(),
+            w!("STATIC"),
+            w!(""),
+            WS_CHILD | WS_CLIPSIBLINGS | WINDOW_STYLE(1),
+            0,
+            0,
+            1,
+            1,
+            parent,
+            HMENU(BODY as _),
+            None,
+            None,
+        )?;
+        let details = CreateWindowExW(
+            WINDOW_EX_STYLE::default(),
+            w!("BUTTON"),
+            w!(""),
+            WS_CHILD | WS_CLIPSIBLINGS | WS_TABSTOP,
+            0,
+            0,
+            1,
+            1,
+            parent,
+            HMENU(DETAILS as _),
+            None,
+            None,
+        )?;
         let controls = Box::new(Controls {
+            body,
+            details,
+            has_help: false,
             shield,
             pending: 0,
             title: title_hwnd,
@@ -465,7 +554,14 @@ pub fn install_controls(
         controls.apply_fonts();
         controls.theme_button();
         controls.layout(parent);
-        crate::window_strip::forward_keys(button_hwnd);
+        for (button, other) in [(button_hwnd, details), (details, button_hwnd)] {
+            crate::window_strip::forward_keys(button);
+            if !SetWindowSubclass(button, Some(cover_key), BUTTON as usize, other.0 as usize)
+                .as_bool()
+            {
+                return Err(windows::core::Error::from_win32());
+            }
+        }
         crate::window_strip::forward_keys(shield);
         let raw = Box::into_raw(controls);
         if !SetWindowSubclass(parent, Some(proc), BUTTON as usize, raw as usize).as_bool() {
@@ -621,6 +717,7 @@ pub fn show_cover(
     covered: bool,
     dark: bool,
     words: Option<(&str, &str)>,
+    guidance: Option<&(String, String)>,
 ) -> bool {
     unsafe {
         let parent = HWND(owner as _);
@@ -652,10 +749,15 @@ pub fn show_cover(
         if controller.SetIsVisible(!covered).is_err() {
             return false;
         }
+        let (Ok(body), Ok(details)) = (GetDlgItem(parent, BODY), GetDlgItem(parent, DETAILS))
+        else {
+            return false;
+        };
+        let guidance = guidance.filter(|_| covered && words.is_some());
         let was_covered = SendMessageW(
             parent,
             WM_SOLSTONE_COVER_THEME,
-            WPARAM(usize::from(dark)),
+            WPARAM(usize::from(dark) | (usize::from(guidance.is_some()) << 1)),
             LPARAM(isize::from(covered)),
         )
         .0 != 0;
@@ -664,6 +766,15 @@ pub fn show_cover(
         if let Some((title, action)) = words {
             let _ = SetWindowTextW(heading, &HSTRING::from(title));
             let _ = SetWindowTextW(button, &HSTRING::from(action));
+        }
+        for (control, label) in [
+            (body, guidance.map(|g| g.0.as_str())),
+            (details, guidance.map(|g| g.1.as_str())),
+        ] {
+            if SetWindowTextW(control, &HSTRING::from(label.unwrap_or_default())).is_err() {
+                return false;
+            }
+            let _ = ShowWindow(control, if label.is_some() { SW_SHOWNA } else { SW_HIDE });
         }
         let _ = ShowWindow(heading, command);
         let _ = ShowWindow(button, command);
@@ -674,6 +785,10 @@ pub fn show_cover(
             let raise = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
             let _ = SetWindowPos(heading, HWND_TOP, 0, 0, 0, 0, raise);
             let _ = SetWindowPos(button, HWND_TOP, 0, 0, 0, 0, raise);
+            if guidance.is_some() {
+                let _ = SetWindowPos(body, HWND_TOP, 0, 0, 0, 0, raise);
+                let _ = SetWindowPos(details, HWND_TOP, 0, 0, 0, 0, raise);
+            }
             crate::window_strip::raise(owner);
             // Paint the opaque background underneath both siblings before
             // the compositor can cache the window. A static without sibling
@@ -696,7 +811,11 @@ pub fn show_cover(
             after_frame(controller, parent);
         }
         if covered && GetForegroundWindow() == parent {
-            let _ = SetFocus(if words.is_some() { button } else { shield });
+            if guidance.is_none()
+                || windows::Win32::UI::Input::KeyboardAndMouse::GetFocus() != details
+            {
+                let _ = SetFocus(if words.is_some() { button } else { shield });
+            }
         } else if was_covered && !covered && GetForegroundWindow() == parent {
             use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC;
             let _ = controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
@@ -729,7 +848,15 @@ mod tests {
             .expect("host window");
             let failures = std::rc::Rc::new(std::cell::Cell::new(0));
             let events = failures.clone();
+            let presses = std::rc::Rc::new(std::cell::Cell::new((0, 0)));
+            let actions = presses.clone();
             install_controls(parent.0 as isize, "locked", "unlock", false, move |event| {
+                let (primary, details) = actions.get();
+                match event {
+                    WindowAction::Unlock => actions.set((primary + 1, details)),
+                    WindowAction::Details => actions.set((primary, details + 1)),
+                    _ => {}
+                }
                 if matches!(event, WindowAction::FrameFailed) {
                     events.set(events.get() + 1);
                 }
@@ -745,7 +872,18 @@ mod tests {
             assert_eq!(failures.get(), 2);
             let title = GetDlgItem(parent, TITLE).expect("title control");
             let button = GetDlgItem(parent, BUTTON).expect("button control");
+            let details = GetDlgItem(parent, DETAILS).expect("details control");
+            SendMessageW(parent, WM_SOLSTONE_COVER_THEME, WPARAM(2), LPARAM(1));
+            SendMessageW(details, BM_CLICK, WPARAM(0), LPARAM(0));
+            assert_eq!(presses.get(), (0, 1));
+            SendMessageW(button, BM_CLICK, WPARAM(0), LPARAM(0));
+            assert_eq!(presses.get(), (1, 1));
+            SendMessageW(parent, WM_SOLSTONE_COVER_THEME, WPARAM(0), LPARAM(1));
+            SendMessageW(details, BM_CLICK, WPARAM(0), LPARAM(0));
+            assert_eq!(presses.get(), (1, 1));
             for child in [
+                details,
+                GetDlgItem(parent, BODY).expect("guidance control"),
                 title,
                 button,
                 GetDlgItem(parent, SHIELD).expect("opaque cover"),

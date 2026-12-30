@@ -138,7 +138,7 @@ describe("unknown journal settings UI", () => {
     expect(pairedEl.textContent).not.toContain("connected");
 
     const syncSummaryEl = present(ids["settings.status.upload.state"]);
-    expect(syncSummaryEl.textContent).toContain("delivered");
+    expect(syncSummaryEl.textContent).toBe("connecting");
 
     expect(document.body.textContent).not.toContain("label-sent-by-the-journal");
   });

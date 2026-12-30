@@ -783,6 +783,7 @@ function renderPane(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
       pane.append(waitingWrap);
     }
     if (view.rows.length > 0) {
+      const list = el("div", "desk-status-list");
       const labels = el("div", "desk-status-labels");
       labels.append(
         el("span", "desk-status-glyph"),
@@ -790,10 +791,11 @@ function renderPane(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
         el("span", "", t("windows.ui.sofar")),
         el("span", "", t("windows.ui.lasttakenin")),
       );
-      pane.append(labels);
+      list.append(labels);
       for (const row of view.rows) {
-        pane.append(renderStatusRow(row, actions));
+        list.append(renderStatusRow(row, actions));
       }
+      pane.append(list);
     }
     if (view.kept !== null || view.facts.length > 0) {
       const journal = el("div", "desk-journal-facts");

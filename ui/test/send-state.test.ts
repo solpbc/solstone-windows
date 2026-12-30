@@ -88,23 +88,38 @@ describe("paired send-state", () => {
     app.__test__.renderSettings(dump);
 
     const glance = homeStatusStripJournalValue();
-    expect(glance).toBe("3 delivered · 1 pending");
+    expect(glance).toBe("1 waiting");
     expect(glance).not.toBe("sync needs attention");
     expect(glance).not.toContain("last error:");
     expect(glance).not.toContain("relay_unpaid");
   });
 
-  it("says waiting to sync only while the journal is offline, as the tray does", () => {
+  it("keeps the waiting count when the journal goes offline", () => {
     const retried = pairedDump({ failed_segments: 2, last_error: "http_413" });
     app.__test__.setRoute("home");
     app.__test__.setHealth(retried);
     app.__test__.renderSettings(retried);
-    expect(homeStatusStripJournalValue()).toBe("3 delivered · 1 pending");
+    expect(homeStatusStripJournalValue()).toBe("1 waiting");
 
     const offline = pairedDump({ failed_segments: 0 }, "offline");
     app.__test__.setHealth(offline);
     app.__test__.renderSettings(offline);
-    expect(homeStatusStripJournalValue()).toBe("waiting to sync");
+    expect(homeStatusStripJournalValue()).toBe("offline · 1 waiting");
+  });
+
+  it("reports import work in Your journal even with no recording segments", () => {
+    const base = pairedDump({ pending_segments: 0, uploaded_segments: 0 });
+    app.__test__.setRoute("journal");
+    for (const [waiting, review, expected] of [
+      [0, 0, "connected"],
+      [2, 0, "2 waiting"],
+      [0, 1, "1 ready to review"],
+    ] as const) {
+      const dump = { ...base, sync: { ...base.sync, imports_waiting: waiting, imports_ready_to_review: review } };
+      app.__test__.setHealth(dump);
+      app.__test__.renderSettings(dump);
+      expect(present(ids["settings.status.upload.state"]).textContent).toBe(expected);
+    }
   });
 
   it("silences unfixable delivery faults on home status strip and journal sync row", () => {
@@ -147,7 +162,7 @@ describe("paired send-state", () => {
     expect(faultedRow).not.toContain("last error:");
     expect(faultedRow).not.toContain("http_400");
 
-    // Still reflects uploaded and pending counts when they change.
+    // Only work that is still pending contributes to the count.
     const changed = pairedDump({
       uploaded_segments: 5,
       pending_segments: 2,
@@ -158,8 +173,7 @@ describe("paired send-state", () => {
     app.__test__.renderSettings(changed);
     const changedRow = present(ids["settings.status.upload.state"]).textContent ?? "";
     expect(changedRow).not.toBe(cleanRow);
-    expect(changedRow).toContain("5");
-    expect(changedRow).toContain("2");
+    expect(changedRow).toBe("2 waiting");
   });
 });
 

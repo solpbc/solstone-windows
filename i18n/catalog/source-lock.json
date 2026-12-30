@@ -75168,6 +75168,62 @@
       ]
     },
     {
+      "id": "windows.reopen.again",
+      "source": "da41f56653925723e28acbc8949b595d77c14a2c780b20b2f18c5da5ee54ac2b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.reopen.check",
+      "source": "3a95f732a7e593adf2fa2ebaf0230bdbeefa6299784c258a2c9fd22255007d8b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.reopen.closed",
+      "source": "62de337d9ca6d2721da492fb85a24f305db79fd94c2ab345da9bedbd2060850f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.reopen.hide",
+      "source": "808aa2e8cdce3a1e84436515903ed2eda362a74fdef1da77beca8093cad15ebc",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.reopen.page",
+      "source": "64665f99f518bae19e68aa03326f710b9ab119fc4d50a784a7dadc17b36b9af0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.reopen.preview",
+      "source": "aa1c6f71eada9b1f77c1612ea1ce8476846afc6d6e88600ba5de2cd3af6c66cc",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.reopen.timeout",
+      "source": "faae59f956b8544c34e88546daf8c6151bd44ea97bec99f28c74cd5ec1c8c5d2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.reopen.unverified",
+      "source": "ffaada5a4c2d994b80eb77ee88eb87ebba2c2675a2c39ab81fdfad9e79b09104",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "windows.screen.activitydegradeddetail",
       "source": "e998fb32969b787b72abda31112556bbfe4d82cf1607d38a5bc4c72503c4ae13",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

@@ -977,6 +977,10 @@ html:has(.desk-shell) #app {
   border-color: var(--desk-accent);
 }
 
+.desk-status-list {
+  container-type: inline-size;
+}
+
 .desk-status-labels,
 .desk-status-row {
   width: 100%;
@@ -987,7 +991,7 @@ html:has(.desk-shell) #app {
   align-items: center;
 }
 
-.desk-status-total:has(+ .desk-status-relative:empty) {
+:is(.desk-status-total, .desk-status-empty):has(+ .desk-status-relative:empty) {
   grid-column: 3 / -1;
 }
 
@@ -1020,6 +1024,21 @@ html:has(.desk-shell) #app {
 .desk-status-empty,
 .desk-status-relative {
   color: var(--desk-subtle);
+}
+
+@container (max-width: 21em) {
+  .desk-status-labels,
+  .desk-status-relative:empty {
+    display: none;
+  }
+
+  .desk-status-row {
+    grid-template-columns: 22px minmax(0, 1fr);
+  }
+
+  .desk-status-row > :is(.desk-status-total, .desk-status-empty, .desk-status-relative) {
+    grid-column: 2 / -1;
+  }
 }
 
 .desk-breath,

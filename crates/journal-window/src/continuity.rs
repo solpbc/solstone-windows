@@ -19,6 +19,15 @@ pub enum Action {
     Refused,
 }
 
+/// Only report what this host observed, never an inferred network cause.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PageFailure {
+    Preview,
+    Renderer,
+    Timeout,
+    Unverified,
+}
+
 #[derive(Default, Debug)]
 pub struct Page {
     document: Option<String>,
@@ -28,7 +37,7 @@ pub struct Page {
     screen_lock: bool,
     waiting: bool,
     showing: u64,
-    offline: bool,
+    failure: Option<PageFailure>,
     frame_failed: bool,
     recovering: bool,
     available: Option<bool>,
@@ -57,7 +66,7 @@ impl Page {
         if self.recovering {
             self.navigation();
             self.waiting = true;
-            self.offline = true;
+            self.failure = Some(PageFailure::Renderer);
             false
         } else {
             self.recovering = true;
@@ -87,7 +96,7 @@ impl Page {
     pub fn cold_document(&mut self, local: bool) {
         if self.document.is_none() && !self.hidden {
             self.waiting = false;
-            self.offline = false;
+            self.failure = None;
             self.screen_lock &= local;
         }
     }
@@ -96,13 +105,23 @@ impl Page {
     }
     pub fn silent(&mut self, showing: u64) -> bool {
         if self.deadline() == Some(showing) {
-            self.offline = true;
+            self.failure.get_or_insert(PageFailure::Timeout);
             return true;
         }
         false
     }
     pub fn offline(&self) -> bool {
-        (self.waiting && self.offline) || self.frame_failed
+        self.failure().is_some()
+    }
+
+    pub fn failure(&self) -> Option<PageFailure> {
+        if self.frame_failed {
+            Some(PageFailure::Preview)
+        } else if self.waiting {
+            self.failure
+        } else {
+            None
+        }
     }
 
     /// Covered only until the page answers, with nothing to say yet.
@@ -142,7 +161,7 @@ impl Page {
             if current && self.waiting {
                 self.waiting = !verified;
                 self.screen_lock &= !verified;
-                self.offline = !verified;
+                self.failure = (!verified).then_some(PageFailure::Unverified);
             }
             Action::Settled { verified }
         } else if kind == &WORDS["wake"] && !self.hidden {
@@ -175,7 +194,7 @@ impl Page {
         self.hidden = true;
         self.frame_failed = false;
         self.waiting = true;
-        self.offline = false;
+        self.failure = None;
         self.state("hidden")
     }
     pub fn show(&mut self) -> Option<Value> {
@@ -221,6 +240,7 @@ mod tests {
         };
         page.frame_failed();
         assert!(page.covered() && page.offline());
+        assert_eq!(page.failure(), Some(PageFailure::Preview));
         assert!(page.retry_frame() && !page.covered());
         page.frame_failed();
         page.screen_locked();
@@ -242,6 +262,7 @@ mod tests {
         assert!(page.covered() && page.returning());
         let showing = page.deadline().unwrap();
         assert!(page.silent(showing));
+        assert_eq!(page.failure(), Some(PageFailure::Timeout));
         assert!(page.covered() && !page.returning());
     }
     #[test]
@@ -250,6 +271,7 @@ mod tests {
         assert!(page.recover_renderer());
         page.navigation();
         assert!(!page.recover_renderer());
+        assert_eq!(page.failure(), Some(PageFailure::Renderer));
         assert!(page.offline() && page.covered());
         page.navigation();
         page.document = Some("doc".into());
@@ -381,6 +403,7 @@ mod tests {
         msg["state"] = json!("unverified");
         page.message("doc", &msg);
         assert!(page.covered() && page.offline());
+        assert_eq!(page.failure(), Some(PageFailure::Unverified));
         msg["sequence"] = json!(4);
         msg["state"] = json!("locked");
         page.message("doc", &msg);

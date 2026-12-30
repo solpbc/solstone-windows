@@ -1632,6 +1632,22 @@ m77696e646f77732e7175616e746974792e73637265656e73686f7473 = { $i18nCategory ->
    *[other] { $display } tangkapan layar
 }
 
+m77696e646f77732e72656f70656e2e616761696e = try again to reopen this page.
+
+m77696e646f77732e72656f70656e2e636865636b = check that your journal is running. if it's on another computer, check that both computers are online.
+
+m77696e646f77732e72656f70656e2e636c6f736564 = the page closed again before it could reopen.
+
+m77696e646f77732e72656f70656e2e68696465 = hide details
+
+m77696e646f77732e72656f70656e2e70616765 = can't open this page
+
+m77696e646f77732e72656f70656e2e70726576696577 = windows couldn't show a new preview of the page.
+
+m77696e646f77732e72656f70656e2e74696d656f7574 = the page didn't respond in time.
+
+m77696e646f77732e72656f70656e2e756e7665726966696564 = the page couldn't confirm it was ready to show.
+
 m77696e646f77732e73637265656e2e6163746976697479646567726164656464657461696c = penerimaan aktivitas layar berhenti di PC ini. nonaktifkan aktivitas layar jika tidak diperlukan saat ini.
 
 m77696e646f77732e73637265656e2e61637469766974796661756c7464657461696c = penerimaan aktivitas layar berhenti setelah percobaan ulang. mulai ulang penerimaan untuk mencoba lagi.

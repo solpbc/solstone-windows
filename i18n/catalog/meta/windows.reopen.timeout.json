@@ -1,0 +1,16 @@
+{
+  "description": "the page didn't respond in time.",
+  "context": "Windows journal window. Guidance, action or failure detail while a page cannot open.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "faae59f956b8544c34e88546daf8c6151bd44ea97bec99f28c74cd5ec1c8c5d2",
+  "risk": "routine",
+  "auto_merge": true
+}

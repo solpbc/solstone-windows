@@ -1,0 +1,16 @@
+{
+  "description": "hide details",
+  "context": "Windows journal window. Guidance, action or failure detail while a page cannot open.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "808aa2e8cdce3a1e84436515903ed2eda362a74fdef1da77beca8093cad15ebc",
+  "risk": "routine",
+  "auto_merge": true
+}

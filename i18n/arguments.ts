@@ -2146,6 +2146,14 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
+  "windows.reopen.again": [],
+  "windows.reopen.check": [],
+  "windows.reopen.closed": [],
+  "windows.reopen.hide": [],
+  "windows.reopen.page": [],
+  "windows.reopen.preview": [],
+  "windows.reopen.timeout": [],
+  "windows.reopen.unverified": [],
   "windows.screen.activitydegradeddetail": [],
   "windows.screen.activityfaultdetail": [],
   "windows.screen.activityfaulttile": [],

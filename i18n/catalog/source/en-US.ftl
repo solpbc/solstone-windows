@@ -3188,3 +3188,19 @@ windows.folders.software.staysnote = what's already in your journal stays.
 windows.folders.software.confirmtitle = bring in software packages?
 windows.folders.software.confirmbody = anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later.
 windows.folders.software.confirmaction = bring them in
+
+windows.reopen.page = can't open this page
+
+windows.reopen.check = check that your journal is running. if it's on another computer, check that both computers are online.
+
+windows.reopen.again = try again to reopen this page.
+
+windows.reopen.hide = hide details
+
+windows.reopen.timeout = the page didn't respond in time.
+
+windows.reopen.unverified = the page couldn't confirm it was ready to show.
+
+windows.reopen.closed = the page closed again before it could reopen.
+
+windows.reopen.preview = windows couldn't show a new preview of the page.

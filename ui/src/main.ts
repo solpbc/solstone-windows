@@ -2347,14 +2347,6 @@ function presentedPairing(pairing: PairingState): PairingState {
   return pairing;
 }
 
-function uploadLabel(upload: UploadStatus): string {
-  const parts = [
-    t("windows.ui.deliveredcount", { count: upload.uploaded_segments }),
-    t("windows.ui.pendingcount", { count: upload.pending_segments }),
-  ];
-  return parts.join(" · ");
-}
-
 function formatStorageBytes(bytes: number): string {
   const units = ["bytes", "KB", "MB", "GB", "TB"];
   let value = Math.max(0, bytes);
@@ -2405,22 +2397,10 @@ function storageRow(storage: StorageInfo | null): HTMLElement {
   return valueRow(t("windows.ui.storedonthispc"), value);
 }
 
-function syncRow(sync: SyncSnapshot): HTMLElement {
-  const pairing = presentedPairing(sync.pairing);
-  let label: string;
-  switch (pairing.phase) {
-    case "not_paired":
-      label = t("windows.ui.label");
-      break;
-    case "pairing":
-    case "awaiting_confirmation":
-    case "failed":
-      label = pairingPhaseLabel(pairing);
-      break;
-    case "paired":
-      label = uploadLabel(sync.upload);
-      break;
-  }
+function syncRow(dump: HealthDump): HTMLElement {
+  const label = presentedPairing(dump.sync.pairing).phase === "not_paired"
+    ? t("windows.ui.label")
+    : syncSummary(dump);
 
   return valueRow(
     t("windows.ui.journalsync"),
@@ -5261,8 +5241,8 @@ function statusSeverity(phase: AppPhase): Severity {
   }
 }
 
-function syncSummary(sync: SyncSnapshot): string {
-  const pairing = presentedPairing(sync.pairing);
+function syncSummary(dump: HealthDump): string {
+  const pairing = presentedPairing(dump.sync.pairing);
   switch (pairing.phase) {
     case "not_paired":
       return t("windows.ui.pairtodelivertoyourjournal");
@@ -5270,13 +5250,8 @@ function syncSummary(sync: SyncSnapshot): string {
     case "awaiting_confirmation":
     case "failed":
       return pairingPhaseLabel(pairing);
-    case "paired": {
-      const upload = sync.upload;
-      if (sync.journal_link === "offline") {
-        return t("windows.ui.waitingtosync");
-      }
-      return uploadLabel(upload);
-    }
+    case "paired":
+      return journalStatus(deskJournalInput(dump)).pill;
   }
 }
 
@@ -5423,7 +5398,7 @@ function renderStatusStrip(dump: HealthDump): HTMLElement {
     nextSaveEl = automation(text("span", nextSaveLabel(dump.segment_seconds_remaining)), ids["settings.status.nextSave"]);
     strip.append(statusLine(t("windows.ui.nextsave"), nextSaveEl));
   }
-  strip.append(statusButton(t("windows.desktop.shared.about.pendingsettingstab"), syncSummary(dump.sync), "journal"));
+  strip.append(statusButton(t("windows.desktop.shared.about.pendingsettingstab"), syncSummary(dump), "journal"));
   if (dump.sync.pairing.phase === "paired") {
     lastSyncedEl = automation(
       text("span", lastSyncedLabel(dump.sync.upload.last_successful_sync, nowSecs())),
@@ -7164,7 +7139,7 @@ function renderRouteContent(route: Route, dump: HealthDump): HTMLElement {
       break;
     case "journal": {
       const sync = section(t("windows.ui.sync"));
-      sync.append(syncRow(dump.sync));
+      sync.append(syncRow(dump));
       const neverPaired = localMode(dump);
       const hideOpenRow =
         neverPaired ||
@@ -7182,7 +7157,10 @@ function renderRouteContent(route: Route, dump: HealthDump): HTMLElement {
       }
       if (!neverPaired) {
         const lock = dashboardLockSettings();
-        if (lock) sections.unshift(lock);
+        if (lock) {
+          if (dump.sync.pairing.phase === "awaiting_confirmation") sections.push(lock);
+          else sections.unshift(lock);
+        }
       }
       content.append(...sections);
       break;
@@ -9853,9 +9831,9 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
   if (hasAnyReview) desiredTop.push(nodes.reviewSection);
   if (deviceRows.length > 0) desiredTop.push(nodes.deviceSection);
   desiredTop.push(nodes.takeoutPhotosSlot);
+  if (pairedConfirmed) desiredTop.push(nodes.recentSection);
   desiredTop.push(nodes.discoverySection);
   desiredTop.push(nodes.takeoutPhotosIdleSlot);
-  if (pairedConfirmed) desiredTop.push(nodes.recentSection);
   if (facts) desiredTop.push(nodes.factsSlot);
   syncChildrenOrder(body, desiredTop);
 

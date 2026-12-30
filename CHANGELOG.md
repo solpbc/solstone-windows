@@ -4,6 +4,15 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- after a file reached your journal, sync could still say "0 delivered". it now shows the same status as home. in import, recent files appear above the export tools.
+- if your journal won't open, you can see what to check and open the error details before trying again.
+- in a narrow window, source totals on home now fit below the source names, even with large text.
+- when you pair this PC, your journal's mark and the buttons to say whether it matches now come before the dashboard lock settings.
+
 ## [2.0.89] - 2026-12-30
 
 ### Added

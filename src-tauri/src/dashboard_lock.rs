@@ -4,6 +4,7 @@
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::Instant;
 
+use journal_window::continuity::PageFailure;
 use journal_window::dashboard_lock::{
     apply_cover_and_title, derive_view_state, Admission, CoverApplyOutcome, PaintCoalescer,
     PaintOutcome,
@@ -28,6 +29,7 @@ struct View {
     failed: bool,
     loaded: bool,
     page: journal_window::continuity::Page,
+    details_open: bool,
     reload_on_show: bool,
     can_keep: bool,
 }
@@ -356,6 +358,8 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
         protected,
         covered,
         wordless,
+        failure,
+        help,
         unlocked_title,
         mut applied_title,
         document,
@@ -377,6 +381,13 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
             v.pin_handoff_pending,
             &v.admission,
         );
+        // The existing retry can be needed before Hello can proceed. Never
+        // offer or retain a disclosure over a lock or a returning page.
+        let failure = v.page.failure();
+        let help = failure.filter(|_| !render.covered && !v.page.hidden());
+        if help.is_none() {
+            v.details_open = false;
+        }
         let unavailable = availability.is_unavailable();
         let button = if unavailable && v.pin {
             "pin"
@@ -399,6 +410,8 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
             render.protected || v.page.covered() || v.pin,
             render.covered || v.page.covered(),
             !render.covered && v.page.returning(),
+            failure,
+            help.map(|reason| (reason, v.details_open)),
             v.unlocked_title.clone(),
             v.applied_title.clone(),
             v.document.clone(),
@@ -418,13 +431,29 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
         return;
     }
     let masked = masked_window_title();
-    let offline = current(&mut device(), window.label()).is_some_and(|v| v.page.offline());
-    let heading_copy = if offline {
-        message("windows.desktop.shared.app.offlinetitle", &[])
+    let heading_copy = if failure.is_some() {
+        message("windows.reopen.page", &[])
     } else {
         copy(title)
     };
-    let button_copy = if offline {
+    let guidance = help.map(|(failure, expanded)| {
+        let (hint, reason) = match failure {
+            PageFailure::Preview => ("windows.reopen.again", "windows.reopen.preview"),
+            PageFailure::Renderer => ("windows.reopen.again", "windows.reopen.closed"),
+            PageFailure::Timeout => ("windows.reopen.check", "windows.reopen.timeout"),
+            PageFailure::Unverified => ("windows.reopen.check", "windows.reopen.unverified"),
+        };
+        let mut body = message(hint, &[]);
+        let toggle = if expanded {
+            body.push_str("\n\n");
+            body.push_str(&message(reason, &[]));
+            "windows.reopen.hide"
+        } else {
+            "windows.ui.viewdetails"
+        };
+        (body, message(toggle, &[]))
+    });
+    let button_copy = if failure.is_some() {
         message("windows.desktop.shared.copy.tryagain", &[])
     } else {
         copy(button)
@@ -437,7 +466,7 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
         &masked,
         &mut applied_title,
         |outer_title| hello::set_window_title(owner, outer_title),
-        |show| hello::show_cover(&controller, owner, show, dark, words),
+        |show| hello::show_cover(&controller, owner, show, dark, words, guidance.as_ref()),
     );
     if let Some(v) = current(&mut device(), window.label()) {
         v.applied_title = applied_title;
@@ -603,6 +632,12 @@ pub fn install(window: &WebviewWindow, unlocked_title: String) -> tauri::Result<
         dark,
         move |action| match action {
             hello::WindowAction::Unlock => clicked(&win),
+            hello::WindowAction::Details => {
+                if let Some(v) = current(&mut device(), win.label()) {
+                    v.details_open = !v.details_open;
+                }
+                paint(&win);
+            }
             hello::WindowAction::FrameFailed => {
                 if let Some(v) = current(&mut device(), win.label()) {
                     v.page.frame_failed();
@@ -658,6 +693,7 @@ pub fn install(window: &WebviewWindow, unlocked_title: String) -> tauri::Result<
             failed: false,
             loaded: false,
             page: Default::default(),
+            details_open: false,
             reload_on_show: false,
             can_keep: false,
         });
@@ -685,6 +721,7 @@ pub fn install(window: &WebviewWindow, unlocked_title: String) -> tauri::Result<
                             show,
                             dark,
                             Some((&heading_copy, &button_copy)),
+                            None,
                         )
                     },
                 ) == CoverApplyOutcome::Applied

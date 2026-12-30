@@ -1,0 +1,16 @@
+{
+  "description": "windows couldn't show a new preview of the page.",
+  "context": "Windows journal window. Guidance, action or failure detail while a page cannot open.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "aa1c6f71eada9b1f77c1612ea1ce8476846afc6d6e88600ba5de2cd3af6c66cc",
+  "risk": "routine",
+  "auto_merge": true
+}

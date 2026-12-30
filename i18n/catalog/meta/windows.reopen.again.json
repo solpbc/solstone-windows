@@ -1,0 +1,16 @@
+{
+  "description": "try again to reopen this page.",
+  "context": "Windows journal window. Guidance, action or failure detail while a page cannot open.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "da41f56653925723e28acbc8949b595d77c14a2c780b20b2f18c5da5ee54ac2b",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "the page closed again before it could reopen.",
+  "context": "Windows journal window. Guidance, action or failure detail while a page cannot open.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "62de337d9ca6d2721da492fb85a24f305db79fd94c2ab345da9bedbd2060850f",
+  "risk": "routine",
+  "auto_merge": true
+}

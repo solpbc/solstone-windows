@@ -1,0 +1,16 @@
+{
+  "description": "check that your journal is running. if it's on another computer, check that both computers are online.",
+  "context": "Windows journal window. Guidance, action or failure detail while a page cannot open.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "3a95f732a7e593adf2fa2ebaf0230bdbeefa6299784c258a2c9fd22255007d8b",
+  "risk": "routine",
+  "auto_merge": true
+}

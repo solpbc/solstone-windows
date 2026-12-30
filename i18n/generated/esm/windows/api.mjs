@@ -4983,6 +4983,54 @@ const MESSAGES = {
       { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
+  "windows.reopen.again": {
+    resourceKey: "m77696e646f77732e72656f70656e2e616761696e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.reopen.check": {
+    resourceKey: "m77696e646f77732e72656f70656e2e636865636b",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.reopen.closed": {
+    resourceKey: "m77696e646f77732e72656f70656e2e636c6f736564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.reopen.hide": {
+    resourceKey: "m77696e646f77732e72656f70656e2e68696465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.reopen.page": {
+    resourceKey: "m77696e646f77732e72656f70656e2e70616765",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.reopen.preview": {
+    resourceKey: "m77696e646f77732e72656f70656e2e70726576696577",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.reopen.timeout": {
+    resourceKey: "m77696e646f77732e72656f70656e2e74696d656f7574",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.reopen.unverified": {
+    resourceKey: "m77696e646f77732e72656f70656e2e756e7665726966696564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.screen.activitydegradeddetail": {
     resourceKey: "m77696e646f77732e73637265656e2e6163746976697479646567726164656464657461696c",
     formatIntent: "text",
