@@ -12,14 +12,14 @@ use spl_core::crockford;
 use spl_core::pairlink::{self, PairLinkError, ParsedPairLink};
 use spl_core::relay_window;
 
-const PIN_MANIFEST_JSON: &str = "4c6096fb94a70e56784ae66604b698ffb325bed49c4dbaa0165afa456e32287a";
+const PIN_MANIFEST_JSON: &str = "da3444a768018170a082f58ccf82f3ed13413d23cbf17bdd74b605c5b33a6b33";
 const PIN_DEFINITION_JSON: &str =
     "918b0ade51280205b0853d7609a2b9928d4219b7a2d72a4e6a4f5c688c190e4a";
 const PIN_DEFINITION_SCHEMA_JSON: &str =
     "2050eb864994751ba19f0ab6f5a2ab5ffbf2ce4483c0ed531a667a1e9a574f55";
-const PIN_SPL2_JSON: &str = "2a8d038b48b11e00c7e82a4dcca96c7c6add6ad0ba3325a476dd04ef20b4a261";
+const PIN_SPL2_JSON: &str = "e568543f0768934d97ce5bd18e348b8998f22d5a9617ab666849bd3640041cc5";
 const PIN_SPL2_SCHEMA_JSON: &str =
-    "f703a17dc10e7c617ea95199a51bd986af6f32ac43cec451f602e1e53eb60636";
+    "b8143251b9950bdddcbc50cb948f91e5de734159102086273de4726ea8b4e2cf";
 const PIN_VECTORS_JSON: &str = "a38bc50e1b292614495de211ad752ec78bba5e42c0a82484485d5c3d42a77d91";
 const PIN_VECTORS_SCHEMA_JSON: &str =
     "4ca9793cb383c5b393f232b63d83814c12e20c33e047ae6053800dd80e78a364";
