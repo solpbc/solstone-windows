@@ -14,7 +14,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 ### Fixed
 
 - while saving browser pages for your journal or while they're waiting to sync, the solstone app does less disk work. loading your source totals in the settings window also uses less memory.
-- when your PC reconnects to your journal with a backlog waiting to send, the solstone app does much less disk work as it catches up.
+- when your PC reconnects to your journal with a backlog waiting to send, the solstone app does less disk work as it catches up.
 - when screen or computer sound is on, the solstone app does less repeated work checking excluded windows and audio devices.
 - for folders you've added, the solstone app no longer writes to disk every few seconds while nothing in them has changed. setting up a large folder also does less work, cloud-backed folders make fewer disk checks, and preparing photos for your journal from a large folder uses less memory.
 - in tile names and page titles, some letters in Vietnamese names and words, like the "Đ" in "Đặng", could show in a different typeface from the rest of the word. now the whole word matches.
