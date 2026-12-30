@@ -88,7 +88,7 @@ describe("paired send-state", () => {
     app.__test__.renderSettings(dump);
 
     const glance = homeStatusStripJournalValue();
-    expect(glance).toBe("1 waiting");
+    expect(glance).toBe(t("windows.pill.waitingcount", { count: 1 }));
     expect(glance).not.toBe("sync needs attention");
     expect(glance).not.toContain("last error:");
     expect(glance).not.toContain("relay_unpaid");
@@ -99,21 +99,21 @@ describe("paired send-state", () => {
     app.__test__.setRoute("home");
     app.__test__.setHealth(retried);
     app.__test__.renderSettings(retried);
-    expect(homeStatusStripJournalValue()).toBe("1 waiting");
+    expect(homeStatusStripJournalValue()).toBe(t("windows.pill.waitingcount", { count: 1 }));
 
     const offline = pairedDump({ failed_segments: 0 }, "offline");
     app.__test__.setHealth(offline);
     app.__test__.renderSettings(offline);
-    expect(homeStatusStripJournalValue()).toBe("offline · 1 waiting");
+    expect(homeStatusStripJournalValue()).toBe(t("windows.pill.offlinewaitingcount", { count: 1 }));
   });
 
   it("reports import work in Your journal even with no recording segments", () => {
     const base = pairedDump({ pending_segments: 0, uploaded_segments: 0 });
     app.__test__.setRoute("journal");
     for (const [waiting, review, expected] of [
-      [0, 0, "connected"],
-      [2, 0, "2 waiting"],
-      [0, 1, "1 ready to review"],
+      [0, 0, t("windows.ui.connected")],
+      [2, 0, t("windows.pill.waitingcount", { count: 2 })],
+      [0, 1, t("windows.pill.readytoreviewcount", { count: 1 })],
     ] as const) {
       const dump = { ...base, sync: { ...base.sync, imports_waiting: waiting, imports_ready_to_review: review } };
       app.__test__.setHealth(dump);
@@ -173,7 +173,7 @@ describe("paired send-state", () => {
     app.__test__.renderSettings(changed);
     const changedRow = present(ids["settings.status.upload.state"]).textContent ?? "";
     expect(changedRow).not.toBe(cleanRow);
-    expect(changedRow).toBe("2 waiting");
+    expect(changedRow).toBe(t("windows.pill.waitingcount", { count: 2 }));
   });
 });
 

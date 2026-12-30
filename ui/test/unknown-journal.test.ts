@@ -3,6 +3,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { t } from "../src/i18n";
 import { automationContract } from "../src/lib/contract";
 import * as app from "../src/main";
 import { observingDump, sampleMarkSpec, unknownJournalsDump } from "./fixtures";
@@ -138,7 +139,7 @@ describe("unknown journal settings UI", () => {
     expect(pairedEl.textContent).not.toContain("connected");
 
     const syncSummaryEl = present(ids["settings.status.upload.state"]);
-    expect(syncSummaryEl.textContent).toBe("connecting");
+    expect(syncSummaryEl.textContent).toBe(t("windows.ui.connecting"));
 
     expect(document.body.textContent).not.toContain("label-sent-by-the-journal");
   });

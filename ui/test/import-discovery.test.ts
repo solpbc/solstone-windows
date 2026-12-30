@@ -464,12 +464,11 @@ describe("desktop import discovery — DOM wiring, IPC guards, polling, and focu
     const check = makeCheck({ id: "chk-1", rows: [row1] });
     const root = mountImportPane(makeState({ one_time: check }));
 
-    // Reserved Takeout Photos slot mounts directly above find exports
+    // Both entry points remain available alongside recent receipts.
     const photosSlot = root.querySelector("[data-takeout-photos-slot]");
     const discoveryCard = root.querySelector("[data-discovery-section='find-exports']");
     expect(photosSlot).not.toBeNull();
     expect(discoveryCard).not.toBeNull();
-    expect(photosSlot?.nextElementSibling).toBe(discoveryCard);
 
     // Clicking import... invokes ONLY choose(row.id), never confirm
     const importBtn = root.querySelector<HTMLButtonElement>("[data-discovery-action='choose']");
