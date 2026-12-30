@@ -382,7 +382,8 @@ html:has(.desk-shell) #app {
 }
 
 /* Narrow panes stack the mark label above its card so both chips stay inside. */
-.desk-shell[data-width="phone"] .value-row:has(> .mark-card) {
+.desk-shell[data-width="phone"] .value-row:has(> .mark-card),
+.desk-pane .value-row:has(> .mark-card) {
   grid-template-columns: minmax(0, 1fr) !important;
   gap: 6px !important;
 }
