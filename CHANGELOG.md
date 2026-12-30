@@ -18,6 +18,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - for folders you've added, the solstone app no longer writes to disk every few seconds while nothing in them has changed. setting up a large folder also does less work, cloud-backed folders make fewer disk checks, and preparing photos for your journal from a large folder uses less memory.
 - in tile names and page titles, some letters in Vietnamese names and words, like the "Đ" in "Đặng", could show in a different typeface from the rest of the word. now the whole word matches.
 - in tile names, accents on capital letters in the first line, like the "É" in "École", could be cut off. now they show in full.
+- the solstone logo at the top of the setup window was hard to read at night in light mode. now it's easy to read at any hour.
 
 ## [2.0.88] - 2026-12-29
 

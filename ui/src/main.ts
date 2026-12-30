@@ -6515,11 +6515,9 @@ function renderSetupFrame(dump: HealthDump): HTMLElement {
     return frame;
   }
 
-  frame.append(renderSetupBand());
-
   const sheet = document.createElement("div");
   sheet.classList.add("setup-sheet");
-  sheet.append(renderWizard(dump, latestPreview));
+  sheet.append(renderSetupBand(), renderWizard(dump, latestPreview));
 
   frame.append(sheet);
   return frame;
