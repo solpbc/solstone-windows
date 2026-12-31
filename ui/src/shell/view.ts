@@ -118,6 +118,8 @@ export interface DeskView {
 }
 
 export interface DeskParts {
+  /** The same case as the journal's pane, in one row above the tiles where there's no pane. */
+  journalWaiting?: HTMLElement;
   deckJournalChoices?: HTMLElement;
   journalChoices?: HTMLElement;
   remoteCard?: HTMLElement | null;
@@ -308,6 +310,8 @@ function renderDeck(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
   if (parts.pauseFailure) deck.append(parts.pauseFailure);
   if (parts.saveRetry) deck.append(parts.saveRetry);
   if (parts.discoveryCard) deck.append(parts.discoveryCard);
+
+  if (parts.journalWaiting && view.width === "phone" && !view.phoneShowsPane) deck.append(parts.journalWaiting);
 
   const grid = el("div", "desk-grid");
   for (const tile of view.tiles) {
@@ -766,20 +770,8 @@ function renderPane(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
       pane.append(connect);
     }
     if (view.waitingSources && view.waitingSources.length > 0) {
-      const waitingWrap = el("div", "desk-waiting-sources");
-      waitingWrap.append(el("h3", "desk-section", t("windows.ui.whatiswaiting")));
-      for (const source of view.waitingSources) {
-        const row = el("button", "desk-waiting-row");
-        row.type = "button";
-        row.dataset.waitingSource = source.id;
-        row.append(
-          glyph(glyphForTile(source.id)),
-          el("span", "desk-waiting-name", source.name),
-          el("span", "desk-chevron", "\u203A"),
-        );
-        row.onclick = () => actions.onStatus(source.id);
-        waitingWrap.append(row);
-      }
+      const waitingWrap = renderWaitingSources(view.waitingSources, actions.onStatus);
+      waitingWrap.prepend(el("h3", "desk-section", t("windows.ui.whatiswaiting")));
       pane.append(waitingWrap);
     }
     if (view.rows.length > 0) {
@@ -814,6 +806,26 @@ function renderPane(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
   }
   if (parts.paneExtra) pane.append(parts.paneExtra);
   return pane;
+}
+
+export function renderWaitingSources(
+  sources: readonly { id: string; name: string }[],
+  open: (id: string) => void,
+): HTMLElement {
+  const wrap = el("div", "desk-waiting-sources");
+  for (const source of sources) {
+    const row = el("button", "desk-waiting-row");
+    row.type = "button";
+    row.dataset.waitingSource = source.id;
+    row.append(
+      glyph(glyphForTile(source.id)),
+      el("span", "desk-waiting-name", source.name),
+      el("span", "desk-chevron", "\u203A"),
+    );
+    row.onclick = () => open(source.id);
+    wrap.append(row);
+  }
+  return wrap;
 }
 
 function factRow(label: string, value: string): HTMLElement {

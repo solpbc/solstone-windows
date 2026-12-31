@@ -57,9 +57,9 @@ pub use transfer_activity::{
     TRANSFER_ACTIVITY_WINDOW,
 };
 pub use tray_status::{
-    apply_frame_journal, attention_source, classify_tray, menu_status_line, owner_fault_detail,
-    pause_enabled, paused_menu_status, permission_blocked, restart_enabled, resume_enabled,
-    source_owner_name, PausedMenuStatus, TrayVisual,
+    apply_frame_journal, attention_source, classify_tray, menu_status_line, no_journal_yet,
+    owner_fault_detail, pause_enabled, paused_menu_status, permission_blocked, restart_enabled,
+    resume_enabled, source_owner_name, PausedMenuStatus, TrayVisual,
 };
 
 /// Process-monotonic microsecond clock for timestamping capture chunks.

@@ -6,6 +6,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- while you set up your first journal, home now keeps it in view: what's waiting for it, then how many memories are still to go in. you can also create a journal from the solstone tray menu.
+
 ### Fixed
 
 - after a file reached your journal, sync could still say "0 delivered". it now shows the same status as home. in import, recent files appear above the export tools.

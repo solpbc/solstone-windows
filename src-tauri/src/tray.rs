@@ -19,9 +19,9 @@ use std::sync::{Arc, Mutex};
 
 use capture_engine::EngineCommand;
 use observer_model::{
-    attention_source, classify_tray, menu_status_line, owner_fault_detail, permission_blocked,
-    AppPhase, HealthDump, JournalLink, PairingPhase, PauseReason, SourceKind, SyncSnapshot,
-    TrayVisual,
+    attention_source, classify_tray, menu_status_line, no_journal_yet, owner_fault_detail,
+    permission_blocked, AppPhase, HealthDump, JournalLink, PairingPhase, PauseReason, SourceKind,
+    SyncSnapshot, TrayVisual,
 };
 use observer_update::UpdateNotice;
 use tauri::image::Image;
@@ -52,6 +52,7 @@ enum DynamicSlot {
     Pause,
     Resume,
     Journal,
+    CreateJournal,
     CheckUpdates,
 }
 
@@ -62,6 +63,8 @@ struct TrayVisibility {
     glow: bool,
     paused: bool,
     paired: bool,
+    /// No journal and none on the way.
+    unclaimed: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,6 +76,7 @@ struct TraySlots {
     pause: bool,
     resume: bool,
     journal: bool,
+    create_journal: bool,
     check_updates: bool,
 }
 
@@ -86,6 +90,7 @@ impl TraySlots {
             pause: true,
             resume: false,
             journal: false,
+            create_journal: false,
             check_updates: true,
         }
     }
@@ -106,7 +111,7 @@ impl TraySlots {
     }
 
     /// Reconcile dynamic tray items from the `init()` baseline:
-    /// `[attention?], [update?], status, [glow?], pause|resume, open_settings, [journal?], about, [check_updates?], quit`.
+    /// `[attention?], [update?], status, [glow?], pause|resume, open_settings, [journal? | create_journal?], about, [check_updates?], quit`.
     fn reconcile(
         &mut self,
         want: TrayVisibility,
@@ -183,8 +188,17 @@ impl TraySlots {
             &mut apply,
         );
 
+        let create_at = journal_at + usize::from(self.journal);
+        Self::place_slot(
+            &mut self.create_journal,
+            DynamicSlot::CreateJournal,
+            want.unclaimed,
+            create_at,
+            &mut apply,
+        );
+
         // Under about, while no update line shows.
-        let check_at = journal_at + usize::from(self.journal) + 1;
+        let check_at = create_at + usize::from(self.create_journal) + 1;
         Self::place_slot(
             &mut self.check_updates,
             DynamicSlot::CheckUpdates,
@@ -205,6 +219,7 @@ pub struct TrayMenu {
     resume: MenuItem<Wry>,
     glow: Option<MenuItem<Wry>>,
     journal: MenuItem<Wry>,
+    create_journal: MenuItem<Wry>,
     check_updates: MenuItem<Wry>,
     attention_target: Arc<Mutex<&'static str>>,
     slots: TraySlots,
@@ -283,6 +298,11 @@ pub fn init(
     let journal = MenuItemBuilder::with_id(
         observer_contract::tray::MENU_OPEN_JOURNAL,
         &message("windows.desktop.shared.copy.settingsjournalopen", &[]),
+    )
+    .build(app)?;
+    let create_journal = MenuItemBuilder::with_id(
+        observer_contract::tray::MENU_CREATE_JOURNAL,
+        &message("windows.local.create", &[]),
     )
     .build(app)?;
     let glow = if crate::glow::ENABLED {
@@ -394,6 +414,15 @@ pub fn init(
                     open_journal_from_menu(&state, &app, Some(&app)).await;
                 });
             }
+            observer_contract::tray::MENU_CREATE_JOURNAL => {
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    // The window has the same button, and the link to copy.
+                    if crate::ipc::open_journal_setup(app.clone()).is_err() {
+                        let _ = crate::windows::open_settings(&app);
+                    }
+                });
+            }
             observer_contract::tray::MENU_OPEN_SETTINGS => {
                 let app = app.clone();
                 std::thread::spawn(move || {
@@ -439,6 +468,7 @@ pub fn init(
         resume,
         glow,
         journal,
+        create_journal,
         check_updates,
         attention_target,
         slots: TraySlots::initial(glow_supported),
@@ -594,6 +624,7 @@ pub fn apply_state(
         glow: crate::glow::ready(),
         paused,
         paired,
+        unclaimed: no_journal_yet(dump),
     };
     let native_menu = &menu.menu;
     let attention = &menu.attention;
@@ -602,6 +633,7 @@ pub fn apply_state(
     let pause = &menu.pause;
     let resume = &menu.resume;
     let journal = &menu.journal;
+    let create_journal = &menu.create_journal;
     let check_updates = &menu.check_updates;
     menu.slots.reconcile(want, |slot, insert, at| match slot {
         DynamicSlot::Attention => apply_slot(native_menu, attention, insert, at),
@@ -610,6 +642,7 @@ pub fn apply_state(
         DynamicSlot::Pause => apply_slot(native_menu, pause, insert, at),
         DynamicSlot::Resume => apply_slot(native_menu, resume, insert, at),
         DynamicSlot::Journal => apply_slot(native_menu, journal, insert, at),
+        DynamicSlot::CreateJournal => apply_slot(native_menu, create_journal, insert, at),
         DynamicSlot::CheckUpdates => apply_slot(native_menu, check_updates, insert, at),
     });
 
@@ -723,6 +756,7 @@ mod tests {
             DynamicSlot::Pause => "pause",
             DynamicSlot::Resume => "resume",
             DynamicSlot::Journal => "journal",
+            DynamicSlot::CreateJournal => "create_journal",
             DynamicSlot::CheckUpdates => "check_updates",
         }
     }
@@ -744,6 +778,9 @@ mod tests {
         if want.paired {
             out.push("journal");
         }
+        if want.unclaimed {
+            out.push("create_journal");
+        }
         out.push("about");
         if !want.update {
             out.push("check_updates");
@@ -754,13 +791,15 @@ mod tests {
 
     #[test]
     fn tray_reconcile_places_glow_directly_under_status_across_all_transitions() {
-        let all_states: Vec<TrayVisibility> = (0u8..32)
+        let all_states: Vec<TrayVisibility> = (0u8..48)
             .map(|bits| TrayVisibility {
                 attention: bits & 1 != 0,
                 update: bits & 2 != 0,
                 glow: bits & 4 != 0,
                 paused: bits & 8 != 0,
-                paired: bits & 16 != 0,
+                // Paired, no journal yet, or neither: a journal on the way.
+                paired: bits >> 4 == 1,
+                unclaimed: bits >> 4 == 2,
             })
             .collect();
 

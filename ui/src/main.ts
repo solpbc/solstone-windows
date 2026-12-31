@@ -78,6 +78,8 @@ import {
   importTileView,
   isValidImportId,
   journalFacts,
+  advanceFirstFill,
+  homeJournalStage,
   journalStatus,
   legacyRoute,
   nativeSettingsRoute,
@@ -102,6 +104,8 @@ import {
   type CounterSourceName,
   type ImportRowState,
   type ImportUploadPhase,
+  type FirstFill,
+  type HomeJournalStage,
   type JournalPillInput,
   type Pane,
   type ShelfRow,
@@ -127,7 +131,7 @@ import {
   type PreviewSummaryValue,
 } from "./shell/derive";
 import { otherDevices, deviceLine, remoteCard, updateSharedClocks, type KnownSources, type OtherDevice } from "./shell/shared-sources";
-import { patchDeskBadges, patchDeskJournalFoot, patchDeskPill, patchDeskTile, renderDesk, type DeskQuietItem, type DeskStatusRow, type DeskTile, type DeskView } from "./shell/view";
+import { patchDeskBadges, patchDeskJournalFoot, patchDeskPill, patchDeskTile, renderDesk, renderWaitingSources, type DeskQuietItem, type DeskStatusRow, type DeskTile, type DeskView } from "./shell/view";
 import {
   arrangeHome,
   isMovableCard,
@@ -6072,6 +6076,10 @@ let homeConnectOpen = false;
 let welcomeStarted = false;
 let welcomePairedFinalizeAttempted = false;
 let unpairedStatusRequested = false;
+/** Set when the first journal connects with memories waiting for it, until they've had their turn. */
+let firstFill: FirstFill | null = null;
+/** The most that waited while there was no journal here, or null once there has been one. */
+let waitedForJournal: number | null = null;
 
 function canShowWelcomeFromBack(dump: HealthDump): boolean {
   if (standaloneWelcome(dump)) return true;
@@ -6167,7 +6175,11 @@ function openConnect(): void {
 
 type JournalChoicesVariant = "welcome" | "compact-home" | "gate" | "secondary";
 
-function journalChoices(connect?: () => void, variant: JournalChoicesVariant = "gate"): HTMLElement {
+function journalChoices(
+  connect?: () => void,
+  variant: JournalChoicesVariant = "gate",
+  offersCreate = true,
+): HTMLElement {
   const choices = document.createElement("div");
   choices.className = "journal-choices";
   choices.dataset.variant = variant;
@@ -6180,8 +6192,10 @@ function journalChoices(connect?: () => void, variant: JournalChoicesVariant = "
     choices.append(button);
   };
   if (variant === "welcome") add("start", t("windows.local.start"), () => void enterDesktop("home"));
-  add("create", t("windows.local.create"), () => void openJournalSetupPage());
-  appendSetupPageFailure(choices);
+  if (offersCreate) {
+    add("create", t("windows.local.create"), () => void openJournalSetupPage());
+    appendSetupPageFailure(choices);
+  }
   if (connect) {
     add(
       "connect",
@@ -7360,6 +7374,26 @@ function restoreDeskFocus(closedPane: string): void {
   root.querySelector<HTMLButtonElement>('[data-tile="addMore"] .desk-tile-open')?.focus();
 }
 
+/** True while the first journal's pane is on screen. In a narrow window it's behind the tiles. */
+function followingFirstJournal(): boolean {
+  return firstFill !== null && root.querySelector("[data-home-journal]") !== null &&
+    (deskPhonePane || widthClass(window.innerWidth || 1180) !== "phone");
+}
+
+/** Closes the open page on home. Closing the journal's own pane leaves status in its place. */
+function closeHomePane(): void {
+  const closedPane = deskPane;
+  if (closedPane === "status") firstFill = null;
+  deskPane = "status";
+  deskPhonePane = false;
+  unpairedStatusRequested = false;
+  focusDeskPaneTitle = false;
+  addMoreOpenError = null;
+  rerender();
+  if (closedPane === "status") root.querySelector<HTMLElement>(".desk-pane-title")?.focus();
+  else restoreDeskFocus(closedPane);
+}
+
 function onDeskKey(event: KeyboardEvent): void {
   if (currentGlow(latestHealth)?.ready && event.ctrlKey && !event.altKey && !event.shiftKey &&
       event.code === "KeyG" && !event.repeat && !isTextEntryTarget(event.target) && !document.querySelector("dialog[open]")) {
@@ -7371,20 +7405,13 @@ function onDeskKey(event: KeyboardEvent): void {
   if (
     event.key === "Escape" &&
     deskRow === "home" &&
-    deskPane !== "status" &&
+    (deskPane !== "status" || followingFirstJournal()) &&
     !document.querySelector("dialog[open]") &&
     !isTextEntryTarget(event.target)
   ) {
     event.preventDefault();
-    const closedPane = deskPane;
-    deskPane = "status";
-    deskPhonePane = false;
     deskShelfOpen = false;
-    unpairedStatusRequested = false;
-    focusDeskPaneTitle = false;
-    addMoreOpenError = null;
-    rerender();
-    restoreDeskFocus(closedPane);
+    closeHomePane();
     return;
   }
   if (event.ctrlKey && event.key === ",") {
@@ -7485,14 +7512,157 @@ function unpairedHasGatheredMemories(dump: HealthDump): boolean {
   return false;
 }
 
-function showUnpairedTwoDoor(dump: HealthDump): boolean {
-  return (
-    deskRow === "home" &&
-    deskPane === "status" &&
-    localMode(dump) &&
-    !unpairedHasGatheredMemories(dump) &&
-    !unpairedStatusRequested
-  );
+function currentHomeJournalStage(dump: HealthDump): HomeJournalStage | null {
+  const input = deskJournalInput(dump);
+  // Something still being taken in is on its way to the count, so the invitation stays for it.
+  const uncounted = (waitingCount(dump) === null && unpairedHasGatheredMemories(dump)) ||
+    (input.importsReadyToReview ?? 0) > 0;
+  return homeJournalStage(input, uncounted, firstFill !== null);
+}
+
+/** The journal's pane is home's default while there's a stage for it. Status is one press away. */
+function openHomeJournalStage(dump: HealthDump): HomeJournalStage | null {
+  if (deskRow !== "home" || deskPane !== "status" || unpairedStatusRequested || homeShowsPairing(dump)) return null;
+  return currentHomeJournalStage(dump);
+}
+
+function trackFirstFill(dump: HealthDump): void {
+  const input = deskJournalInput(dump);
+  const phase = dump.sync.pairing.phase;
+  if (phase === "not_paired") {
+    firstFill = null;
+    waitedForJournal = dump.sync.pairing.detail ? null : input.waiting;
+    return;
+  }
+  if (phase !== "paired") {
+    // More can come in while the first one is being connected.
+    if (waitedForJournal !== null) waitedForJournal = Math.max(waitedForJournal, input.waiting);
+    return;
+  }
+  if (waitedForJournal) {
+    firstFill = { most: waitedForJournal, emptied: false };
+    unpairedStatusRequested = false;
+  }
+  waitedForJournal = null;
+  if (firstFill) firstFill = advanceFirstFill(firstFill, input);
+}
+
+function deskWaitingSources(dump: HealthDump): { id: string; name: string }[] {
+  return Array.from(new Set(dump.sync.waiting_sources ?? [])).map((id) => ({ id, name: deskSourceName(id) }));
+}
+
+function waitingForJournalText(count: number): string {
+  return t("windows.local.homewaiting", { count, display: number(count) });
+}
+
+function createJournalButton(): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "desk-primary-cta";
+  button.dataset.choice = "create";
+  button.textContent = t("windows.local.create");
+  button.disabled = welcomeSaving;
+  button.onclick = () => void openJournalSetupPage();
+  return button;
+}
+
+/** Home's pane about the journal: the invitation, what's waiting for it, and what's left to go in. */
+function renderHomeJournalPane(dump: HealthDump, stage: HomeJournalStage): HTMLElement {
+  const wrap = document.createElement("div");
+  wrap.className = "desk-doors";
+  wrap.dataset.homeJournal = stage.kind;
+  const hasJournal = stage.kind !== "invite" && stage.kind !== "waiting";
+
+  const markWrap = document.createElement("div");
+  markWrap.className = "desk-door-mark";
+  markWrap.append(renderMarkCard(hasJournal ? dump.sync.pairing.mark : null, hasJournal ? "unavailable" : "generic"));
+  const heading = text("h3", homeJournalHeading(stage));
+  heading.className = "desk-journal-heading";
+  wrap.append(markWrap, heading);
+  const line = (words: string) => {
+    const p = text("p", words);
+    p.className = "desk-door-lead";
+    wrap.append(p);
+  };
+
+  const actions = document.createElement("div");
+  actions.className = "desk-journal-actions";
+  if (!hasJournal) {
+    if (stage.kind === "waiting") {
+      wrap.append(renderWaitingSources(deskWaitingSources(dump), openDeskSource));
+      line(t("windows.local.homewaitingline"));
+    } else {
+      line(t("windows.local.homeinvite"));
+    }
+    const connect = document.createElement("button");
+    connect.type = "button";
+    connect.className = "desk-door-secondary";
+    connect.dataset.choice = "connect";
+    connect.textContent = t("windows.local.existing");
+    connect.disabled = welcomeSaving;
+    connect.onclick = () => openConnect();
+    actions.append(createJournalButton(), connect);
+    appendSetupPageFailure(actions);
+    wrap.append(actions);
+    return wrap;
+  }
+
+  const left = stage.kind === "connected" || stage.kind === "filling" ? stage.left : null;
+  if (left !== null && (left > 0 || stage.kind === "filling")) {
+    const most = Math.max(firstFill?.most ?? 0, left, 1);
+    const bar = document.createElement("progress");
+    bar.className = "desk-journal-progress";
+    bar.max = most;
+    bar.value = most - left;
+    bar.setAttribute("aria-hidden", "true");
+    wrap.append(bar);
+    if (left > 0) line(t("windows.local.homeleft", { count: left, display: number(left) }));
+  }
+  if (stage.kind === "connecting") return wrap;
+  const open = document.createElement("button");
+  open.type = "button";
+  open.className = "desk-primary-cta";
+  open.dataset.choice = "open";
+  open.textContent = t("windows.desktop.shared.copy.setupopenyourjournal");
+  open.onclick = () => void openJournalFromHome();
+  actions.append(open);
+  if (journalOpenError) {
+    const failure = text("p", t("windows.ui.couldntopenyourjournaltryagain"));
+    failure.setAttribute("role", "alert");
+    actions.append(failure);
+  }
+  wrap.append(actions);
+  return wrap;
+}
+
+function homeJournalHeading(stage: HomeJournalStage): string {
+  switch (stage.kind) {
+    case "invite": return t("windows.local.home");
+    case "waiting": return waitingForJournalText(stage.count);
+    case "connecting": return t("windows.ui.connecting");
+    case "connected": return t("windows.local.homeconnected");
+    case "filling": return t("windows.local.homefilling");
+  }
+}
+
+async function openJournalFromHome(): Promise<void> {
+  try {
+    await invoke("open_journal");
+    journalOpenError = false;
+    if (firstFill?.emptied) firstFill = null;
+  } catch {
+    journalOpenError = true;
+  }
+  rerender();
+}
+
+/** The same case at phone width, in one row above the tiles, where there's no pane to make it. */
+function renderJournalWaitingRow(count: number): HTMLElement {
+  const row = document.createElement("div");
+  row.className = "desk-journal-waiting";
+  row.append(text("p", waitingForJournalText(count)), createJournalButton());
+  appendSetupPageFailure(row);
+  return row;
 }
 
 function isUnpairedNeverEnabledScreenshots(dump: HealthDump): boolean {
@@ -7506,7 +7676,7 @@ function isUnpairedNeverEnabledFolders(dump: HealthDump): boolean {
   return (latestFolders?.folders.length ?? 0) === 0;
 }
 
-function renderUnpairedJournalDoors(dump: HealthDump, showFoundOffer = false): HTMLElement {
+function renderUnpairedJournalDoors(dump: HealthDump): HTMLElement {
   const wrap = document.createElement("div");
   wrap.className = "desk-doors";
   wrap.dataset.unpairedDoors = "true";
@@ -7520,10 +7690,10 @@ function renderUnpairedJournalDoors(dump: HealthDump, showFoundOffer = false): H
   lead.className = "desk-door-lead";
   wrap.append(lead);
 
-  if (showFoundOffer && foundJournal && !nativeContinuationPending(dump)) {
+  if (foundJournal && !nativeContinuationPending(dump)) {
     wrap.append(renderFoundJournal(foundJournal, false));
   }
-  if (showFoundOffer && pairInputError) {
+  if (pairInputError) {
     const err = text("p", pairInputErrorText(pairInputError) ?? "");
     err.classList.add("connect-error");
     err.setAttribute("role", "alert");
@@ -7534,14 +7704,7 @@ function renderUnpairedJournalDoors(dump: HealthDump, showFoundOffer = false): H
   createCard.className = "desk-door-card";
   const createTitle = text("h3", t("windows.local.doorcreate"));
   createTitle.className = "desk-door-title";
-  const createBtn = document.createElement("button");
-  createBtn.type = "button";
-  createBtn.className = "desk-primary-cta";
-  createBtn.dataset.choice = "create";
-  createBtn.textContent = t("windows.local.create");
-  createBtn.disabled = welcomeSaving;
-  createBtn.onclick = () => void openJournalSetupPage();
-  createCard.append(createTitle, createBtn);
+  createCard.append(createTitle, createJournalButton());
   appendSetupPageFailure(createCard);
 
   const connectCard = document.createElement("section");
@@ -10028,7 +10191,8 @@ function renderTechnicalHeldSection(dump: HealthDump): HTMLElement | null {
 function deskPaneExtra(dump: HealthDump): HTMLElement | null {
   if (deskRow !== "home") return null;
   if (homeShowsPairing(dump) && deskPane === "status") return renderRouteContent("journal", dump);
-  if (showUnpairedTwoDoor(dump)) return renderUnpairedJournalDoors(dump, false);
+  const journalStage = openHomeJournalStage(dump);
+  if (journalStage) return renderHomeJournalPane(dump, journalStage);
   if (deskPane === "status") return null;
   const body = document.createElement("div");
   if (deskPane === "import") return renderImportPage(dump);
@@ -11357,7 +11521,7 @@ function deskShelfBody(dump: HealthDump): HTMLElement | null {
     if (latestGlow) return glowSettings(latestGlow, dump);
   }
   if (deskRow === "journal") {
-    if (localMode(dump)) return renderUnpairedJournalDoors(dump, true);
+    if (localMode(dump)) return renderUnpairedJournalDoors(dump);
     return renderRouteContent("journal", dump);
   }
   if (deskRow === "thisPc") {
@@ -11464,14 +11628,12 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       deskPane === "codex")
       ? allTiles.find((tile) => tile.id === deskPane) ?? null
       : null;
-  const twoDoorOpen = showUnpairedTwoDoor(dump);
-  const statusOpen = deskRow === "home" && deskPane === "status" && !homeShowsPairing(dump) && !twoDoorOpen;
+  const journalStage = openHomeJournalStage(dump);
+  const waitingStage = localMode(dump) && journal.waiting > 0;
+  const statusOpen = deskRow === "home" && deskPane === "status" && !homeShowsPairing(dump) && !journalStage;
   const waitingSources =
     statusOpen && (isPairedAndConfirmed(dump) || localMode(dump))
-      ? Array.from(new Set(dump.sync.waiting_sources ?? [])).map((id) => ({
-          id,
-          name: deskSourceName(id),
-        }))
+      ? deskWaitingSources(dump)
       : [];
   const view: DeskView = {
     glow: glow ?? undefined,
@@ -11490,10 +11652,10 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
     quietTiles,
     quietOpen: deskQuietOpen,
     rows: deskStatusRows(dump, journal.importsReadyToReview ?? 0),
-    paneTitle: twoDoorOpen ? t("windows.desktop.shared.copy.setupjournalcardheading") : deskPaneTitle(),
+    paneTitle: journalStage ? t("windows.desktop.shared.copy.setupjournalcardheading") : deskPaneTitle(),
     titleGlyph: deskTitleGlyph(),
     paneIsStatus: statusOpen,
-    paneClosable: !statusOpen && !twoDoorOpen && !(homeShowsPairing(dump) && deskPane === "status"),
+    paneClosable: !statusOpen && !(journalStage && localMode(dump)) && !(homeShowsPairing(dump) && deskPane === "status"),
     connected: pillKind === "connected",
     pillKind,
     leadHeadline: lead.headline || pill,
@@ -11523,7 +11685,9 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
   const shell = renderDesk(
     view,
     {
-      deckJournalChoices: localMode(dump) ? journalChoices(openConnect, "compact-home") : undefined,
+      journalWaiting: waitingStage ? renderJournalWaitingRow(journal.waiting) : undefined,
+      // The row above the tiles has the create button while memories wait.
+      deckJournalChoices: localMode(dump) ? journalChoices(openConnect, "compact-home", !waitingStage) : undefined,
       journalChoices: statusOpen && localMode(dump) ? journalChoices(openConnect, "gate") : undefined,
       notice: dump.setup?.notice_dismissed ? null : renderSourcesNotice(dump),
       unread,
@@ -11571,16 +11735,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       onResume: () => {
         void invoke("resume").then(() => retryHealth());
       },
-      onClosePane: () => {
-        const closedPane = deskPane;
-        deskPane = "status";
-        deskPhonePane = false;
-        unpairedStatusRequested = false;
-        focusDeskPaneTitle = false;
-        addMoreOpenError = null;
-        rerender();
-        restoreDeskFocus(closedPane);
-      },
+      onClosePane: closeHomePane,
       onTechnical: () => {
         deskRow = "home";
         deskPane = "technical";
@@ -12080,6 +12235,7 @@ function nowSecs(): number {
 function setLatestHealth(dump: HealthDump | null): void {
   const binding = pairedBinding(latestHealth);
   latestHealth = dump;
+  if (dump) trackFirstFill(dump);
   if (dump?.setup?.wizard === "done") rememberWizard(false);
   // Tiles can be read before the first health report says which pairing is
   // live; fetch their icons once it does, or an offline launch keeps letters.
@@ -15629,6 +15785,8 @@ export const __test__ = {
     welcomeStarted = false;
     welcomePairedFinalizeAttempted = false;
     unpairedStatusRequested = false;
+    firstFill = null;
+    waitedForJournal = null;
     setupConnectionHeadingEl = null;
     setupActionError.finish = "";
     setupActionError.browser = "";

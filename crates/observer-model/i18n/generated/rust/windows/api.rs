@@ -677,6 +677,13 @@ pub enum MessageId {
     m77696e646f77732e6c6f63616c2e6661696c6564,
     m77696e646f77732e6c6f63616c2e68656c70,
     m77696e646f77732e6c6f63616c2e686973746f7279,
+    m77696e646f77732e6c6f63616c2e686f6d65,
+    m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564,
+    m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67,
+    m77696e646f77732e6c6f63616c2e686f6d65696e76697465,
+    m77696e646f77732e6c6f63616c2e686f6d656c656674,
+    m77696e646f77732e6c6f63616c2e686f6d6577616974696e67,
+    m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65,
     m77696e646f77732e6c6f63616c2e696e636f6d706c657465,
     m77696e646f77732e6c6f63616c2e696e74726f,
     m77696e646f77732e6c6f63616c2e6c6567656e64626f6f6b,
@@ -2206,6 +2213,13 @@ pub fn render_dotted_with_options(locale: &str, dotted_id: &str, args: &[(&str, 
         ("windows.local.failed", MessageId::m77696e646f77732e6c6f63616c2e6661696c6564),
         ("windows.local.help", MessageId::m77696e646f77732e6c6f63616c2e68656c70),
         ("windows.local.history", MessageId::m77696e646f77732e6c6f63616c2e686973746f7279),
+        ("windows.local.home", MessageId::m77696e646f77732e6c6f63616c2e686f6d65),
+        ("windows.local.homeconnected", MessageId::m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564),
+        ("windows.local.homefilling", MessageId::m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67),
+        ("windows.local.homeinvite", MessageId::m77696e646f77732e6c6f63616c2e686f6d65696e76697465),
+        ("windows.local.homeleft", MessageId::m77696e646f77732e6c6f63616c2e686f6d656c656674),
+        ("windows.local.homewaiting", MessageId::m77696e646f77732e6c6f63616c2e686f6d6577616974696e67),
+        ("windows.local.homewaitingline", MessageId::m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65),
         ("windows.local.incomplete", MessageId::m77696e646f77732e6c6f63616c2e696e636f6d706c657465),
         ("windows.local.intro", MessageId::m77696e646f77732e6c6f63616c2e696e74726f),
         ("windows.local.legendbook", MessageId::m77696e646f77732e6c6f63616c2e6c6567656e64626f6f6b),
@@ -3879,6 +3893,13 @@ static MESSAGES: &[(&str, Prepare)] = &[
     ("m77696e646f77732e6c6f63616c2e6661696c6564", no_arguments),
     ("m77696e646f77732e6c6f63616c2e68656c70", no_arguments),
     ("m77696e646f77732e6c6f63616c2e686973746f7279", no_arguments),
+    ("m77696e646f77732e6c6f63616c2e686f6d65", no_arguments),
+    ("m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564", no_arguments),
+    ("m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67", no_arguments),
+    ("m77696e646f77732e6c6f63616c2e686f6d65696e76697465", no_arguments),
+    ("m77696e646f77732e6c6f63616c2e686f6d656c656674", prepare_m77696e646f77732e6c6f63616c2e686f6d656c656674),
+    ("m77696e646f77732e6c6f63616c2e686f6d6577616974696e67", prepare_m77696e646f77732e6c6f63616c2e686f6d6577616974696e67),
+    ("m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65", no_arguments),
     ("m77696e646f77732e6c6f63616c2e696e636f6d706c657465", no_arguments),
     ("m77696e646f77732e6c6f63616c2e696e74726f", no_arguments),
     ("m77696e646f77732e6c6f63616c2e6c6567656e64626f6f6b", no_arguments),
@@ -8426,6 +8447,58 @@ fn prepare_m77696e646f77732e696d706f72742e77616974696e67636f756e74(_resource_key
     };
     if v0 < -2147483648_i64 || v0 > 2147483647_i64 { return Err(RenderError::OutOfRange("count".to_string())); }
     f_args.set("count", FluentValue::from(v0));
+    f_args.set("i18nCategory", plural_category(_cardinal_rule, v0));
+    Ok((_resource_key, f_args))
+}
+
+fn prepare_m77696e646f77732e6c6f63616c2e686f6d656c656674(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["count", "display"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "count").ok_or_else(|| RenderError::MissingArgument("count".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::Cardinal(c) => c,
+        _ => return Err(RenderError::InvalidArgumentType("count".to_string())),
+    };
+    if v0 < -2147483648_i64 || v0 > 2147483647_i64 { return Err(RenderError::OutOfRange("count".to_string())); }
+    f_args.set("count", FluentValue::from(v0));
+    let val_v1 = args.iter().find(|(n, _)| *n == "display").ok_or_else(|| RenderError::MissingArgument("display".to_string()))?.1.clone();
+    let v1 = match val_v1 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("display".to_string())),
+    };
+    f_args.set("display", FluentValue::from(v1.clone()));
+    f_args.set("i18nCategory", plural_category(_cardinal_rule, v0));
+    Ok((_resource_key, f_args))
+}
+
+fn prepare_m77696e646f77732e6c6f63616c2e686f6d6577616974696e67(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["count", "display"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "count").ok_or_else(|| RenderError::MissingArgument("count".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::Cardinal(c) => c,
+        _ => return Err(RenderError::InvalidArgumentType("count".to_string())),
+    };
+    if v0 < -2147483648_i64 || v0 > 2147483647_i64 { return Err(RenderError::OutOfRange("count".to_string())); }
+    f_args.set("count", FluentValue::from(v0));
+    let val_v1 = args.iter().find(|(n, _)| *n == "display").ok_or_else(|| RenderError::MissingArgument("display".to_string()))?.1.clone();
+    let v1 = match val_v1 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("display".to_string())),
+    };
+    f_args.set("display", FluentValue::from(v1.clone()));
     f_args.set("i18nCategory", plural_category(_cardinal_rule, v0));
     Ok((_resource_key, f_args))
 }

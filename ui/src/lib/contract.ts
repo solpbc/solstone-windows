@@ -155,6 +155,7 @@ export const automationContract = {
     "tray.menu.attention": "tray.menu.attention",
     "tray.menu.browsers": "tray.menu.browsers",
     "tray.menu.checkUpdates": "tray.menu.checkUpdates",
+    "tray.menu.createJournal": "tray.menu.createJournal",
     "tray.menu.getHelp": "tray.menu.getHelp",
     "tray.menu.openJournal": "tray.menu.openJournal",
     "tray.menu.openSettings": "tray.menu.openSettings",

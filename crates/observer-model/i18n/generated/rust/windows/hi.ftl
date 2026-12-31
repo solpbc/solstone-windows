@@ -1407,6 +1407,26 @@ m77696e646f77732e6c6f63616c2e68656c70 = जिस कंप्यूटर प�
 
 m77696e646f77732e6c6f63616c2e686973746f7279 = पहले अपना जर्नल कनेक्ट करें, ताकि कितना पीछे तक जाना है यह सिर्फ़ एक बार चुनना पड़े।
 
+m77696e646f77732e6c6f63616c2e686f6d65 = give your memories a home
+
+m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
+
+m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+
+m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+
+m77696e646f77732e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
+    [one] { $display } still to go in
+   *[other] { $display } still to go in
+}
+
+m77696e646f77732e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
+    [one] { $display } memory is waiting for your journal
+   *[other] { $display } memories are waiting for your journal
+}
+
+m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
+
 m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = कनेक्ट करने तक ऑडियो और स्क्रीन की यादें इस संख्या में शामिल न हों, ऐसा हो सकता है।
 
 m77696e646f77732e6c6f63616c2e696e74726f = अभी शुरुआत करें। अपना जर्नल कनेक्ट करने तक आपकी यादें इस डिवाइस पर प्रतीक्षा में रहती हैं।

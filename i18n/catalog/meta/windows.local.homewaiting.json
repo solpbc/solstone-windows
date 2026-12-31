@@ -1,0 +1,30 @@
+{
+  "description": "Heading while memories wait on this device and there is no journal yet. Also one row above the sources in a narrow window.",
+  "context": "Windows app home, the pane about the journal. Heading while memories wait on this device and there is no journal yet. Also one row above the sources in a narrow window.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  },
+  "max_length": 600,
+  "source_revision": "cbe184c2083635d3d59aea490c359d889ea183e609036e3152c1c79305a07cdc",
+  "risk": "routine",
+  "auto_merge": true
+}

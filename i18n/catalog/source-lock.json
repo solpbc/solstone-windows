@@ -63604,6 +63604,55 @@
       ]
     },
     {
+      "id": "windows.local.home",
+      "source": "36d5b1c2787efd82d339d4d0d6710078402256d3df4a138c58f6926cdc033352",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.local.homeconnected",
+      "source": "1826ed4ddc7c909a77d17d22773b27339045684902630c159fdd68deb66a9587",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.local.homefilling",
+      "source": "61ef6cd2e77f88af4b1a149603c55f1bcaa1776bc9b6f39bb4ac86a67edad9d9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.local.homeinvite",
+      "source": "1f840f2a93d0c23a0beb67b6712676130174ef5144cb4284352fae01a1ed3faf",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.local.homeleft",
+      "source": "5751423c96bcfd11aeca287183c506c5591e9ad1cd2d9c9cdde90234cb8d5e53",
+      "contract": "d47ec32665785fdbc476c9b03fc91c4ac16d1a4edfcc8730fd1fc407ad13c575",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.local.homewaiting",
+      "source": "cbe184c2083635d3d59aea490c359d889ea183e609036e3152c1c79305a07cdc",
+      "contract": "d47ec32665785fdbc476c9b03fc91c4ac16d1a4edfcc8730fd1fc407ad13c575",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.local.homewaitingline",
+      "source": "d6f28bdd02ad61ebcc2a9ee5cf7f9c0f8bbf187dddfd50302c73777c4d389f23",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "windows.local.incomplete",
       "source": "83f376600e1ac6cf033c948c04c0f88b41b771e1a8c6741dac53ecf615664a12",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

@@ -134,6 +134,24 @@ fn pairing_notice(sync: &SyncSnapshot) -> Option<String> {
     Some(message(id, &[]))
 }
 
+/// Whether this PC has no journal and none on the way: nothing paired, no
+/// pairing that ended or failed, and no setup or link part-way through.
+pub fn no_journal_yet(dump: &crate::HealthDump) -> bool {
+    let setup = &dump.setup;
+    let pairing = &dump.sync.pairing;
+    pairing.phase == PairingPhase::NotPaired
+        && pairing.detail.is_none()
+        && !pairing.finish_connecting
+        && !pairing.setup_browser_ready
+        && setup.handoff_id.is_none()
+        && !setup.handoff_deferred
+        && !setup.mailbox_busy
+        && !setup.handoff_rejected
+        && !setup.native_handoff_rejected
+        && !setup.handoff_persist_failed
+        && !setup.has_deferred_link
+}
+
 /// The disabled menu row. While paused it is the time left. Otherwise it is
 /// the journal pill.
 pub fn menu_status_line(dump: &crate::HealthDump) -> String {
@@ -1572,6 +1590,29 @@ mod tests {
         assert!(counted.contains('4'));
         assert!(!quiet.chars().any(|ch| ch.is_ascii_digit()));
         assert!(quiet.contains("offline"));
+    }
+
+    #[test]
+    fn a_journal_is_offered_only_with_none_here_and_none_on_the_way() {
+        let local = dump_with(PairingPhase::NotPaired, None, 3);
+        assert!(no_journal_yet(&local));
+        assert!(!no_journal_yet(&dump_with(
+            PairingPhase::Paired,
+            Some(crate::JournalLink::Connected),
+            0,
+        )));
+        let on_the_way: [fn(&mut crate::HealthDump); 5] = [
+            |dump| dump.sync.pairing.detail = Some("keyed_ended".into()),
+            |dump| dump.sync.pairing.finish_connecting = true,
+            |dump| dump.sync.pairing.setup_browser_ready = true,
+            |dump| dump.setup.handoff_id = Some("handoff".into()),
+            |dump| dump.setup.has_deferred_link = true,
+        ];
+        for change in on_the_way {
+            let mut dump = local.clone();
+            change(&mut dump);
+            assert!(!no_journal_yet(&dump));
+        }
     }
 
     #[test]

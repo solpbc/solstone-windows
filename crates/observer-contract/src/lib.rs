@@ -64,6 +64,7 @@ pub mod tray {
     pub const MENU_RESTART_OBSERVING: &str = "tray.menu.restartObserving";
     pub const MENU_BROWSERS: &str = "tray.menu.browsers";
     pub const MENU_OPEN_JOURNAL: &str = "tray.menu.openJournal";
+    pub const MENU_CREATE_JOURNAL: &str = "tray.menu.createJournal";
     pub const MENU_OPEN_SETTINGS: &str = "tray.menu.openSettings";
     pub const MENU_GET_HELP: &str = "tray.menu.getHelp";
     pub const MENU_REPORT_PROBLEM: &str = "tray.menu.reportProblem";
@@ -274,6 +275,7 @@ fn automation_ids() -> BTreeMap<&'static str, &'static str> {
         ("tray.menu.restartObserving", tray::MENU_RESTART_OBSERVING),
         ("tray.menu.browsers", tray::MENU_BROWSERS),
         ("tray.menu.openJournal", tray::MENU_OPEN_JOURNAL),
+        ("tray.menu.createJournal", tray::MENU_CREATE_JOURNAL),
         ("tray.menu.openSettings", tray::MENU_OPEN_SETTINGS),
         ("tray.menu.getHelp", tray::MENU_GET_HELP),
         ("tray.menu.reportProblem", tray::MENU_REPORT_PROBLEM),

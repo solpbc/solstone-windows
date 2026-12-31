@@ -1368,6 +1368,26 @@ m77696e646f77732e6c6f63616c2e68656c70 = 내 저널이 실행되는 컴퓨터나 
 
 m77696e646f77732e6c6f63616c2e686973746f7279 = 얼마나 이전까지 가져올지 한 번만 선택하면 되도록 먼저 내 저널을 연결하세요.
 
+m77696e646f77732e6c6f63616c2e686f6d65 = give your memories a home
+
+m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
+
+m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+
+m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+
+m77696e646f77732e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
+    [one] { $display } still to go in
+   *[other] { $display } still to go in
+}
+
+m77696e646f77732e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
+    [one] { $display } memory is waiting for your journal
+   *[other] { $display } memories are waiting for your journal
+}
+
+m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
+
 m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = 연결할 때까지 오디오와 화면 기억이 이 개수에서 빠져 있을 수 있습니다.
 
 m77696e646f77732e6c6f63616c2e696e74726f = 지금 시작할 수 있습니다. 내 저널을 연결할 때까지 기억은 이 기기에서 대기합니다.

@@ -1,6 +1,7 @@
 import { t } from "../src/i18n";
 import { describe, expect, it } from "vitest";
 import {
+  advanceFirstFill,
   audioTile,
   browsersTile,
   canRestartInPane,
@@ -12,6 +13,7 @@ import {
   derivedComputerSoundWanted,
   greeting,
   greetingMessageId,
+  homeJournalStage,
   journalFacts,
   journalStatus,
   legacyRoute,
@@ -728,4 +730,61 @@ describe("greeting", () => {
       expect(greetingMessageId(18, loc)).toBe("windows.ui.goodevening");
     }
   });
+});
+
+describe("home's journal pane", () => {
+  const local: JournalPillInput = {
+    paired: false, refused: false, local: true, heldForAuth: false, held: false, offline: false,
+    connecting: false, waiting: 0,
+  } as JournalPillInput;
+  const paired: JournalPillInput = { ...local, paired: true, local: false };
+
+  it("invites a journal, then counts what waits for it, and leaves uncounted memories to status", () => {
+    expect(homeJournalStage(local, false, false)).toEqual({ kind: "invite" });
+    expect(homeJournalStage(local, true, false)).toBeNull();
+    expect(homeJournalStage({ ...local, waiting: 3 }, true, false)).toEqual({ kind: "waiting", count: 3 });
+  });
+
+  it("belongs only to a first journal", () => {
+    expect(homeJournalStage({ ...paired, waiting: 3 }, true, false)).toBeNull();
+    expect(homeJournalStage({ ...paired, connecting: true }, true, true)).toEqual({ kind: "connecting" });
+    expect(homeJournalStage({ ...paired, waiting: 3 }, true, true)).toEqual({ kind: "connected", left: 3 });
+    expect(homeJournalStage({ ...paired, waiting: 3, activelyTransferring: true }, true, true))
+      .toEqual({ kind: "filling", left: 3 });
+    expect(homeJournalStage(paired, true, true)).toEqual({ kind: "connected", left: 0 });
+  });
+
+  it.each([
+    ["refused", { refused: true }],
+    ["held for sign-in", { heldForAuth: true }],
+    ["held", { held: true }],
+    ["offline", { offline: true }],
+    ["waiting on a journal update", { heldForJournal: true }],
+    ["imports ready to review", { importsReadyToReview: 2 }],
+  ])("hands over to status when the journal is %s", (_name, change) => {
+    expect(homeJournalStage({ ...paired, ...change }, true, true)).toBeNull();
+  });
+
+  it("ends once the queue has emptied and an ordinary memory comes in", () => {
+    let fill = { most: 5, emptied: false };
+    const step = (input: JournalPillInput) => {
+      const next = advanceFirstFill(fill, input);
+      if (next) fill = next;
+      return next;
+    };
+    expect(step({ ...paired, connecting: true })).toEqual({ most: 5, emptied: false });
+    expect(step({ ...paired, waiting: 7, activelyTransferring: true })).toEqual({ most: 7, emptied: false });
+    expect(step({ ...paired, waiting: 2, offline: true })).toEqual({ most: 7, emptied: false });
+    expect(step(paired)).toEqual({ most: 7, emptied: true });
+    expect(step({ ...paired, waiting: 1 })).toBeNull();
+  });
+
+  it.each([{ importsReadyToReview: 1 }, { heldForJournal: true }])(
+    "ends once the queue has emptied with an import left to deal with: %o",
+    (left) => {
+      const emptied = advanceFirstFill({ most: 3, emptied: false }, { ...paired, ...left });
+      expect(emptied).toEqual({ most: 3, emptied: true });
+      expect(advanceFirstFill(emptied!, { ...paired, ...left, waiting: 1 })).toBeNull();
+    },
+  );
 });

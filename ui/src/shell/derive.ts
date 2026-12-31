@@ -1137,6 +1137,56 @@ export function journalStatus(input: JournalPillInput): {
   });
 }
 
+/** What home's pane says about the journal, from no journal yet to a first one with nothing waiting. */
+export type HomeJournalStage =
+  | { kind: "invite" }
+  | { kind: "waiting"; count: number }
+  | { kind: "connecting" }
+  /** Nothing is moving right now. At zero the pane says only that it's connected: a memory can
+   * leave the queue without going in. */
+  | { kind: "connected"; left: number }
+  | { kind: "filling"; left: number };
+
+/** What waited for the first journal, while it goes in. */
+export type FirstFill = {
+  /** The most that has been waiting since the journal connected. */
+  most: number;
+  /** The queue has emptied once, so the next new memory is an ordinary one. */
+  emptied: boolean;
+};
+
+/** The journal's own pane, or null when status has something more useful to say: an ordinary
+ * paired PC, or anything that stops the memories going in. `uncounted` is something here that the
+ * waiting count can't speak for: a count that couldn't be read, or an import only the owner can
+ * finish. */
+export function homeJournalStage(
+  input: JournalPillInput,
+  uncounted: boolean,
+  firstFill: boolean,
+): HomeJournalStage | null {
+  if (input.local) {
+    if (input.waiting > 0) return { kind: "waiting", count: input.waiting };
+    return uncounted ? null : { kind: "invite" };
+  }
+  if (!firstFill || !input.paired || input.refused || input.heldForAuth || input.held || input.offline) return null;
+  if (pairingNotice(input.pairingDetail)) return null;
+  if (input.connecting) return { kind: "connecting" };
+  if (input.waiting > 0) return { kind: input.activelyTransferring ? "filling" : "connected", left: input.waiting };
+  if (input.syncingLingers) return { kind: "filling", left: 0 };
+  if (input.heldForJournal || (input.importsReadyToReview ?? 0) > 0) return null;
+  return { kind: "connected", left: 0 };
+}
+
+/** The next step for what the journal says now, or null once it's over. An import to review, or held
+ * for a journal update, isn't in the count, so it doesn't keep this going. */
+export function advanceFirstFill(fill: FirstFill, input: JournalPillInput): FirstFill | null {
+  const stage = homeJournalStage({ ...input, heldForJournal: false, importsReadyToReview: 0 }, false, true);
+  if (stage?.kind === "connecting") return fill;
+  if (stage?.kind === "connected" && stage.left === 0) return { ...fill, emptied: true };
+  if (fill.emptied) return null;
+  return { ...fill, most: Math.max(fill.most, input.waiting) };
+}
+
 export type JournalLinkWord = "connected" | "connecting" | "offline";
 
 export type JournalFact = {

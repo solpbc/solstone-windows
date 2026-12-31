@@ -1846,6 +1846,31 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.local.failed": [],
   "windows.local.help": [],
   "windows.local.history": [],
+  "windows.local.home": [],
+  "windows.local.homeconnected": [],
+  "windows.local.homefilling": [],
+  "windows.local.homeinvite": [],
+  "windows.local.homeleft": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.local.homewaiting": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.local.homewaitingline": [],
   "windows.local.incomplete": [],
   "windows.local.intro": [],
   "windows.local.legendbook": [],

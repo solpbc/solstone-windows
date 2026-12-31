@@ -301,7 +301,7 @@ describe("where the settings window opens", () => {
       expect(document.querySelector('[data-tile="screen"] .desk-tile-sub')?.textContent).toBe("screen and app activity");
       expect(document.querySelector("#settings-nav")?.textContent).not.toMatch(/glow/i);
       expect(document.querySelector(".desk-journal")).toBeNull();
-      expect(document.querySelector('[data-unpaired-doors="true"]')).not.toBeNull();
+      expect(document.querySelector('[data-home-journal="invite"]')).not.toBeNull();
     }
   });
 
@@ -552,8 +552,8 @@ describe("where the settings window opens", () => {
   it("clears Home-origin Connect when a setup handoff arrives and stays on Home after the handoff clears", async () => {
     const baseDone = () => withSetup(notPairedDump(), "done");
     const { listeners } = await openWindow(null, baseDone);
-    // Open Home-origin Dedicated Connect from the unpaired Home two-door pane.
-    document.querySelector<HTMLButtonElement>('[data-unpaired-doors="true"] [data-choice="connect"]')!.click();
+    // Open Home-origin Dedicated Connect from unpaired Home's journal pane.
+    document.querySelector<HTMLButtonElement>('[data-home-journal="invite"] [data-choice="connect"]')!.click();
     flushAnimationFrames();
     expect(document.querySelector('[data-step="connect"]')).not.toBeNull();
 
@@ -572,7 +572,7 @@ describe("where the settings window opens", () => {
     flushAnimationFrames();
     expect(document.querySelector('[data-step="connect"]')).toBeNull();
     expect(document.querySelector(".desk-shell")).not.toBeNull();
-    expect(document.querySelector('[data-unpaired-doors="true"]')).not.toBeNull();
+    expect(document.querySelector('[data-home-journal="invite"]')).not.toBeNull();
   });
 
   it("surfaces storage_unavailable inline on the unpaired your journal shelf and clears it on leaving", async () => {

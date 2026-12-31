@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { t } from "../src/i18n";
 import { flushAnimationFrames } from "./setup";
-import { notPairedDump } from "./fixtures";
+import { notPairedDump, pairedWithMarkDump } from "./fixtures";
 
 type Listener = (event: { payload: unknown }) => void;
 
@@ -100,13 +100,15 @@ describe("home before a journal is connected", () => {
     const storageReads = () => invoke.mock.calls.filter(([cmd]) => cmd === "storage_info").length;
     const oneWaiting = t("windows.local.waiting", { count: 1, display: "1" });
 
-    // At 0 waiting, wide unpaired Home opens to the two-door your journal pane,
-    // with no bottom journal pill and no "kept on this PC: nothing yet".
-    expect(document.querySelector('[data-unpaired-doors="true"]')).not.toBeNull();
+    const stage = () => document.querySelector<HTMLElement>("[data-home-journal]")?.dataset.homeJournal ?? null;
+
+    // At 0 waiting, wide unpaired Home invites a journal, with no bottom
+    // journal pill and no "kept on this PC: nothing yet".
+    expect(stage()).toBe("invite");
     expect(document.querySelector(".desk-journal")).toBeNull();
-    expect(home()).toContain(t("windows.local.wait"));
-    expect(home()).toContain(t("windows.local.doorcreate"));
-    expect(home()).toContain(t("windows.local.doorhaveone"));
+    expect(home()).toContain(t("windows.local.home"));
+    expect(home()).toContain(t("windows.local.create"));
+    expect(home()).toContain(t("windows.local.existing"));
     expect(home()).not.toContain(oneWaiting);
     expect(keptValue()).toBeNull();
 
@@ -114,32 +116,188 @@ describe("home before a journal is connected", () => {
     // omitting empty status column headers and empty "your journal" facts section.
     document.querySelector<HTMLButtonElement>(".desk-pill")!.click();
     flushAnimationFrames();
-    expect(document.querySelector('[data-unpaired-doors="true"]')).toBeNull();
+    expect(stage()).toBeNull();
     expect(document.querySelector(".desk-status-labels")).toBeNull();
     expect(document.querySelector(".desk-journal-facts")).toBeNull();
     expect(keptValue()).toBeNull();
 
-    // Returning Home restores the two-door pane at 0 waiting.
+    // Returning Home restores the invitation at 0 waiting.
     const homeRail = Array.from(document.querySelectorAll<HTMLButtonElement>(".settings-nav-item")).find(
       (btn) => btn.textContent === t("windows.ui.home"),
     )!;
     homeRail.click();
     flushAnimationFrames();
-    expect(document.querySelector('[data-unpaired-doors="true"]')).not.toBeNull();
+    expect(stage()).toBe("invite");
     const readsAtBoot = storageReads();
 
-    // A segment seals while the window stays open: automatically switches to Status.
+    // A segment seals while the window stays open: the pane names what waits and
+    // where it came from, still with the button. Status keeps the size.
     keptBytes = 44_852;
     listeners.get("health://changed")!({ payload: unpairedHome(1) });
     await vi.runAllTimersAsync();
     flushAnimationFrames();
 
     expect(storageReads()).toBe(readsAtBoot + 1);
-    expect(document.querySelector('[data-unpaired-doors="true"]')).toBeNull();
+    expect(stage()).toBe("waiting");
     expect(home()).toContain(oneWaiting);
+    expect(home()).toContain(t("windows.local.homewaiting", { count: 1, display: "1" }));
+    expect(home()).toContain(t("windows.local.homewaitingline"));
+    expect(document.querySelector('.desk-doors [data-waiting-source="screen"]')).not.toBeNull();
+    expect(document.querySelector('.desk-doors [data-choice="create"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>(".desk-pill")!.click();
+    flushAnimationFrames();
+    expect(stage()).toBeNull();
     expect(home()).toContain(t("windows.local.wait"));
     expect(home()).not.toContain(t("windows.local.incomplete"));
     expect(keptValue()).toBe(t("windows.ui.arg0kb", { arg0: "44" }));
     expect(document.querySelector(".desk-journal")).toBeNull();
+  });
+
+  async function openHome(first: unknown) {
+    const core = await import("@tauri-apps/api/core");
+    const event = await import("@tauri-apps/api/event");
+    const win = await import("@tauri-apps/api/window");
+    const invoke = vi.mocked(core.invoke);
+    const listen = vi.mocked(event.listen);
+    invoke.mockReset();
+    listen.mockReset();
+    const listeners = new Map<string, Listener>();
+    listen.mockImplementation(async (name: string, handler: unknown) => {
+      listeners.set(name, handler as Listener);
+      return () => {};
+    });
+    vi.mocked(win.getCurrentWindow).mockReturnValue({ label: "settings" } as ReturnType<typeof win.getCurrentWindow>);
+    invoke.mockImplementation((cmd) => {
+      if (cmd === "get_health") return Promise.resolve(first);
+      if (cmd === "storage_info") return Promise.resolve({ root: "C:\\segments", bytes: 1_000 });
+      if (cmd === "list_running_apps" || cmd === "list_mic_devices") return Promise.resolve([]);
+      return Promise.resolve(null);
+    });
+    const app = await import("../src/main");
+    app.start();
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+    return {
+      invoke,
+      async health(payload: unknown) {
+        listeners.get("health://changed")!({ payload });
+        await vi.runAllTimersAsync();
+        flushAnimationFrames();
+      },
+    };
+  }
+
+  const stage = () => document.querySelector<HTMLElement>("[data-home-journal]")?.dataset.homeJournal ?? null;
+
+  it("keeps the invitation while the first memory is still being taken in", async () => {
+    const { health } = await openHome(unpairedHome(0));
+    expect(stage()).toBe("invite");
+    const unread = unpairedHome(0);
+    await health({ ...unread, sync: { ...unread.sync, other_waiting: null } });
+    expect(stage()).toBeNull();
+  });
+
+  function pairedHome(pending: number, link: string) {
+    const dump = pairedWithMarkDump();
+    const local = unpairedHome(pending);
+    return {
+      ...local,
+      sync: {
+        ...local.sync,
+        ...dump.sync,
+        imports_waiting: 0,
+        other_waiting: 0,
+        journal_link: link,
+        upload: { ...dump.sync.upload, pending_segments: pending, uploaded_segments: 0 },
+        waiting_sources: pending > 0 ? ["screen"] : [],
+      },
+    };
+  }
+
+  it("follows the first journal from connected to nothing waiting, then steps aside", async () => {
+    const { invoke, health } = await openHome(unpairedHome(4));
+    expect(stage()).toBe("waiting");
+
+    await health(pairedHome(4, "connected"));
+    expect(["connected", "filling"]).toContain(stage());
+    expect(document.querySelector(".desk-doors")!.textContent).toContain(
+      t("windows.local.homeleft", { count: 4, display: "4" }),
+    );
+
+    await health(pairedHome(1, "connected"));
+    expect(document.querySelector<HTMLProgressElement>(".desk-journal-progress")!.value).toBe(3);
+
+    await health(pairedHome(0, "connected"));
+    expect(stage()).toBe("connected");
+    expect(document.querySelector(".desk-doors")!.textContent).toContain(t("windows.local.homeconnected"));
+    expect(document.querySelector(".desk-journal-progress")).toBeNull();
+
+    document.querySelector<HTMLButtonElement>('.desk-doors [data-choice="open"]')!.click();
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+    expect(invoke.mock.calls.some(([cmd]) => cmd === "open_journal")).toBe(true);
+    expect(stage()).toBeNull();
+  });
+
+  it.each(["the close button", "Escape"])("closes the first journal's pane with %s and moves to status", async (how) => {
+    const { health } = await openHome(unpairedHome(4));
+    const escape = () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    escape();
+    flushAnimationFrames();
+    expect(stage()).toBe("waiting");
+
+    await health(pairedHome(4, "connected"));
+    expect(stage()).not.toBeNull();
+    if (how === "Escape") escape();
+    else document.querySelector<HTMLButtonElement>(".desk-close")!.click();
+    flushAnimationFrames();
+    expect(stage()).toBeNull();
+    expect(document.activeElement?.classList.contains("desk-pane-title")).toBe(true);
+
+    await health(pairedHome(3, "connected"));
+    expect(stage()).toBeNull();
+  });
+
+  it("follows the first journal when the window opens on the setup it was handed", async () => {
+    const handed = unpairedHome(4);
+    const { health } = await openHome({ ...handed, setup: { ...handed.setup, handoff_id: "h1" } });
+    expect(stage()).toBeNull();
+    const pairing = pairedHome(6, "connecting");
+    await health({ ...pairing, sync: { ...pairing.sync, pairing: { ...pairing.sync.pairing, phase: "pairing" } } });
+    await health(pairedHome(6, "connected"));
+    expect(document.querySelector(".desk-doors")!.textContent).toContain(
+      t("windows.local.homeleft", { count: 6, display: "6" }),
+    );
+  });
+
+  it("shows the first journal's pane even if status was open before it connected", async () => {
+    const { health } = await openHome(unpairedHome(4));
+    document.querySelector<HTMLButtonElement>(".desk-pill")!.click();
+    flushAnimationFrames();
+    expect(stage()).toBeNull();
+    await health(pairedHome(4, "connected"));
+    expect(stage()).not.toBeNull();
+  });
+
+  it("stays out of the way on a PC that opened already paired", async () => {
+    const { health } = await openHome(pairedHome(4, "connected"));
+    expect(stage()).toBeNull();
+    await health(pairedHome(0, "connected"));
+    expect(stage()).toBeNull();
+  });
+
+  it("makes the case in one row above the tiles at phone width", async () => {
+    const width = window.innerWidth;
+    try {
+      Object.defineProperty(window, "innerWidth", { value: 420, configurable: true, writable: true });
+      await openHome(unpairedHome(2));
+      const row = document.querySelector<HTMLElement>(".desk-deck .desk-journal-waiting")!;
+      expect(row.textContent).toContain(t("windows.local.homewaiting", { count: 2, display: "2" }));
+      expect(row.nextElementSibling?.classList.contains("desk-grid")).toBe(true);
+      const choices = [...document.querySelectorAll<HTMLElement>(".desk-deck [data-choice]")];
+      expect(choices.map((node) => node.dataset.choice)).toEqual(["create", "connect"]);
+    } finally {
+      Object.defineProperty(window, "innerWidth", { value: width, configurable: true, writable: true });
+    }
   });
 });

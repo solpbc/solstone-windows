@@ -949,6 +949,63 @@ html:has(.desk-shell) #app {
   color: var(--desk-subtle);
 }
 
+.desk-journal-heading {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--desk-ink);
+  text-wrap: balance;
+}
+
+.desk-doors .desk-waiting-sources {
+  margin-top: 0;
+}
+
+.desk-journal-progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--desk-hairline);
+}
+
+.desk-journal-progress::-webkit-progress-bar {
+  background: var(--desk-hairline);
+}
+
+.desk-journal-progress::-webkit-progress-value {
+  background: #E8913A;
+}
+
+.desk-journal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+}
+
+.desk-journal-waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--desk-hairline);
+  background: var(--desk-card);
+}
+
+.desk-journal-waiting p {
+  margin: 0;
+  font-weight: 600;
+  color: var(--desk-ink);
+}
+
+.desk-journal-actions button,
+.desk-journal-waiting button,
 .desk-door-card button {
   appearance: none;
   border-radius: 999px;
@@ -961,18 +1018,22 @@ html:has(.desk-shell) #app {
   align-self: flex-start;
 }
 
+.desk-journal-actions .desk-primary-cta,
+.desk-journal-waiting .desk-primary-cta,
 .desk-door-card .desk-primary-cta {
   border: 1px solid #E8913A;
   background: #E8913A;
   color: #1A1A1A;
 }
 
+.desk-journal-actions .desk-door-secondary,
 .desk-door-card .desk-door-secondary {
   border: 1px solid var(--desk-hairline);
   background: transparent;
   color: var(--desk-ink);
 }
 
+.desk-journal-actions .desk-door-secondary:hover,
 .desk-door-card .desk-door-secondary:hover {
   border-color: var(--desk-accent);
 }

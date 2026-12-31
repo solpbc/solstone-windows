@@ -1,0 +1,30 @@
+{
+  "description": "Under \"your memories are going in\" or \"your journal is connected\": how many have not reached the journal yet.",
+  "context": "Windows app home, the pane about the journal. Under \"your memories are going in\" or \"your journal is connected\": how many have not reached the journal yet.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  },
+  "max_length": 600,
+  "source_revision": "5751423c96bcfd11aeca287183c506c5591e9ad1cd2d9c9cdde90234cb8d5e53",
+  "risk": "routine",
+  "auto_merge": true
+}

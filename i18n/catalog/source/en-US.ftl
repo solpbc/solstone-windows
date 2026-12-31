@@ -3157,6 +3157,26 @@ windows.local.waiting = { $count ->
 
 windows.tile.notice.unpaired = connect your journal to open this tile.
 
+windows.local.home = give your memories a home
+
+windows.local.homeinvite = turn on a source any time. what comes in waits on this device until you connect your journal.
+
+windows.local.homewaiting = { $count ->
+        [one] { $display } memory is waiting for your journal
+       *[other] { $display } memories are waiting for your journal
+    }
+
+windows.local.homewaitingline = once your journal is connected, what's waiting goes in.
+
+windows.local.homefilling = your memories are going in
+
+windows.local.homeconnected = your journal is connected
+
+windows.local.homeleft = { $count ->
+        [one] { $display } still to go in
+       *[other] { $display } still to go in
+    }
+
 windows.local.link = connect your journal to open this link.
 
 windows.local.pairinglink = pairing link
