@@ -3093,3 +3093,41 @@ windows.folders.software.showall = tout afficher ({ $count })
 windows.folders.software.staysnote = ce qui est déjà dans ton journal y reste.
 
 windows.folders.software.toggle = importer les paquets logiciels
+
+windows.local.home = donne un foyer à tes souvenirs
+
+windows.local.homeconnected = ton journal est connecté
+
+windows.local.homefilling = tes souvenirs entrent dans ton journal
+
+windows.local.homeinvite = active une source à tout moment. ce qui arrive attend sur cet appareil jusqu’à ce que tu connectes ton journal.
+
+windows.local.homeleft = { $count ->
+    [one] { $display } encore à intégrer
+    [many] { $display } encore à intégrer
+   *[other] { $display } encore à intégrer
+}
+
+windows.local.homewaiting = { $count ->
+    [one] { $display } souvenir attend ton journal
+    [many] { $display } de souvenirs attendent ton journal
+   *[other] { $display } souvenirs attendent ton journal
+}
+
+windows.local.homewaitingline = une fois ton journal connecté, ce qui attend y entre.
+
+windows.reopen.again = réessaie de rouvrir cette page.
+
+windows.reopen.check = vérifie que ton journal est en cours d’exécution. s’il est sur un autre ordinateur, vérifie que les deux ordinateurs sont en ligne.
+
+windows.reopen.closed = la page s’est refermée avant de pouvoir se rouvrir.
+
+windows.reopen.hide = masquer les détails
+
+windows.reopen.page = impossible d’ouvrir cette page
+
+windows.reopen.preview = windows n’a pas pu afficher un nouvel aperçu de la page.
+
+windows.reopen.timeout = la page n’a pas répondu à temps.
+
+windows.reopen.unverified = la page n’a pas pu confirmer qu’elle était prête à s’afficher.

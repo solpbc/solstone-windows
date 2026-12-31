@@ -2853,3 +2853,37 @@ windows.folders.software.showall = 显示全部 { $count } 个
 windows.folders.software.staysnote = 已经在你的 journal 里的内容会留着。
 
 windows.folders.software.toggle = 导入软件包
+
+windows.local.home = 为你的记忆安个家
+
+windows.local.homeconnected = 你的 journal 已连接
+
+windows.local.homefilling = 你的记忆正在进入 journal
+
+windows.local.homeinvite = 你可以随时打开来源。收下的内容会先留在这台设备上等待，直到你连接 journal。
+
+windows.local.homeleft = { $count ->
+    *[other] 还有 { $display } 条待进入
+}
+
+windows.local.homewaiting = { $count ->
+    *[other] { $display } 条记忆正等待你的 journal
+}
+
+windows.local.homewaitingline = 连接 journal 后，等待中的内容就会进入。
+
+windows.reopen.again = 重试打开此页面。
+
+windows.reopen.check = 检查你的 journal 是否正在运行。如果它在另一台电脑上，确认两台电脑都已在线。
+
+windows.reopen.closed = 页面在重新打开前再次关闭了。
+
+windows.reopen.hide = 隐藏详细信息
+
+windows.reopen.page = 无法打开此页面
+
+windows.reopen.preview = Windows 无法显示此页面的新预览。
+
+windows.reopen.timeout = 页面未及时响应。
+
+windows.reopen.unverified = 页面无法确认已准备好显示。

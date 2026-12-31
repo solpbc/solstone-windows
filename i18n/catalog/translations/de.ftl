@@ -2968,3 +2968,39 @@ windows.folders.software.showall = alle { $count } anzeigen
 windows.folders.software.staysnote = was schon in deinem Journal ist, bleibt dort.
 
 windows.folders.software.toggle = Softwarepakete übernehmen
+
+windows.local.home = gib deinen Erinnerungen ein Zuhause
+
+windows.local.homeconnected = dein Journal ist verbunden
+
+windows.local.homefilling = deine Erinnerungen gehen ins Journal
+
+windows.local.homeinvite = schalte jederzeit eine Quelle ein. was hereinkommt, wartet auf diesem Gerät, bis du dein Journal verbindest.
+
+windows.local.homeleft = { $count ->
+    [one] { $display } geht noch ins Journal
+   *[other] { $display } gehen noch ins Journal
+}
+
+windows.local.homewaiting = { $count ->
+    [one] { $display } Erinnerung wartet auf dein Journal
+   *[other] { $display } Erinnerungen warten auf dein Journal
+}
+
+windows.local.homewaitingline = sobald dein Journal verbunden ist, geht alles, was wartet, hinein.
+
+windows.reopen.again = versuch es noch einmal, diese Seite neu zu öffnen.
+
+windows.reopen.check = prüfe, ob dein Journal läuft. falls es auf einem anderen Computer liegt, prüfe, ob beide Computer online sind.
+
+windows.reopen.closed = die Seite hat sich wieder geschlossen, bevor sie sich erneut öffnen konnte.
+
+windows.reopen.hide = Details ausblenden
+
+windows.reopen.page = diese Seite lässt sich nicht öffnen
+
+windows.reopen.preview = Windows konnte keine neue Vorschau der Seite anzeigen.
+
+windows.reopen.timeout = die Seite hat nicht rechtzeitig geantwortet.
+
+windows.reopen.unverified = die Seite konnte nicht bestätigen, dass sie bereit zur Anzeige ist.

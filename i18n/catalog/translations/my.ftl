@@ -2876,3 +2876,37 @@ windows.folders.software.showall = အားလုံး { $count } ခု ပ�
 windows.folders.software.staysnote = သင့်ဂျာနယ်ထဲ ရောက်ပြီးသမျှ ထိုနေရာတွင် ဆက်ရှိမည်။
 
 windows.folders.software.toggle = ဆော့ဖ်ဝဲ ပက်ကေ့ချ်များ ထည့်သွင်း
+
+windows.local.home = သင့်အမှတ်တရများအတွက် နေရာတစ်ခု ပေးပါ
+
+windows.local.homeconnected = သင့်ဂျာနယ်ကို ချိတ်ဆက်ပြီးပါပြီ
+
+windows.local.homefilling = သင့်အမှတ်တရများ ဝင်ရောက်နေသည်
+
+windows.local.homeinvite = ရင်းမြစ်တစ်ခုကို အချိန်မရွေး ဖွင့်နိုင်သည်။ သင့်ဂျာနယ်ကို ချိတ်ဆက်သည်အထိ ဝင်လာသမျှသည် ဤစက်တွင် စောင့်နေမည်။
+
+windows.local.homeleft = { $count ->
+   *[other] ဝင်ရောက်ရန် { $display } ခု ကျန်သေးသည်
+}
+
+windows.local.homewaiting = { $count ->
+   *[other] အမှတ်တရ { $display } ခု သင့်ဂျာနယ်ကို စောင့်နေသည်
+}
+
+windows.local.homewaitingline = သင့်ဂျာနယ် ချိတ်ဆက်ပြီးသည်နှင့် စောင့်နေသမျှ ဝင်ရောက်မည်။
+
+windows.reopen.again = ဤစာမျက်နှာကို ပြန်ဖွင့်ရန် ထပ်စမ်းပါ။
+
+windows.reopen.check = သင့်ဂျာနယ် လည်ပတ်နေကြောင်း စစ်ဆေးပါ။ အခြားကွန်ပျူတာတွင် ရှိပါက ကွန်ပျူတာနှစ်လုံးလုံး အွန်လိုင်းတွင် ရှိနေကြောင်း စစ်ဆေးပါ။
+
+windows.reopen.closed = စာမျက်နှာသည် ပြန်မဖွင့်နိုင်မီ ထပ်ပိတ်သွားသည်။
+
+windows.reopen.hide = အသေးစိတ် ဖျောက်
+
+windows.reopen.page = ဤစာမျက်နှာကို ဖွင့်မရပါ
+
+windows.reopen.preview = windows သည် စာမျက်နှာ၏ အစမ်းကြည့်ချက်အသစ်ကို မပြနိုင်ပါ။
+
+windows.reopen.timeout = စာမျက်နှာသည် အချိန်မီ မတုံ့ပြန်ပါ။
+
+windows.reopen.unverified = စာမျက်နှာသည် ပြသရန် အဆင်သင့်ဖြစ်ကြောင်း အတည်မပြုနိုင်ပါ။

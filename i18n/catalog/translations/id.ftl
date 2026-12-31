@@ -3232,3 +3232,37 @@ windows.folders.software.showall = tampilkan semua ({ $count })
 windows.folders.software.staysnote = yang sudah ada di jurnal Anda tetap ada.
 
 windows.folders.software.toggle = masukkan paket perangkat lunak
+
+windows.local.home = beri tempat bagi kenangan Anda
+
+windows.local.homeconnected = jurnal Anda sudah terhubung
+
+windows.local.homefilling = kenangan Anda sedang masuk ke jurnal
+
+windows.local.homeinvite = aktifkan sumber kapan saja. apa yang masuk akan menunggu di perangkat ini sampai Anda menghubungkan jurnal Anda.
+
+windows.local.homeleft = { $count ->
+       *[other] { $display } lagi yang belum masuk ke jurnal
+    }
+
+windows.local.homewaiting = { $count ->
+       *[other] { $display } kenangan menunggu jurnal Anda
+    }
+
+windows.local.homewaitingline = setelah jurnal Anda terhubung, apa yang menunggu akan masuk ke jurnal.
+
+windows.reopen.again = coba buka ulang halaman ini lagi.
+
+windows.reopen.check = periksa apakah jurnal Anda berjalan. jika berada di komputer lain, periksa apakah kedua komputer sedang online.
+
+windows.reopen.closed = halaman tertutup lagi sebelum dapat dibuka ulang.
+
+windows.reopen.hide = sembunyikan detail
+
+windows.reopen.page = tidak dapat membuka halaman ini
+
+windows.reopen.preview = windows tidak dapat menampilkan pratinjau baru untuk halaman ini.
+
+windows.reopen.timeout = halaman tidak merespons tepat waktu.
+
+windows.reopen.unverified = halaman tidak dapat mengonfirmasi sudah siap ditampilkan.

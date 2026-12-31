@@ -3351,3 +3351,39 @@ windows.ui.yousaidthismarkdoesntmatch = तुम्ही ही खूण त�
 windows.updates.lastcheckedunknown = शेवटच्या तपासणीची वेळ अज्ञात
 
 windows.window.exitfullscreen = पूर्ण स्क्रीनमधून बाहेर पडा
+
+windows.local.home = तुमच्या आठवणींना घर द्या
+
+windows.local.homeconnected = तुमचे जर्नल कनेक्ट झाले आहे
+
+windows.local.homefilling = तुमच्या आठवणी जर्नलमध्ये जात आहेत
+
+windows.local.homeinvite = कोणताही स्रोत कधीही चालू करा. तुमचे जर्नल कनेक्ट होईपर्यंत जे येईल ते या डिव्हाइसवर प्रतीक्षेत राहते.
+
+windows.local.homeleft = { $count ->
+    [one] अजून जर्नलमध्ये जायचे बाकी: { $display }
+   *[other] अजून जर्नलमध्ये जायचे बाकी: { $display }
+}
+
+windows.local.homewaiting = { $count ->
+    [one] { $display } आठवण तुमच्या जर्नलच्या प्रतीक्षेत आहे
+   *[other] { $display } आठवणी तुमच्या जर्नलच्या प्रतीक्षेत आहेत
+}
+
+windows.local.homewaitingline = तुमचे जर्नल कनेक्ट होताच, प्रतीक्षेत असलेले सर्व जर्नलमध्ये जाईल.
+
+windows.reopen.again = हे पेज पुन्हा उघडण्याचा प्रयत्न करा.
+
+windows.reopen.check = तुमचे जर्नल सुरू असल्याची खात्री करा. ते दुसऱ्या कॉम्प्युटरवर असल्यास, दोन्ही कॉम्प्युटर ऑनलाइन असल्याची खात्री करा.
+
+windows.reopen.closed = पेज पुन्हा उघडण्याआधीच परत बंद झाले.
+
+windows.reopen.hide = तपशील लपवा
+
+windows.reopen.page = हे पेज उघडता येत नाही
+
+windows.reopen.preview = windows ला या पेजचा नवीन प्रीव्ह्यू दाखवता आला नाही.
+
+windows.reopen.timeout = पेजकडून वेळेत प्रतिसाद मिळाला नाही.
+
+windows.reopen.unverified = पेज दाखवण्यासाठी तयार असल्याची पुष्टी होऊ शकली नाही.

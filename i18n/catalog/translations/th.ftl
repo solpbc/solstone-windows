@@ -2853,3 +2853,37 @@ windows.folders.software.showall = แสดงทั้งหมด { $count } 
 windows.folders.software.staysnote = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
 windows.folders.software.toggle = นำเข้าแพ็กเกจซอฟต์แวร์
+
+windows.local.home = มอบบ้านให้ความทรงจำของคุณ
+
+windows.local.homeconnected = เชื่อมต่อ journal ของคุณแล้ว
+
+windows.local.homefilling = ความทรงจำของคุณกำลังเข้าสู่ journal
+
+windows.local.homeinvite = เปิดแหล่งข้อมูลได้ทุกเมื่อ ข้อมูลที่เข้ามาจะรออยู่บนอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อกับ journal ของคุณ
+
+windows.local.homeleft = { $count ->
+       *[other] ยังรอเข้า journal อีก { $display } รายการ
+    }
+
+windows.local.homewaiting = { $count ->
+       *[other] ความทรงจำ { $display } รายการกำลังรอ journal ของคุณ
+    }
+
+windows.local.homewaitingline = เมื่อเชื่อมต่อกับ journal ของคุณแล้ว ข้อมูลที่รออยู่จะเข้าสู่ journal
+
+windows.reopen.again = ลองเปิดหน้านี้อีกครั้ง
+
+windows.reopen.check = ตรวจสอบว่า journal ของคุณทำงานอยู่ หากอยู่บนคอมพิวเตอร์เครื่องอื่น ให้ตรวจสอบว่าคอมพิวเตอร์ทั้งสองเครื่องออนไลน์อยู่
+
+windows.reopen.closed = หน้านี้ปิดอีกครั้งก่อนที่จะเปิดขึ้นมาใหม่ได้
+
+windows.reopen.hide = ซ่อนรายละเอียด
+
+windows.reopen.page = เปิดหน้านี้ไม่ได้
+
+windows.reopen.preview = windows แสดงตัวอย่างใหม่ของหน้านี้ไม่ได้
+
+windows.reopen.timeout = หน้านี้ไม่ตอบสนองทันเวลา
+
+windows.reopen.unverified = หน้านี้ยืนยันความพร้อมในการแสดงผลไม่ได้

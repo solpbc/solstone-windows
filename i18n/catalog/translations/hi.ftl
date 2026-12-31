@@ -2972,3 +2972,39 @@ windows.folders.software.showall = सभी { $count } दिखाएँ
 windows.folders.software.staysnote = आपके जर्नल में पहले से मौजूद डेटा वहीं रहेगा।
 
 windows.folders.software.toggle = सॉफ़्टवेयर पैकेज जोड़ें
+
+windows.local.home = अपनी यादों को एक घर दें
+
+windows.local.homeconnected = आपका जर्नल कनेक्ट है
+
+windows.local.homefilling = आपकी यादें जर्नल में जा रही हैं
+
+windows.local.homeinvite = किसी भी समय कोई डेटा स्रोत चालू करें। जो कुछ आता है, वह आपके जर्नल से कनेक्ट होने तक इस डिवाइस पर प्रतीक्षा करता है।
+
+windows.local.homeleft = { $count ->
+    [one] { $display } अभी जाना बाकी है
+   *[other] { $display } अभी जाना बाकी है
+}
+
+windows.local.homewaiting = { $count ->
+    [one] { $display } याद आपके जर्नल की प्रतीक्षा में है
+   *[other] { $display } यादें आपके जर्नल की प्रतीक्षा में हैं
+}
+
+windows.local.homewaitingline = आपका जर्नल कनेक्ट होते ही, प्रतीक्षा में मौजूद डेटा उसमें चला जाएगा।
+
+windows.reopen.again = इस पेज को दोबारा खोलने के लिए फिर कोशिश करें।
+
+windows.reopen.check = जाँचें कि आपका जर्नल चल रहा है। अगर वह दूसरे कंप्यूटर पर है, तो जाँचें कि दोनों कंप्यूटर ऑनलाइन हैं।
+
+windows.reopen.closed = यह पेज फिर खुलने से पहले ही बंद हो गया।
+
+windows.reopen.hide = विवरण छिपाएँ
+
+windows.reopen.page = यह पेज नहीं खुल सका
+
+windows.reopen.preview = Windows इस पेज का नया प्रीव्यू नहीं दिखा सका।
+
+windows.reopen.timeout = पेज ने समय पर जवाब नहीं दिया।
+
+windows.reopen.unverified = पेज यह पुष्टि नहीं कर सका कि वह दिखने के लिए तैयार है।

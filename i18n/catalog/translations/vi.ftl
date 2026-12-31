@@ -3232,3 +3232,37 @@ windows.ui.yousaidthismarkdoesntmatch = bạn báo dấu nhận biết này khô
 windows.updates.lastcheckedunknown = không rõ thời điểm kiểm tra gần nhất
 
 windows.window.exitfullscreen = thoát toàn màn hình
+
+windows.local.home = cho ký ức của bạn một mái nhà
+
+windows.local.homeconnected = nhật ký của bạn đã kết nối
+
+windows.local.homefilling = ký ức của bạn đang vào nhật ký
+
+windows.local.homeinvite = bật nguồn lúc nào cũng được. những gì đi vào sẽ chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
+
+windows.local.homeleft = { $count ->
+   *[other] còn { $display } mục chưa vào nhật ký
+}
+
+windows.local.homewaiting = { $count ->
+   *[other] { $display } ký ức đang chờ nhật ký của bạn
+}
+
+windows.local.homewaitingline = khi nhật ký của bạn đã kết nối, những gì đang chờ sẽ đi vào.
+
+windows.reopen.again = thử lại để mở lại trang này.
+
+windows.reopen.check = kiểm tra xem nhật ký của bạn có đang chạy không. nếu nhật ký ở trên máy tính khác, kiểm tra xem cả hai máy tính có trực tuyến không.
+
+windows.reopen.closed = trang đã đóng lại trước khi mở lại được.
+
+windows.reopen.hide = ẩn chi tiết
+
+windows.reopen.page = không mở được trang này
+
+windows.reopen.preview = windows không hiện được bản xem trước mới của trang.
+
+windows.reopen.timeout = trang không phản hồi kịp.
+
+windows.reopen.unverified = trang không xác nhận được là đã sẵn sàng hiển thị.

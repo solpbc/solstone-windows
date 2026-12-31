@@ -3093,3 +3093,41 @@ windows.folders.software.showall = mostrar los { $count }
 windows.folders.software.staysnote = lo que ya está en tu diario se queda.
 
 windows.folders.software.toggle = agregar paquetes de software
+
+windows.local.home = dale un hogar a tus recuerdos
+
+windows.local.homeconnected = tu diario está conectado
+
+windows.local.homefilling = tus recuerdos están entrando
+
+windows.local.homeinvite = activa una fuente cuando quieras. lo que entre espera en este dispositivo hasta que conectes tu diario.
+
+windows.local.homeleft = { $count ->
+    [one] { $display } todavía por entrar
+    [many] { $display } todavía por entrar
+   *[other] { $display } todavía por entrar
+}
+
+windows.local.homewaiting = { $count ->
+    [one] { $display } recuerdo está en espera de tu diario
+    [many] { $display } de recuerdos están en espera de tu diario
+   *[other] { $display } recuerdos están en espera de tu diario
+}
+
+windows.local.homewaitingline = en cuanto tu diario esté conectado, entrará lo que está en espera.
+
+windows.reopen.again = intenta de nuevo abrir esta página.
+
+windows.reopen.check = revisa que tu diario esté en ejecución. si está en otra computadora, revisa que ambas estén en línea.
+
+windows.reopen.closed = la página se volvió a cerrar antes de poder abrirse de nuevo.
+
+windows.reopen.hide = ocultar detalles
+
+windows.reopen.page = no se puede abrir esta página
+
+windows.reopen.preview = windows no pudo mostrar una vista previa nueva de la página.
+
+windows.reopen.timeout = la página no respondió a tiempo.
+
+windows.reopen.unverified = la página no pudo confirmar que estaba lista para mostrarse.

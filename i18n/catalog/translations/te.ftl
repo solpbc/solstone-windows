@@ -2972,3 +2972,39 @@ windows.folders.software.showall = అన్నీ చూపండి ({ $count 
 windows.folders.software.staysnote = ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
 
 windows.folders.software.toggle = సాఫ్ట్‌వేర్ ప్యాకేజీలను తీసుకురండి
+
+windows.local.home = మీ జ్ఞాపకాలకు ఒక ఇల్లు ఇవ్వండి
+
+windows.local.homeconnected = మీ జర్నల్ కనెక్ట్ అయి ఉంది
+
+windows.local.homefilling = మీ జ్ఞాపకాలు జర్నల్‌లోకి వెళ్తున్నాయి
+
+windows.local.homeinvite = ఎప్పుడైనా ఏ మూలాన్నైనా ఆన్ చేయండి. మీరు మీ జర్నల్‌ను కనెక్ట్ చేసే వరకు లోపలికి వచ్చేది ఈ పరికరంలోనే వేచి ఉంటుంది.
+
+windows.local.homeleft = { $count ->
+    [one] ఇంకా { $display } వెళ్ళాల్సి ఉంది
+   *[other] ఇంకా { $display } వెళ్ళాల్సి ఉన్నాయి
+}
+
+windows.local.homewaiting = { $count ->
+    [one] { $display } జ్ఞాపకం మీ జర్నల్ కోసం వేచి ఉంది
+   *[other] { $display } జ్ఞాపకాలు మీ జర్నల్ కోసం వేచి ఉన్నాయి
+}
+
+windows.local.homewaitingline = మీ జర్నల్ కనెక్ట్ అయ్యాక, వేచి ఉన్నవి లోపలికి వెళ్తాయి.
+
+windows.reopen.again = ఈ పేజీని మళ్ళీ తెరవడానికి మళ్ళీ ప్రయత్నించండి.
+
+windows.reopen.check = మీ జర్నల్ నడుస్తోందని సరిచూడండి. అది వేరే కంప్యూటర్‌లో ఉంటే, రెండు కంప్యూటర్‌లూ ఆన్‌లైన్‌లో ఉన్నాయని సరిచూడండి.
+
+windows.reopen.closed = మళ్ళీ తెరుచుకునే ముందే ఈ పేజీ మళ్ళీ మూసుకుపోయింది.
+
+windows.reopen.hide = వివరాలు దాచండి
+
+windows.reopen.page = ఈ పేజీని తెరవడం సాధ్యం కాదు
+
+windows.reopen.preview = ఈ పేజీ కొత్త ప్రివ్యూను windows చూపలేకపోయింది.
+
+windows.reopen.timeout = పేజీ సమయానికి స్పందించలేదు.
+
+windows.reopen.unverified = చూపించడానికి సిద్ధంగా ఉన్నట్లు పేజీ నిర్ధారించలేకపోయింది.
