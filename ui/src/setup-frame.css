@@ -663,9 +663,15 @@
   text-decoration: none;
 }
 
+/* On home it sits right on the sky, where orange isn't readable at every hour. */
+.journal-choices[data-variant="compact-home"] [data-choice="connect"] {
+  color: var(--desk-ink, var(--fg));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 @media (prefers-color-scheme: dark) {
-  .journal-choices[data-variant="welcome"] [data-choice="connect"],
-  .journal-choices[data-variant="compact-home"] [data-choice="connect"] {
+  .journal-choices[data-variant="welcome"] [data-choice="connect"] {
     color: #F2A754;
   }
 }

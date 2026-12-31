@@ -16,6 +16,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - if your journal won't open, you can see what to check and open the error details before trying again.
 - in a narrow window, source totals on home now fit below the source names, even with large text.
 - when you pair this PC, your journal's mark and the buttons to say whether it matches now come before the dashboard lock settings.
+- on home in a narrow window, "i already have a journal" was hard to read against the sky. now it's easy to read at any hour.
 
 ## [2.0.89] - 2026-12-30
 
