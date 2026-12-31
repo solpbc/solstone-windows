@@ -1368,25 +1368,23 @@ m77696e646f77732e6c6f63616c2e68656c70 = 在运行 journal 的电脑或任意已�
 
 m77696e646f77732e6c6f63616c2e686973746f7279 = 先连接你的 journal，这样你只需选择一次要回溯多久。
 
-m77696e646f77732e6c6f63616c2e686f6d65 = give your memories a home
+m77696e646f77732e6c6f63616c2e686f6d65 = 为你的记忆安个家
 
-m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
+m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = 你的 journal 已连接
 
-m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = 你的记忆正在进入 journal
 
-m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = 你可以随时打开来源。收下的内容会先留在这台设备上等待，直到你连接 journal。
 
 m77696e646f77732e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
-    [one] { $display } still to go in
-   *[other] { $display } still to go in
+   *[other] 还有 { $display } 条待进入
 }
 
 m77696e646f77732e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
-    [one] { $display } memory is waiting for your journal
-   *[other] { $display } memories are waiting for your journal
+   *[other] { $display } 条记忆正等待你的 journal
 }
 
-m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
+m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = 连接 journal 后，等待中的内容就会进入。
 
 m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = 在连接之前，此数量可能未包含音频和屏幕记忆。
 
@@ -1652,21 +1650,21 @@ m77696e646f77732e7175616e746974792e73637265656e73686f7473 = { $i18nCategory ->
    *[other] { $display } 张截图
 }
 
-m77696e646f77732e72656f70656e2e616761696e = try again to reopen this page.
+m77696e646f77732e72656f70656e2e616761696e = 重试打开此页面。
 
-m77696e646f77732e72656f70656e2e636865636b = check that your journal is running. if it's on another computer, check that both computers are online.
+m77696e646f77732e72656f70656e2e636865636b = 检查你的 journal 是否正在运行。如果它在另一台电脑上，确认两台电脑都已在线。
 
-m77696e646f77732e72656f70656e2e636c6f736564 = the page closed again before it could reopen.
+m77696e646f77732e72656f70656e2e636c6f736564 = 页面在重新打开前再次关闭了。
 
-m77696e646f77732e72656f70656e2e68696465 = hide details
+m77696e646f77732e72656f70656e2e68696465 = 隐藏详细信息
 
-m77696e646f77732e72656f70656e2e70616765 = can't open this page
+m77696e646f77732e72656f70656e2e70616765 = 无法打开此页面
 
-m77696e646f77732e72656f70656e2e70726576696577 = windows couldn't show a new preview of the page.
+m77696e646f77732e72656f70656e2e70726576696577 = Windows 无法显示此页面的新预览。
 
-m77696e646f77732e72656f70656e2e74696d656f7574 = the page didn't respond in time.
+m77696e646f77732e72656f70656e2e74696d656f7574 = 页面未及时响应。
 
-m77696e646f77732e72656f70656e2e756e7665726966696564 = the page couldn't confirm it was ready to show.
+m77696e646f77732e72656f70656e2e756e7665726966696564 = 页面无法确认已准备好显示。
 
 m77696e646f77732e73637265656e2e6163746976697479646567726164656464657461696c = 这台 PC 上的屏幕活动接收已停止。如果目前不需要，可关闭屏幕活动。
 

@@ -1368,25 +1368,23 @@ m77696e646f77732e6c6f63616c2e68656c70 = เปิดแดชบอร์ดข�
 
 m77696e646f77732e6c6f63616c2e686973746f7279 = เชื่อมต่อกับ journal ของคุณก่อน เพื่อจะได้เลือกเพียงครั้งเดียวว่าจะย้อนกลับไปนานแค่ไหน
 
-m77696e646f77732e6c6f63616c2e686f6d65 = give your memories a home
+m77696e646f77732e6c6f63616c2e686f6d65 = มอบบ้านให้ความทรงจำของคุณ
 
-m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
+m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = เชื่อมต่อ journal ของคุณแล้ว
 
-m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = ความทรงจำของคุณกำลังเข้าสู่ journal
 
-m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = เปิดแหล่งข้อมูลได้ทุกเมื่อ ข้อมูลที่เข้ามาจะรออยู่บนอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อกับ journal ของคุณ
 
 m77696e646f77732e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
-    [one] { $display } still to go in
-   *[other] { $display } still to go in
+   *[other] ยังรอเข้า journal อีก { $display } รายการ
 }
 
 m77696e646f77732e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
-    [one] { $display } memory is waiting for your journal
-   *[other] { $display } memories are waiting for your journal
+   *[other] ความทรงจำ { $display } รายการกำลังรอ journal ของคุณ
 }
 
-m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
+m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = เมื่อเชื่อมต่อกับ journal ของคุณแล้ว ข้อมูลที่รออยู่จะเข้าสู่ journal
 
 m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = ความทรงจำเสียงและหน้าจออาจขาดหายจากจำนวนนี้จนกว่าคุณจะเชื่อมต่อ
 
@@ -1652,21 +1650,21 @@ m77696e646f77732e7175616e746974792e73637265656e73686f7473 = { $i18nCategory ->
    *[other] { $display } ภาพหน้าจอ
 }
 
-m77696e646f77732e72656f70656e2e616761696e = try again to reopen this page.
+m77696e646f77732e72656f70656e2e616761696e = ลองเปิดหน้านี้อีกครั้ง
 
-m77696e646f77732e72656f70656e2e636865636b = check that your journal is running. if it's on another computer, check that both computers are online.
+m77696e646f77732e72656f70656e2e636865636b = ตรวจสอบว่า journal ของคุณทำงานอยู่ หากอยู่บนคอมพิวเตอร์เครื่องอื่น ให้ตรวจสอบว่าคอมพิวเตอร์ทั้งสองเครื่องออนไลน์อยู่
 
-m77696e646f77732e72656f70656e2e636c6f736564 = the page closed again before it could reopen.
+m77696e646f77732e72656f70656e2e636c6f736564 = หน้านี้ปิดอีกครั้งก่อนที่จะเปิดขึ้นมาใหม่ได้
 
-m77696e646f77732e72656f70656e2e68696465 = hide details
+m77696e646f77732e72656f70656e2e68696465 = ซ่อนรายละเอียด
 
-m77696e646f77732e72656f70656e2e70616765 = can't open this page
+m77696e646f77732e72656f70656e2e70616765 = เปิดหน้านี้ไม่ได้
 
-m77696e646f77732e72656f70656e2e70726576696577 = windows couldn't show a new preview of the page.
+m77696e646f77732e72656f70656e2e70726576696577 = windows แสดงตัวอย่างใหม่ของหน้านี้ไม่ได้
 
-m77696e646f77732e72656f70656e2e74696d656f7574 = the page didn't respond in time.
+m77696e646f77732e72656f70656e2e74696d656f7574 = หน้านี้ไม่ตอบสนองทันเวลา
 
-m77696e646f77732e72656f70656e2e756e7665726966696564 = the page couldn't confirm it was ready to show.
+m77696e646f77732e72656f70656e2e756e7665726966696564 = หน้านี้ยืนยันความพร้อมในการแสดงผลไม่ได้
 
 m77696e646f77732e73637265656e2e6163746976697479646567726164656464657461696c = การรับข้อมูลกิจกรรมบนหน้าจอหยุดลงบนพีซีเครื่องนี้ ปิดกิจกรรมบนหน้าจอหากตอนนี้ยังไม่ต้องใช้
 

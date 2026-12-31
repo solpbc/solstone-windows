@@ -1368,25 +1368,23 @@ m77696e646f77732e6c6f63616c2e68656c70 = mở trang tổng quan của nhật ký 
 
 m77696e646f77732e6c6f63616c2e686973746f7279 = kết nối nhật ký trước để bạn chỉ phải chọn lùi lại bao xa một lần.
 
-m77696e646f77732e6c6f63616c2e686f6d65 = give your memories a home
+m77696e646f77732e6c6f63616c2e686f6d65 = cho ký ức của bạn một mái nhà
 
-m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
+m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = nhật ký của bạn đã kết nối
 
-m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = ký ức của bạn đang vào nhật ký
 
-m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = bật nguồn lúc nào cũng được. những gì đi vào sẽ chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
 
 m77696e646f77732e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
-    [one] { $display } still to go in
-   *[other] { $display } still to go in
+   *[other] còn { $display } mục chưa vào nhật ký
 }
 
 m77696e646f77732e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
-    [one] { $display } memory is waiting for your journal
-   *[other] { $display } memories are waiting for your journal
+   *[other] { $display } ký ức đang chờ nhật ký của bạn
 }
 
-m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
+m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = khi nhật ký của bạn đã kết nối, những gì đang chờ sẽ đi vào.
 
 m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = ký ức âm thanh và màn hình có thể bị thiếu trong số lượng này cho đến khi bạn kết nối.
 
@@ -1652,21 +1650,21 @@ m77696e646f77732e7175616e746974792e73637265656e73686f7473 = { $i18nCategory ->
    *[other] { $display } ảnh chụp màn hình
 }
 
-m77696e646f77732e72656f70656e2e616761696e = try again to reopen this page.
+m77696e646f77732e72656f70656e2e616761696e = thử lại để mở lại trang này.
 
-m77696e646f77732e72656f70656e2e636865636b = check that your journal is running. if it's on another computer, check that both computers are online.
+m77696e646f77732e72656f70656e2e636865636b = kiểm tra xem nhật ký của bạn có đang chạy không. nếu nhật ký ở trên máy tính khác, kiểm tra xem cả hai máy tính có trực tuyến không.
 
-m77696e646f77732e72656f70656e2e636c6f736564 = the page closed again before it could reopen.
+m77696e646f77732e72656f70656e2e636c6f736564 = trang đã đóng lại trước khi mở lại được.
 
-m77696e646f77732e72656f70656e2e68696465 = hide details
+m77696e646f77732e72656f70656e2e68696465 = ẩn chi tiết
 
-m77696e646f77732e72656f70656e2e70616765 = can't open this page
+m77696e646f77732e72656f70656e2e70616765 = không mở được trang này
 
-m77696e646f77732e72656f70656e2e70726576696577 = windows couldn't show a new preview of the page.
+m77696e646f77732e72656f70656e2e70726576696577 = windows không hiện được bản xem trước mới của trang.
 
-m77696e646f77732e72656f70656e2e74696d656f7574 = the page didn't respond in time.
+m77696e646f77732e72656f70656e2e74696d656f7574 = trang không phản hồi kịp.
 
-m77696e646f77732e72656f70656e2e756e7665726966696564 = the page couldn't confirm it was ready to show.
+m77696e646f77732e72656f70656e2e756e7665726966696564 = trang không xác nhận được là đã sẵn sàng hiển thị.
 
 m77696e646f77732e73637265656e2e6163746976697479646567726164656464657461696c = việc tiếp nhận hoạt động đã dừng trên PC này. tắt hoạt động nếu bạn chưa cần lúc này.
 

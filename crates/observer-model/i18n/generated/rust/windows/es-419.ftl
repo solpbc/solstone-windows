@@ -1448,25 +1448,27 @@ m77696e646f77732e6c6f63616c2e68656c70 = abre el panel de tu diario en la computa
 
 m77696e646f77732e6c6f63616c2e686973746f7279 = conecta primero tu diario para elegir una sola vez hasta dónde retroceder.
 
-m77696e646f77732e6c6f63616c2e686f6d65 = give your memories a home
+m77696e646f77732e6c6f63616c2e686f6d65 = dale un hogar a tus recuerdos
 
-m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
+m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = tu diario está conectado
 
-m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = tus recuerdos están entrando
 
-m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = activa una fuente cuando quieras. lo que entre espera en este dispositivo hasta que conectes tu diario.
 
 m77696e646f77732e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
-    [one] { $display } still to go in
-   *[other] { $display } still to go in
+    [one] { $display } todavía por entrar
+    [many] { $display } todavía por entrar
+   *[other] { $display } todavía por entrar
 }
 
 m77696e646f77732e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
-    [one] { $display } memory is waiting for your journal
-   *[other] { $display } memories are waiting for your journal
+    [one] { $display } recuerdo está en espera de tu diario
+    [many] { $display } de recuerdos están en espera de tu diario
+   *[other] { $display } recuerdos están en espera de tu diario
 }
 
-m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
+m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = en cuanto tu diario esté conectado, entrará lo que está en espera.
 
 m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = pueden faltar recuerdos de audio y pantalla en este conteo hasta que conectes tu diario.
 
@@ -1760,21 +1762,21 @@ m77696e646f77732e7175616e746974792e73637265656e73686f7473 = { $i18nCategory ->
    *[other] { $display } capturas de pantalla
 }
 
-m77696e646f77732e72656f70656e2e616761696e = try again to reopen this page.
+m77696e646f77732e72656f70656e2e616761696e = intenta de nuevo abrir esta página.
 
-m77696e646f77732e72656f70656e2e636865636b = check that your journal is running. if it's on another computer, check that both computers are online.
+m77696e646f77732e72656f70656e2e636865636b = revisa que tu diario esté en ejecución. si está en otra computadora, revisa que ambas estén en línea.
 
-m77696e646f77732e72656f70656e2e636c6f736564 = the page closed again before it could reopen.
+m77696e646f77732e72656f70656e2e636c6f736564 = la página se volvió a cerrar antes de poder abrirse de nuevo.
 
-m77696e646f77732e72656f70656e2e68696465 = hide details
+m77696e646f77732e72656f70656e2e68696465 = ocultar detalles
 
-m77696e646f77732e72656f70656e2e70616765 = can't open this page
+m77696e646f77732e72656f70656e2e70616765 = no se puede abrir esta página
 
-m77696e646f77732e72656f70656e2e70726576696577 = windows couldn't show a new preview of the page.
+m77696e646f77732e72656f70656e2e70726576696577 = windows no pudo mostrar una vista previa nueva de la página.
 
-m77696e646f77732e72656f70656e2e74696d656f7574 = the page didn't respond in time.
+m77696e646f77732e72656f70656e2e74696d656f7574 = la página no respondió a tiempo.
 
-m77696e646f77732e72656f70656e2e756e7665726966696564 = the page couldn't confirm it was ready to show.
+m77696e646f77732e72656f70656e2e756e7665726966696564 = la página no pudo confirmar que estaba lista para mostrarse.
 
 m77696e646f77732e73637265656e2e6163746976697479646567726164656464657461696c = la recepción de actividad se detuvo en esta PC. desactiva la actividad si no la necesitas ahora mismo.
 

@@ -1368,25 +1368,23 @@ m77696e646f77732e6c6f63616c2e68656c70 = buka dasbor jurnal Anda di komputer temp
 
 m77696e646f77732e6c6f63616c2e686973746f7279 = hubungkan jurnal Anda terlebih dahulu agar Anda hanya perlu memilih seberapa jauh ke belakang satu kali.
 
-m77696e646f77732e6c6f63616c2e686f6d65 = give your memories a home
+m77696e646f77732e6c6f63616c2e686f6d65 = beri tempat bagi kenangan Anda
 
-m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
+m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = jurnal Anda sudah terhubung
 
-m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = kenangan Anda sedang masuk ke jurnal
 
-m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = aktifkan sumber kapan saja. apa yang masuk akan menunggu di perangkat ini sampai Anda menghubungkan jurnal Anda.
 
 m77696e646f77732e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
-    [one] { $display } still to go in
-   *[other] { $display } still to go in
+   *[other] { $display } lagi yang belum masuk ke jurnal
 }
 
 m77696e646f77732e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
-    [one] { $display } memory is waiting for your journal
-   *[other] { $display } memories are waiting for your journal
+   *[other] { $display } kenangan menunggu jurnal Anda
 }
 
-m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
+m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = setelah jurnal Anda terhubung, apa yang menunggu akan masuk ke jurnal.
 
 m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = kenangan audio dan layar mungkin belum ada dalam jumlah ini sampai Anda menghubungkan jurnal.
 
@@ -1652,21 +1650,21 @@ m77696e646f77732e7175616e746974792e73637265656e73686f7473 = { $i18nCategory ->
    *[other] { $display } tangkapan layar
 }
 
-m77696e646f77732e72656f70656e2e616761696e = try again to reopen this page.
+m77696e646f77732e72656f70656e2e616761696e = coba buka ulang halaman ini lagi.
 
-m77696e646f77732e72656f70656e2e636865636b = check that your journal is running. if it's on another computer, check that both computers are online.
+m77696e646f77732e72656f70656e2e636865636b = periksa apakah jurnal Anda berjalan. jika berada di komputer lain, periksa apakah kedua komputer sedang online.
 
-m77696e646f77732e72656f70656e2e636c6f736564 = the page closed again before it could reopen.
+m77696e646f77732e72656f70656e2e636c6f736564 = halaman tertutup lagi sebelum dapat dibuka ulang.
 
-m77696e646f77732e72656f70656e2e68696465 = hide details
+m77696e646f77732e72656f70656e2e68696465 = sembunyikan detail
 
-m77696e646f77732e72656f70656e2e70616765 = can't open this page
+m77696e646f77732e72656f70656e2e70616765 = tidak dapat membuka halaman ini
 
-m77696e646f77732e72656f70656e2e70726576696577 = windows couldn't show a new preview of the page.
+m77696e646f77732e72656f70656e2e70726576696577 = windows tidak dapat menampilkan pratinjau baru untuk halaman ini.
 
-m77696e646f77732e72656f70656e2e74696d656f7574 = the page didn't respond in time.
+m77696e646f77732e72656f70656e2e74696d656f7574 = halaman tidak merespons tepat waktu.
 
-m77696e646f77732e72656f70656e2e756e7665726966696564 = the page couldn't confirm it was ready to show.
+m77696e646f77732e72656f70656e2e756e7665726966696564 = halaman tidak dapat mengonfirmasi sudah siap ditampilkan.
 
 m77696e646f77732e73637265656e2e6163746976697479646567726164656464657461696c = penerimaan aktivitas layar berhenti di PC ini. nonaktifkan aktivitas layar jika tidak diperlukan saat ini.
 

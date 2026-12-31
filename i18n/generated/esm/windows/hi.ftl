@@ -1407,25 +1407,25 @@ m77696e646f77732e6c6f63616c2e68656c70 = जिस कंप्यूटर प�
 
 m77696e646f77732e6c6f63616c2e686973746f7279 = पहले अपना जर्नल कनेक्ट करें, ताकि कितना पीछे तक जाना है यह सिर्फ़ एक बार चुनना पड़े।
 
-m77696e646f77732e6c6f63616c2e686f6d65 = give your memories a home
+m77696e646f77732e6c6f63616c2e686f6d65 = अपनी यादों को एक घर दें
 
-m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
+m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = आपका जर्नल कनेक्ट है
 
-m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = आपकी यादें जर्नल में जा रही हैं
 
-m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = किसी भी समय कोई डेटा स्रोत चालू करें। जो कुछ आता है, वह आपके जर्नल से कनेक्ट होने तक इस डिवाइस पर प्रतीक्षा करता है।
 
 m77696e646f77732e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
-    [one] { $display } still to go in
-   *[other] { $display } still to go in
+    [one] { $display } अभी जाना बाकी है
+   *[other] { $display } अभी जाना बाकी है
 }
 
 m77696e646f77732e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
-    [one] { $display } memory is waiting for your journal
-   *[other] { $display } memories are waiting for your journal
+    [one] { $display } याद आपके जर्नल की प्रतीक्षा में है
+   *[other] { $display } यादें आपके जर्नल की प्रतीक्षा में हैं
 }
 
-m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
+m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = आपका जर्नल कनेक्ट होते ही, प्रतीक्षा में मौजूद डेटा उसमें चला जाएगा।
 
 m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = कनेक्ट करने तक ऑडियो और स्क्रीन की यादें इस संख्या में शामिल न हों, ऐसा हो सकता है।
 
@@ -1705,21 +1705,21 @@ m77696e646f77732e7175616e746974792e73637265656e73686f7473 = { $i18nCategory ->
    *[other] { $display } स्क्रीनशॉट
 }
 
-m77696e646f77732e72656f70656e2e616761696e = try again to reopen this page.
+m77696e646f77732e72656f70656e2e616761696e = इस पेज को दोबारा खोलने के लिए फिर कोशिश करें।
 
-m77696e646f77732e72656f70656e2e636865636b = check that your journal is running. if it's on another computer, check that both computers are online.
+m77696e646f77732e72656f70656e2e636865636b = जाँचें कि आपका जर्नल चल रहा है। अगर वह दूसरे कंप्यूटर पर है, तो जाँचें कि दोनों कंप्यूटर ऑनलाइन हैं।
 
-m77696e646f77732e72656f70656e2e636c6f736564 = the page closed again before it could reopen.
+m77696e646f77732e72656f70656e2e636c6f736564 = यह पेज फिर खुलने से पहले ही बंद हो गया।
 
-m77696e646f77732e72656f70656e2e68696465 = hide details
+m77696e646f77732e72656f70656e2e68696465 = विवरण छिपाएँ
 
-m77696e646f77732e72656f70656e2e70616765 = can't open this page
+m77696e646f77732e72656f70656e2e70616765 = यह पेज नहीं खुल सका
 
-m77696e646f77732e72656f70656e2e70726576696577 = windows couldn't show a new preview of the page.
+m77696e646f77732e72656f70656e2e70726576696577 = Windows इस पेज का नया प्रीव्यू नहीं दिखा सका।
 
-m77696e646f77732e72656f70656e2e74696d656f7574 = the page didn't respond in time.
+m77696e646f77732e72656f70656e2e74696d656f7574 = पेज ने समय पर जवाब नहीं दिया।
 
-m77696e646f77732e72656f70656e2e756e7665726966696564 = the page couldn't confirm it was ready to show.
+m77696e646f77732e72656f70656e2e756e7665726966696564 = पेज यह पुष्टि नहीं कर सका कि वह दिखने के लिए तैयार है।
 
 m77696e646f77732e73637265656e2e6163746976697479646567726164656464657461696c = इस PC पर स्क्रीन गतिविधि का डेटा लेना रुक गया। अगर अभी इसकी ज़रूरत न हो, तो स्क्रीन गतिविधि बंद करें।
 
