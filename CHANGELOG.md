@@ -15,6 +15,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - after a file reached your journal, sync could still say "0 delivered". it now shows the same status as home. in import, recent files appear above the export tools.
 - if your journal won't open, you can see what to check and open the error details before trying again.
 - with large text in a narrow window, source totals on home now fit below the source names.
+- status on home could break "yesterday" and "screenshots" across two lines. now each column has room for them.
 - when you pair this PC, your journal's mark and the buttons to say whether it matches now come before the dashboard lock settings.
 - on home in a narrow window, "i already have a journal" was hard to read against the sky. now it's easy to read at any hour.
 

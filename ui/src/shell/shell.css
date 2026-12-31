@@ -1042,11 +1042,13 @@ html:has(.desk-shell) #app {
   container-type: inline-size;
 }
 
+/* The shares keep the longest usual word in each column whole at both desktop pane
+   widths, 319px and 279px: "screenshots" as a name and as a total, and "yesterday". */
 .desk-status-labels,
 .desk-status-row {
   width: 100%;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1.65fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
+  grid-template-columns: 22px minmax(0, 1.35fr) minmax(0, 1.1fr) minmax(0, 0.9fr);
   column-gap: 8px;
   row-gap: 4px;
   align-items: center;
@@ -1080,6 +1082,12 @@ html:has(.desk-shell) #app {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.desk-status-total,
+.desk-status-empty,
+.desk-status-relative {
+  font-size: 14px;
 }
 
 .desk-status-empty,
