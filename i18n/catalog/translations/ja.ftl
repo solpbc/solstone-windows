@@ -1347,6 +1347,24 @@ windows.local.help = ジャーナルが動いているコンピューターか�
 
 windows.local.history = 先にジャーナルを接続すると、どこまでさかのぼるかを選ぶのは1回だけで済みます。
 
+windows.local.home = 記憶の居場所を作る
+
+windows.local.homeconnected = ジャーナルは接続済みです
+
+windows.local.homefilling = 記憶をジャーナルに入れています
+
+windows.local.homeinvite = ソースはいつでもオンにできます。入ってきたものは、ジャーナルを接続するまで、このデバイスで待機します。
+
+windows.local.homeleft = { $count ->
+   *[other] あと{ $display }件がジャーナルに入ります
+}
+
+windows.local.homewaiting = { $count ->
+   *[other] { $display }件の記憶がジャーナルを待っています
+}
+
+windows.local.homewaitingline = ジャーナルを接続すると、待機中のものがジャーナルに入ります。
+
 windows.local.incomplete = 接続するまで、音声と画面の記憶がこの数に含まれていない可能性があります。
 
 windows.local.intro = 今すぐ始められます。記憶は、ジャーナルを接続するまでこのデバイスで待機します。
@@ -1609,6 +1627,22 @@ windows.quantity.pages = { $count ->
 windows.quantity.screenshots = { $count ->
        *[other] スクリーンショット{ $display }枚
     }
+
+windows.reopen.again = このページを開き直すには、もう一度お試しください。
+
+windows.reopen.check = ジャーナルが実行中であることを確認してください。別のコンピューターにある場合は、両方のコンピューターがオンラインであることを確認してください。
+
+windows.reopen.closed = ページは、開き直される前にまた閉じました。
+
+windows.reopen.hide = 詳細を隠す
+
+windows.reopen.page = このページを開けません
+
+windows.reopen.preview = windowsは、ページの新しいプレビューを表示できませんでした。
+
+windows.reopen.timeout = ページから時間内に応答がありませんでした。
+
+windows.reopen.unverified = ページは、表示の準備ができていることを確認できませんでした。
 
 windows.screen.activitydegradeddetail = このPCでアクティビティの受け取りが停止しました。今は必要ない場合は、アクティビティをオフにしてください。
 
