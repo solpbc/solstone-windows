@@ -612,25 +612,25 @@ fn fresh_all_off_start_creates_no_segment() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// For a fixture holding only the current interval. The real scan reads the real
+/// clock, so a boundary passing mid-test would make that interval look stale.
+struct NoStaleSegments;
+impl observer_recovery::RecoveryFs for NoStaleSegments {
+    type Error = std::convert::Infallible;
+    fn scan_incomplete(&mut self) -> Result<Vec<observer_recovery::StaleSegment>, Self::Error> {
+        Ok(Vec::new())
+    }
+    fn finalize(&mut self, _: &observer_recovery::StaleSegment) -> Result<(), Self::Error> {
+        unreachable!()
+    }
+    fn quarantine(&mut self, _: &observer_recovery::StaleSegment) -> Result<(), Self::Error> {
+        unreachable!()
+    }
+}
+
 #[test]
 fn all_off_restart_seals_current_audio_and_activity_without_dead_video() {
-    use observer_recovery::{RecoveryFs, StaleSegment};
     use observer_segment::SegmentFs;
-    // Only the current interval exists. Keep the scan on the engine's
-    // clock even if a real boundary passes while writing the fixture.
-    struct NoStaleSegments;
-    impl RecoveryFs for NoStaleSegments {
-        type Error = std::convert::Infallible;
-        fn scan_incomplete(&mut self) -> Result<Vec<StaleSegment>, Self::Error> {
-            Ok(Vec::new())
-        }
-        fn finalize(&mut self, _: &StaleSegment) -> Result<(), Self::Error> {
-            unreachable!()
-        }
-        fn quarantine(&mut self, _: &StaleSegment) -> Result<(), Self::Error> {
-            unreachable!()
-        }
-    }
     let root = temp_root();
     let now = 601;
     let key = observer_segment::segment_for(now, DEFAULT_SEGMENT_SECS);
@@ -704,10 +704,7 @@ fn restarted_process_preserves_gap_with_reset_monotonic_clock() {
         }
     }
     let root = temp_root();
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs();
+    let now = 737;
     let key = observer_segment::segment_for(now, DEFAULT_SEGMENT_SECS);
     let mut previous = platform_win::LocalSegmentFs::new(root.clone());
     previous.open_incomplete(key).unwrap();
@@ -724,7 +721,7 @@ fn restarted_process_preserves_gap_with_reset_monotonic_clock() {
         )
         .unwrap();
     drop(previous);
-    let mut recovery = platform_win::LocalRecoveryFs::new(root.clone(), DEFAULT_SEGMENT_SECS);
+    let mut recovery = NoStaleSegments;
     let (mut engine, _) = CaptureEngine::new(
         active_mic_sources(),
         EngineConfig::default(),
