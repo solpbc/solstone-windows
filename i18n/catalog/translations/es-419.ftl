@@ -3094,7 +3094,7 @@ windows.folders.software.staysnote = lo que ya está en tu diario se queda.
 
 windows.folders.software.toggle = agregar paquetes de software
 
-windows.local.home = dale un hogar a tus recuerdos
+windows.local.home = dales un hogar a tus recuerdos
 
 windows.local.homeconnected = tu diario está conectado
 

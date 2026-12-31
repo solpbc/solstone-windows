@@ -2982,8 +2982,8 @@ windows.local.homefilling = आपकी यादें जर्नल मे�
 windows.local.homeinvite = किसी भी समय कोई डेटा स्रोत चालू करें। जो कुछ आता है, वह आपके जर्नल से कनेक्ट होने तक इस डिवाइस पर प्रतीक्षा करता है।
 
 windows.local.homeleft = { $count ->
-    [one] { $display } अभी जाना बाकी है
-   *[other] { $display } अभी जाना बाकी है
+    [one] { $display } अभी जानी बाकी है
+   *[other] { $display } अभी जानी बाकी हैं
 }
 
 windows.local.homewaiting = { $count ->

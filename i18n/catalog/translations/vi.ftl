@@ -3239,7 +3239,7 @@ windows.local.homeconnected = nhật ký của bạn đã kết nối
 
 windows.local.homefilling = ký ức của bạn đang vào nhật ký
 
-windows.local.homeinvite = bật nguồn lúc nào cũng được. những gì đi vào sẽ chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
+windows.local.homeinvite = bật một nguồn lúc nào cũng được. những gì đi vào sẽ chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
 
 windows.local.homeleft = { $count ->
    *[other] còn { $display } mục chưa vào nhật ký

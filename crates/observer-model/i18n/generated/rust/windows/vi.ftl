@@ -1374,7 +1374,7 @@ m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = nhật ký của bạn
 
 m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = ký ức của bạn đang vào nhật ký
 
-m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = bật nguồn lúc nào cũng được. những gì đi vào sẽ chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
+m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = bật một nguồn lúc nào cũng được. những gì đi vào sẽ chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
 
 m77696e646f77732e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
    *[other] còn { $display } mục chưa vào nhật ký

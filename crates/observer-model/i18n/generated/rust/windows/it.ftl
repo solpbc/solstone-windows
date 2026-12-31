@@ -1764,7 +1764,7 @@ m77696e646f77732e7175616e746974792e73637265656e73686f7473 = { $i18nCategory ->
 
 m77696e646f77732e72656f70656e2e616761696e = riprova a riaprire questa pagina.
 
-m77696e646f77732e72656f70656e2e636865636b = controlla che il tuo diario sia in esecuzione. se è su un altro computer, controlla che entrambi siano in linea.
+m77696e646f77732e72656f70656e2e636865636b = controlla che il tuo diario sia in esecuzione. se è su un altro computer, controlla che entrambi i computer siano in linea.
 
 m77696e646f77732e72656f70656e2e636c6f736564 = la pagina si è chiusa di nuovo prima che potesse riaprirsi.
 

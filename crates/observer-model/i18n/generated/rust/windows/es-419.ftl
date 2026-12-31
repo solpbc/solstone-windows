@@ -1448,7 +1448,7 @@ m77696e646f77732e6c6f63616c2e68656c70 = abre el panel de tu diario en la computa
 
 m77696e646f77732e6c6f63616c2e686973746f7279 = conecta primero tu diario para elegir una sola vez hasta dónde retroceder.
 
-m77696e646f77732e6c6f63616c2e686f6d65 = dale un hogar a tus recuerdos
+m77696e646f77732e6c6f63616c2e686f6d65 = dales un hogar a tus recuerdos
 
 m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = tu diario está conectado
 

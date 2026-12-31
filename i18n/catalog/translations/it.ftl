@@ -3118,7 +3118,7 @@ windows.local.homewaitingline = una volta connesso il tuo diario, ciò che è in
 
 windows.reopen.again = riprova a riaprire questa pagina.
 
-windows.reopen.check = controlla che il tuo diario sia in esecuzione. se è su un altro computer, controlla che entrambi siano in linea.
+windows.reopen.check = controlla che il tuo diario sia in esecuzione. se è su un altro computer, controlla che entrambi i computer siano in linea.
 
 windows.reopen.closed = la pagina si è chiusa di nuovo prima che potesse riaprirsi.
 
