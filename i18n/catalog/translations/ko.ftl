@@ -1730,6 +1730,24 @@ windows.tile.notice.offline = 지금은 내 저널에 연결할 수 없습니다
 
 windows.tile.notice.unpaired = 이 타일을 열려면 내 저널을 연결하세요.
 
+windows.local.home = 기억이 머물 곳을 마련하세요
+
+windows.local.homeinvite = 언제든 소스를 켜세요. 들어오는 것은 내 저널을 연결할 때까지 이 기기에서 대기합니다.
+
+windows.local.homewaiting = { $count ->
+    *[other] 기억 { $display }개가 내 저널을 기다리고 있습니다
+}
+
+windows.local.homewaitingline = 내 저널이 연결되면 대기 중인 것이 들어갑니다.
+
+windows.local.homefilling = 기억이 내 저널에 들어가고 있습니다
+
+windows.local.homeconnected = 내 저널이 연결되었습니다
+
+windows.local.homeleft = { $count ->
+    *[other] 들어갈 기억 { $display }개 남음
+}
+
 windows.tile.window.title = { $name } · { $origin }
 
 windows.time.checkedday = { $count ->
@@ -3214,6 +3232,22 @@ windows.updates.lastcheckedunknown = 마지막 확인 시각을 알 수 없음
 windows.window.exitfullscreen = 전체 화면 종료
 
 windows.folders.software.confirmaction = 가져오기
+
+windows.reopen.page = 이 페이지를 열 수 없습니다
+
+windows.reopen.check = 내 저널이 실행 중인지 확인하세요. 내 저널이 다른 컴퓨터에 있으면 두 컴퓨터가 모두 온라인 상태인지 확인하세요.
+
+windows.reopen.again = 이 페이지를 다시 열려면 다시 시도하세요.
+
+windows.reopen.hide = 세부 정보 숨기기
+
+windows.reopen.timeout = 페이지가 제시간에 응답하지 않았습니다.
+
+windows.reopen.unverified = 페이지가 표시할 준비가 되었는지 확인하지 못했습니다.
+
+windows.reopen.closed = 페이지가 다시 열리기 전에 또 닫혔습니다.
+
+windows.reopen.preview = windows가 페이지의 새 미리보기를 표시하지 못했습니다.
 
 windows.folders.software.confirmbody = 패키지 안에서 선택한 종류와 범위에 맞는 것은 모두 내 저널로 들어갑니다. 파일이 수천 개에 이를 수 있으며, 나중에 이 옵션을 꺼도 그 파일들은 내 저널에 그대로 남습니다.
 

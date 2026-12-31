@@ -1368,25 +1368,23 @@ m77696e646f77732e6c6f63616c2e68656c70 = 내 저널이 실행되는 컴퓨터나 
 
 m77696e646f77732e6c6f63616c2e686973746f7279 = 얼마나 이전까지 가져올지 한 번만 선택하면 되도록 먼저 내 저널을 연결하세요.
 
-m77696e646f77732e6c6f63616c2e686f6d65 = give your memories a home
+m77696e646f77732e6c6f63616c2e686f6d65 = 기억이 머물 곳을 마련하세요
 
-m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
+m77696e646f77732e6c6f63616c2e686f6d65636f6e6e6563746564 = 내 저널이 연결되었습니다
 
-m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+m77696e646f77732e6c6f63616c2e686f6d6566696c6c696e67 = 기억이 내 저널에 들어가고 있습니다
 
-m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+m77696e646f77732e6c6f63616c2e686f6d65696e76697465 = 언제든 소스를 켜세요. 들어오는 것은 내 저널을 연결할 때까지 이 기기에서 대기합니다.
 
 m77696e646f77732e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
-    [one] { $display } still to go in
-   *[other] { $display } still to go in
+   *[other] 들어갈 기억 { $display }개 남음
 }
 
 m77696e646f77732e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
-    [one] { $display } memory is waiting for your journal
-   *[other] { $display } memories are waiting for your journal
+   *[other] 기억 { $display }개가 내 저널을 기다리고 있습니다
 }
 
-m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
+m77696e646f77732e6c6f63616c2e686f6d6577616974696e676c696e65 = 내 저널이 연결되면 대기 중인 것이 들어갑니다.
 
 m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = 연결할 때까지 오디오와 화면 기억이 이 개수에서 빠져 있을 수 있습니다.
 
@@ -1652,21 +1650,21 @@ m77696e646f77732e7175616e746974792e73637265656e73686f7473 = { $i18nCategory ->
    *[other] 스크린샷 { $display }장
 }
 
-m77696e646f77732e72656f70656e2e616761696e = try again to reopen this page.
+m77696e646f77732e72656f70656e2e616761696e = 이 페이지를 다시 열려면 다시 시도하세요.
 
-m77696e646f77732e72656f70656e2e636865636b = check that your journal is running. if it's on another computer, check that both computers are online.
+m77696e646f77732e72656f70656e2e636865636b = 내 저널이 실행 중인지 확인하세요. 내 저널이 다른 컴퓨터에 있으면 두 컴퓨터가 모두 온라인 상태인지 확인하세요.
 
-m77696e646f77732e72656f70656e2e636c6f736564 = the page closed again before it could reopen.
+m77696e646f77732e72656f70656e2e636c6f736564 = 페이지가 다시 열리기 전에 또 닫혔습니다.
 
-m77696e646f77732e72656f70656e2e68696465 = hide details
+m77696e646f77732e72656f70656e2e68696465 = 세부 정보 숨기기
 
-m77696e646f77732e72656f70656e2e70616765 = can't open this page
+m77696e646f77732e72656f70656e2e70616765 = 이 페이지를 열 수 없습니다
 
-m77696e646f77732e72656f70656e2e70726576696577 = windows couldn't show a new preview of the page.
+m77696e646f77732e72656f70656e2e70726576696577 = windows가 페이지의 새 미리보기를 표시하지 못했습니다.
 
-m77696e646f77732e72656f70656e2e74696d656f7574 = the page didn't respond in time.
+m77696e646f77732e72656f70656e2e74696d656f7574 = 페이지가 제시간에 응답하지 않았습니다.
 
-m77696e646f77732e72656f70656e2e756e7665726966696564 = the page couldn't confirm it was ready to show.
+m77696e646f77732e72656f70656e2e756e7665726966696564 = 페이지가 표시할 준비가 되었는지 확인하지 못했습니다.
 
 m77696e646f77732e73637265656e2e6163746976697479646567726164656464657461696c = 이 PC에서 활동 수신이 중지되었습니다. 지금 활동이 필요하지 않으면 끄세요.
 
