@@ -1356,7 +1356,7 @@ windows.local.homefilling = 記憶をジャーナルに入れています
 windows.local.homeinvite = ソースはいつでもオンにできます。入ってきたものは、ジャーナルを接続するまで、このデバイスで待機します。
 
 windows.local.homeleft = { $count ->
-   *[other] あと{ $display }件がジャーナルに入ります
+   *[other] まだジャーナルに届いていない記憶が{ $display }件あります
 }
 
 windows.local.homewaiting = { $count ->
@@ -1632,7 +1632,7 @@ windows.reopen.again = このページを開き直すには、もう一度お試
 
 windows.reopen.check = ジャーナルが実行中であることを確認してください。別のコンピューターにある場合は、両方のコンピューターがオンラインであることを確認してください。
 
-windows.reopen.closed = ページは、開き直される前にまた閉じました。
+windows.reopen.closed = ページを開き直す途中で、また閉じてしまいました。
 
 windows.reopen.hide = 詳細を隠す
 
