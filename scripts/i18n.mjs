@@ -28,7 +28,7 @@ if (process.argv.includes("--check")) {
   }
   const extra = channel === "development" ? ["--fallback-stale"] : [];
   for (const [target, destination] of [["esm", "i18n/generated"], ["rust", "crates/observer-model/i18n/generated"]]) {
-    execFileSync(process.env.I18N_COMPILER, ["targets", path.join(root, "i18n/catalog"), "--channel", channel, ...extra, "--target", target, "--out", path.join(root, destination)], {stdio: "inherit"});
+    execFileSync(process.env.I18N_COMPILER, ["targets", path.join(root, "i18n/catalog"), "--channel", channel, ...extra, "--no-cases", "--target", target, "--out", path.join(root, destination)], {stdio: "inherit"});
   }
   const meta = fs.readdirSync(path.join(root,"i18n/catalog/meta")).filter(name=>name.endsWith(".json")).sort();
   const args = Object.fromEntries(meta.map(name=>{
