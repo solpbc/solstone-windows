@@ -1,0 +1,16 @@
+{
+  "description": "Glow. lead paragraph when Windows refuses the app the microphone.",
+  "context": "Windows app. Private voice and typing window, opened from Home. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "0cc16d417e3e3443c1083314047b37e716e74361c24f8cb599173a347e76993e",
+  "risk": "routine",
+  "auto_merge": true
+}

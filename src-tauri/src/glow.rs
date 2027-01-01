@@ -152,13 +152,20 @@ fn outbox() -> PathBuf {
 fn copy(key: &str) -> String {
     message(&format!("windows.glow.{key}"), &[])
 }
-fn guide_copy() -> glow_window::Copy {
+fn guide_copy(microphone_refused: bool) -> glow_window::Copy {
     use observer_model::i18n::glow_guide_keys as k;
     glow_window::Copy {
         locale: observer_model::i18n::locale(),
         title: copy("name"),
         guide_title: message(k::TITLE, &[]),
-        guide_body: message(k::BODY, &[]),
+        guide_body: message(
+            if microphone_refused {
+                k::BODY_MIC_DENIED
+            } else {
+                k::BODY
+            },
+            &[],
+        ),
         guide_tiles: [
             glow_window::GuideTileCopy {
                 title: message(k::TILE_OPEN_TITLE, &[]),
@@ -727,7 +734,7 @@ pub fn open() {
                 words,
                 profile: profile.clone(),
                 allowed: lease.allowed.clone(),
-                copy: guide_copy(),
+                copy: guide_copy(capture_wasapi::microphone_refused()),
             };
             let named_mic = settings.mic.is_some();
             let session = Session {
@@ -1466,7 +1473,10 @@ mod tests {
 
     #[test]
     fn guide_copy_populates_four_non_empty_tiles_and_chrome() {
-        let c = guide_copy();
+        let c = guide_copy(false);
+        let refused = guide_copy(true);
+        assert!(!refused.guide_body.trim().is_empty());
+        assert_ne!(refused.guide_body, c.guide_body);
         assert!(!c.guide_title.trim().is_empty());
         assert!(!c.guide_body.trim().is_empty());
         assert!(!c.accept.trim().is_empty());

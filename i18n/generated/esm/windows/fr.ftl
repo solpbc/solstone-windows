@@ -798,6 +798,8 @@ m77696e646f77732e676c6f772e656469746f722e706c616365686f6c6465722e61313179 = pens
 
 m77696e646f77732e676c6f772e67756964652e6465736b746f702e626f6479 = en mode voix, ton microphone est activé et ce que tu partages va directement dans ton journal. les lueurs apprennent aussi à ton journal ta propre voix.
 
+m77696e646f77732e676c6f772e67756964652e6465736b746f702e626f64792e6d696364656e696564 = microphone access is off, so a glow opens in typing mode. what you type goes straight to your journal.
+
 m77696e646f77732e676c6f772e67756964652e6465736b746f702e637461 = compris
 
 m77696e646f77732e676c6f772e67756964652e6465736b746f702e7469746c65 = comment fonctionne une lueur

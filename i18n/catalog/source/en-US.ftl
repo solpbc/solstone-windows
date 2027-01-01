@@ -2876,6 +2876,8 @@ windows.glow.guide.desktop.title = how glow works
 
 windows.glow.guide.desktop.body = in voice mode, your microphone is on, and what you share goes straight to your journal. glows also teach your journal your own voice.
 
+windows.glow.guide.desktop.body.micdenied = microphone access is off, so a glow opens in typing mode. what you type goes straight to your journal.
+
 windows.glow.guide.motion.pause.a11y = pause animations
 
 windows.glow.guide.motion.play.a11y = play animations

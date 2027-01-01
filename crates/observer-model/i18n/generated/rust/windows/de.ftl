@@ -781,6 +781,8 @@ m77696e646f77732e676c6f772e656469746f722e706c616365686f6c6465722e61313179 = geti
 
 m77696e646f77732e676c6f772e67756964652e6465736b746f702e626f6479 = im Sprachmodus ist dein Mikrofon an, und was du teilst, geht direkt in dein Journal. Glows bringen deinem Journal außerdem deine eigene Stimme bei.
 
+m77696e646f77732e676c6f772e67756964652e6465736b746f702e626f64792e6d696364656e696564 = microphone access is off, so a glow opens in typing mode. what you type goes straight to your journal.
+
 m77696e646f77732e676c6f772e67756964652e6465736b746f702e637461 = verstanden
 
 m77696e646f77732e676c6f772e67756964652e6465736b746f702e7469746c65 = so funktioniert Glow

@@ -11026,7 +11026,7 @@ const GLOW_GUIDE_TILE_KEYS = [
 
 let disposeGlowGuideDialog: (() => void) | null = null;
 
-function showGlowGuideDialog(trigger?: HTMLElement | null): void {
+function showGlowGuideDialog(micDenied: boolean, trigger?: HTMLElement | null): void {
   const existing = document.querySelector<HTMLDialogElement>("dialog.glow-guide-dialog");
   if (existing) {
     existing.querySelector<HTMLButtonElement>(".glow-guide-cta")?.focus();
@@ -11066,7 +11066,7 @@ function showGlowGuideDialog(trigger?: HTMLElement | null): void {
   const scrollBody = document.createElement("div");
   scrollBody.className = "glow-guide-scroll";
 
-  const body = text("p", t("windows.glow.guide.desktop.body"));
+  const body = text("p", t(micDenied ? "windows.glow.guide.desktop.body.micdenied" : "windows.glow.guide.desktop.body"));
   body.className = "glow-guide-body";
 
   const grid = document.createElement("div");
@@ -11424,7 +11424,8 @@ function glowSettings(view: GlowView, dump: HealthDump): HTMLElement {
   const micRow = valueRow(t("windows.glow.settings.mic.label"), picker);
   micRow.style.gridTemplateColumns = "fit-content(132px) minmax(0, 1fr)";
   inputs.append(micRow);
-  if (glowDevices?.denied || isAccessDenied(sourceByKind(dump, "mic"))) {
+  const micDenied = glowDevices?.denied || isAccessDenied(sourceByKind(dump, "mic"));
+  if (micDenied) {
     inputs.append(helpCaption(t("windows.glow.settings.mic.denied")));
     const openOsWrap = document.createElement("div");
     openOsWrap.className = "glow-inline-action";
@@ -11513,7 +11514,7 @@ function glowSettings(view: GlowView, dump: HealthDump): HTMLElement {
   }
   const footer = document.createElement("div");
   footer.className = "glow-footer";
-  const guideButton = actionButton(t("windows.glow.settings.guide.button"), undefined, true, () => showGlowGuideDialog(guideButton), false, "standard");
+  const guideButton = actionButton(t("windows.glow.settings.guide.button"), undefined, true, () => showGlowGuideDialog(micDenied, guideButton), false, "standard");
   guideButton.id = "glow-guide-button";
   footer.append(guideButton);
   body.append(scene, response, inputs, shortcut, footer);

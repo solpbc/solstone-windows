@@ -2376,6 +2376,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.glow.guide.desktop.body.micdenied": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e6465736b746f702e626f64792e6d696364656e696564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.glow.guide.desktop.cta": {
     resourceKey: "m77696e646f77732e676c6f772e67756964652e6465736b746f702e637461",
     formatIntent: "text",

@@ -958,6 +958,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.glow.close.a11y": [],
   "windows.glow.editor.placeholder.a11y": [],
   "windows.glow.guide.desktop.body": [],
+  "windows.glow.guide.desktop.body.micdenied": [],
   "windows.glow.guide.desktop.cta": [],
   "windows.glow.guide.desktop.title": [],
   "windows.glow.guide.footer.desktop": [],

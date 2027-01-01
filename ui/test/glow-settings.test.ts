@@ -88,12 +88,12 @@ function sampleGlowView(overrides: Partial<{
   };
 }
 
-function mountGlowSettings(overrides: Parameters<typeof sampleGlowView>[0] = {}) {
+function mountGlowSettings(overrides: Parameters<typeof sampleGlowView>[0] = {}, denied = false) {
   const dump = pairedDeskDump();
   app.__test__.setHealth(dump);
   app.__test__.setGlow(sampleGlowView(overrides), {
     devices: [{ id: "mic-1", name: "USB Microphone" }],
-    denied: false,
+    denied,
   });
   app.__test__.setDeskRow("glow");
   app.__test__.rerender();
@@ -208,6 +208,14 @@ describe("Glow settings behavior", () => {
     app.__test__.reset();
     raf.restore();
     window.matchMedia = origMatchMedia;
+  });
+
+  it("says a glow opens in typing mode when Windows refuses the microphone", () => {
+    mountGlowSettings({}, true);
+    document.querySelector<HTMLButtonElement>("#glow-guide-button")!.click();
+    const lead = document.querySelector("dialog.glow-guide-dialog .glow-guide-body")?.textContent;
+    expect(lead).toBe(t("windows.glow.guide.desktop.body.micdenied"));
+    expect(lead).not.toBe(t("windows.glow.guide.desktop.body"));
   });
 
   it("enables guide replay even when Glow is not ready and opens a read-only visual grid with zero glow_open IPC", () => {

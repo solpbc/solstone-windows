@@ -17,6 +17,7 @@ use std::sync::OnceLock;
 pub mod glow_guide_keys {
     pub const TITLE: &str = "windows.glow.guide.desktop.title";
     pub const BODY: &str = "windows.glow.guide.desktop.body";
+    pub const BODY_MIC_DENIED: &str = "windows.glow.guide.desktop.body.micdenied";
     pub const CTA: &str = "windows.glow.guide.desktop.cta";
     pub const PAUSE_A11Y: &str = "windows.glow.guide.motion.pause.a11y";
     pub const PLAY_A11Y: &str = "windows.glow.guide.motion.play.a11y";
@@ -34,6 +35,7 @@ pub mod glow_guide_keys {
     pub const ALL: &[&str] = &[
         TITLE,
         BODY,
+        BODY_MIC_DENIED,
         CTA,
         PAUSE_A11Y,
         PLAY_A11Y,

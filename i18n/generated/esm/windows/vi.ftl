@@ -764,6 +764,8 @@ m77696e646f77732e676c6f772e656469746f722e706c616365686f6c6465722e61313179 = suy 
 
 m77696e646f77732e676c6f772e67756964652e6465736b746f702e626f6479 = ở chế độ giọng nói, micrô của bạn đang bật và những gì bạn chia sẻ sẽ đi thẳng vào nhật ký của bạn. glow cũng dạy nhật ký nhận giọng nói của chính bạn.
 
+m77696e646f77732e676c6f772e67756964652e6465736b746f702e626f64792e6d696364656e696564 = microphone access is off, so a glow opens in typing mode. what you type goes straight to your journal.
+
 m77696e646f77732e676c6f772e67756964652e6465736b746f702e637461 = đã hiểu
 
 m77696e646f77732e676c6f772e67756964652e6465736b746f702e7469746c65 = cách glow hoạt động
