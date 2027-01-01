@@ -960,6 +960,9 @@ pub struct FolderRecord {
     pub last_taken_in_ms: Option<i64>,
     #[serde(default)]
     pub fallback_to_details: u64,
+    /// Relative paths whose content or event was permanently refused by the journal.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub refused_files: BTreeSet<String>,
     /// Owner opt-in to the shared folder-photo selection path. Omitted on disk
     /// for pre-existing legacy folders until opted in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1871,6 +1874,7 @@ impl Engine {
             items_taken_in: 0,
             last_taken_in_ms: None,
             fallback_to_details: 0,
+            refused_files: BTreeSet::new(),
             photo_path_opted_in,
             photo_interpretation: None,
             keep_originals: None,
@@ -1919,6 +1923,8 @@ impl Engine {
         folder.label = label;
         folder.folder_seen = true;
         folder.attention = None;
+        folder.cant_read = 0;
+        folder.refused_files.clear();
         folder.preview = None;
         folder.cloud_requested.clear();
         folder.pending_cloud_releases.clear();
@@ -1990,6 +1996,12 @@ impl Engine {
                 tracked.pending_revision_save_ms = None;
                 tracked.pending_revision_hash = None;
             }
+        }
+        {
+            let files = &folder.files;
+            folder
+                .refused_files
+                .retain(|rel| files.get(rel).is_none_or(|t| kinds.enabled_for(t.kind)));
         }
         // Queue off-lock release for any app-downloaded local copies that were
         // dropped from pending because the owner disabled their kind and `other`.
@@ -3051,6 +3063,8 @@ impl Engine {
         folder.backfill_total = 0;
         folder.backfill_done = 0;
         folder.attention = None;
+        folder.cant_read = 0;
+        folder.refused_files.clear();
         folder.cloud_waiting = 0;
         folder.cloud_waiting_bytes = 0;
         folder.cloud_pause_reason = CloudDownloadPauseReason::None;
@@ -3150,6 +3164,8 @@ impl Engine {
             folder.pending_cloud_releases.clear();
             folder.pending_photo_walk = None;
             folder.left_names.clear();
+            folder.refused_files.clear();
+            folder.cant_read = 0;
             folder.software_span_prefixes.clear();
             folder.software_packages_rechecking = false;
             folder.software_choice_epoch = folder.software_choice_epoch.wrapping_add(1);
@@ -3661,6 +3677,11 @@ impl Engine {
 
             if let Some(old_rel) = matched_old {
                 matched_disappeared.insert(old_rel.clone());
+                if self.ledger.folders[idx].refused_files.remove(&old_rel) {
+                    self.ledger.folders[idx]
+                        .refused_files
+                        .insert(cand.rel_path.clone());
+                }
                 for req in &mut self.ledger.folders[idx].cloud_requested {
                     if req.rel_path == old_rel {
                         req.rel_path = cand.rel_path.clone();
@@ -3795,6 +3816,7 @@ impl Engine {
                 let Some(old) = self.ledger.folders[idx].files.remove(&old_rel) else {
                     continue;
                 };
+                self.ledger.folders[idx].refused_files.remove(&old_rel);
                 changed = true;
                 let mut known_as = old_rel.clone();
                 let mut left_ms = now_ms;
@@ -3866,6 +3888,19 @@ impl Engine {
                     });
                     changed = true;
                 }
+            }
+            let folder = &mut self.ledger.folders[idx];
+            let before_refused = folder.refused_files.len();
+            let files = &folder.files;
+            folder.refused_files.retain(|rel| {
+                seen_paths.contains(rel)
+                    || files.contains_key(rel)
+                    || blocked_prefixes
+                        .iter()
+                        .any(|sub| path_in_prefix_ci(rel, sub))
+            });
+            if folder.refused_files.len() != before_refused {
+                changed = true;
             }
         }
 
@@ -4340,6 +4375,12 @@ impl Engine {
             );
             if delivery == DeliveryMode::Ignore {
                 changed |= drop_unreadable(&mut self.ledger.folders[idx], &file.rel_path);
+                if self.ledger.folders[idx]
+                    .refused_files
+                    .remove(&file.rel_path)
+                {
+                    changed = true;
+                }
                 if arrived_from_cloud {
                     if let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path) {
                         tracked.file_id = file.file_id;
@@ -4452,11 +4493,12 @@ impl Engine {
                     {
                         queue_cloud_release(
                             &mut folder.pending_cloud_releases,
-                            file.rel_path,
+                            file.rel_path.clone(),
                             file.size_bytes,
                             file.mtime_ns,
                         );
                     }
+                    folder.refused_files.remove(&file.rel_path);
                     changed = true;
                 }
                 (FileKind::Document | FileKind::Transcript, DeliveryMode::Content, true) => {
@@ -4478,6 +4520,9 @@ impl Engine {
                     self.ledger.folders[idx]
                         .pending
                         .retain(|ev| ev.rel_path != file.rel_path || !ev.is_revision);
+                    self.ledger.folders[idx]
+                        .refused_files
+                        .remove(&file.rel_path);
                     changed = true;
                 }
                 // A picture is only sent once, as it is when it goes.
@@ -4510,6 +4555,9 @@ impl Engine {
                         content_refused: false,
                         tries: 0,
                     });
+                    self.ledger.folders[idx]
+                        .refused_files
+                        .remove(&file.rel_path);
                     changed = true;
                 }
                 (_, DeliveryMode::MetadataOnly, _) => {
@@ -4541,6 +4589,9 @@ impl Engine {
                         content_refused: false,
                         tries: 0,
                     });
+                    self.ledger.folders[idx]
+                        .refused_files
+                        .remove(&file.rel_path);
                     changed = true;
                 }
                 _ => {
@@ -5086,16 +5137,22 @@ impl Engine {
                 let mut fallback_events: Vec<PendingEvent> = Vec::new();
                 let mut accepted_ids: Vec<String> = Vec::new();
                 for ev in &delivery.events {
-                    if refused_set.contains(ev.id.as_str()) && ev.delivery == DeliveryMode::Content
-                    {
-                        let mut meta_only = ev.clone();
-                        meta_only.delivery = DeliveryMode::MetadataOnly;
-                        meta_only.content_refused = true;
-                        meta_only.content_hash = None;
-                        meta_only.note_payload = None;
-                        meta_only.retry_at_ms = None;
-                        fallback_events.push(meta_only);
-                        continue;
+                    if refused_set.contains(ev.id.as_str()) {
+                        if ev.verb != ActivityVerb::Removed {
+                            folder.refused_files.insert(ev.rel_path.clone());
+                        }
+                        if ev.delivery == DeliveryMode::Content {
+                            let mut meta_only = ev.clone();
+                            meta_only.delivery = DeliveryMode::MetadataOnly;
+                            meta_only.content_refused = true;
+                            meta_only.content_hash = None;
+                            meta_only.note_payload = None;
+                            meta_only.retry_at_ms = None;
+                            fallback_events.push(meta_only);
+                            continue;
+                        }
+                    } else if ev.delivery == DeliveryMode::Content {
+                        folder.refused_files.remove(&ev.rel_path);
                     }
                     if ev.backfill {
                         completed_backfill += 1;
@@ -5176,6 +5233,7 @@ impl Engine {
             DeliveryOutcome::AllFilesRefused(refused) => {
                 let refused_set: BTreeSet<&str> = refused.iter().map(String::as_str).collect();
                 let mut converted = 0u64;
+                let mut converted_ids: BTreeSet<String> = BTreeSet::new();
                 for ev in &mut folder.pending {
                     if !ids.contains(ev.id.as_str()) {
                         continue;
@@ -5189,6 +5247,7 @@ impl Engine {
                         ev.note_payload = None;
                         ev.retry_at_ms = None;
                         converted += 1;
+                        converted_ids.insert(ev.id.clone());
                     }
                 }
                 if converted > 0 {
@@ -5213,8 +5272,28 @@ impl Engine {
                         }
                     }
                 }
+                for ev in &delivery.events {
+                    if ev.verb == ActivityVerb::Removed {
+                        continue;
+                    }
+                    let is_refused = if refused_set.is_empty() {
+                        converted == 0
+                            || converted_ids.contains(ev.id.as_str())
+                            || ev.delivery == DeliveryMode::Content
+                    } else {
+                        refused_set.contains(ev.id.as_str())
+                    };
+                    if is_refused {
+                        folder.refused_files.insert(ev.rel_path.clone());
+                    }
+                }
             }
             DeliveryOutcome::InvalidPermanent => {
+                for ev in &delivery.events {
+                    if ev.verb != ActivityVerb::Removed {
+                        folder.refused_files.insert(ev.rel_path.clone());
+                    }
+                }
                 folder.pending.retain(|ev| !ids.contains(ev.id.as_str()));
                 let mut seen_rel: BTreeSet<&str> = BTreeSet::new();
                 for ev in &delivery.events {
@@ -5486,6 +5565,16 @@ impl Engine {
                         .is_some_and(|st| st.counts.waiting_on_device > 0);
                 events || photos
             })
+    }
+
+    /// Whether any active folder holds a refused file or unreadable entry.
+    #[must_use]
+    pub fn has_refused(&self) -> bool {
+        self.ledger
+            .folders
+            .iter()
+            .filter(|f| f.mode != FolderMode::Off)
+            .any(|f| !f.refused_files.is_empty() || f.cant_read > 0)
     }
 
     /// Build the IPC / UI status snapshot.
@@ -7819,6 +7908,13 @@ fn retire_software_packages(folder: &mut FolderRecord, retire_prefixes: &[String
                 folder.backfill_done = 0;
             }
         }
+    }
+    let before_refused = folder.refused_files.len();
+    folder
+        .refused_files
+        .retain(|rel| !path_under_prefixes_ci(rel, retire_prefixes));
+    if folder.refused_files.len() != before_refused {
+        changed = true;
     }
 
     let mut drop_undelivered = Vec::new();

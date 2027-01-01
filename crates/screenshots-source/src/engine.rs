@@ -406,9 +406,10 @@ impl Engine {
         self.ledger.enabled = false;
         self.ledger.confirmed = false;
         self.ledger.live_from = None;
-        self.ledger
-            .items
-            .retain(|item| !(item.frozen && item.outcome.waiting()));
+        self.ledger.items.retain(|item| {
+            !matches!(item.outcome, Outcome::Refused | Outcome::Unreadable)
+                && !(item.frozen && item.outcome.waiting())
+        });
         for item in &mut self.ledger.items {
             item.frozen = false;
         }
@@ -453,7 +454,10 @@ impl Engine {
         self.ledger.was_on = false;
         self.ledger.live_from = None;
         self.ledger.items.retain(|item| {
-            item.outcome != Outcome::Delivered && !(item.frozen && item.outcome.waiting())
+            !matches!(
+                item.outcome,
+                Outcome::Delivered | Outcome::Refused | Outcome::Unreadable
+            ) && !(item.frozen && item.outcome.waiting())
         });
         for item in &mut self.ledger.items {
             item.frozen = false;
@@ -474,10 +478,12 @@ impl Engine {
         }
         let start = span_start(span, self.now_ms().div_euclid(1000), &self.offset());
         // Each confirm's set is the count the owner saw: an earlier backfill
-        // stops counting toward this one.
-        self.ledger
-            .items
-            .retain(|item| !(item.frozen && item.outcome.waiting()));
+        // stops counting toward this one, and prior refusals or unreadable items
+        // outside the new choice are cleared.
+        self.ledger.items.retain(|item| {
+            !matches!(item.outcome, Outcome::Refused | Outcome::Unreadable)
+                && !(item.frozen && item.outcome.waiting())
+        });
         for item in &mut self.ledger.items {
             item.frozen = false;
         }
@@ -817,9 +823,29 @@ impl Engine {
                 item.shot = shot.clone();
                 item.outcome = Outcome::Pending;
                 taken.push(shot.id.clone());
+                continue;
+            }
+            // A cloud placeholder refused before its bytes were hashed adopts its
+            // hash in place once hydrated if the same file sits at that path, so it
+            // stays Refused without re-ingesting or double-counting.
+            if let Some(item) = self.ledger.items.iter_mut().find(|item| {
+                item.shot.path == shot.path
+                    && !item.shot.has_hash()
+                    && item.outcome == Outcome::Refused
+                    && item.shot.bytes == shot.bytes
+                    && item.shot.captured_at == shot.captured_at
+            }) {
+                item.shot = shot.clone();
             }
         }
-        // Gone before it was sent. A file still at its path is mid-write.
+        // Gone before it was sent, or refused and gone or replaced by a different
+        // stable readable file. A file still at its path without a hashed reading
+        // is mid-write, cloud-only, or unreadable and stays as recorded.
+        let seen_hashed_paths: HashMap<&str, &str> = seen
+            .iter()
+            .filter(|shot| shot.has_hash())
+            .map(|shot| (shot.path.as_str(), shot.id.as_str()))
+            .collect();
         for item in &mut self.ledger.items {
             let open = item.outcome.waiting() || item.outcome == Outcome::Unreadable;
             if open
@@ -827,6 +853,15 @@ impl Engine {
                 && !listed_paths.contains(&item.shot.path)
             {
                 item.outcome = Outcome::Deleted;
+            } else if item.outcome == Outcome::Refused && !seen_ids.contains(item.shot.id.as_str())
+            {
+                let gone = !listed_paths.contains(&item.shot.path);
+                let replaced = seen_hashed_paths
+                    .get(item.shot.path.as_str())
+                    .is_some_and(|&seen_id| seen_id != item.shot.id);
+                if gone || replaced {
+                    item.outcome = Outcome::Deleted;
+                }
             }
         }
         let known: HashSet<String> = self

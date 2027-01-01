@@ -823,6 +823,11 @@ pub fn holds_back() -> bool {
     handle().is_some_and(FoldersHandle::holds_back)
 }
 
+/// Any active folder holds a refused file or unreadable entry.
+pub fn has_refused() -> bool {
+    handle().is_some_and(FoldersHandle::has_refused)
+}
+
 /// Current folders status snapshot serialized for the Settings window.
 pub fn status() -> Option<serde_json::Value> {
     let h = handle()?;

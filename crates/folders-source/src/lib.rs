@@ -13644,4 +13644,467 @@ mod tests {
             ));
         }
     }
+
+    #[test]
+    fn has_refused_tracks_outcomes_fallback_edits_renames_kinds_and_legacy_ledger() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().join("state");
+        let root = dir.path().join("Docs");
+        fs::create_dir_all(&root).unwrap();
+
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_path_buf());
+        let set_mtime = |path: &Path, ms: i64| {
+            fs::File::options()
+                .write(true)
+                .open(path)
+                .unwrap()
+                .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_millis(ms as u64))
+                .unwrap();
+        };
+
+        // 1. DeliveredWithRefusedContent(ev.id) -> has_refused stays true after automatic MetadataOnly fallback.
+        let note_a = root.join("alpha.md");
+        write_settled(&note_a, b"# alpha");
+        set_mtime(&note_a, base_ms - 10_000);
+
+        let mut engine = Engine::open(state.clone(), platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        assert!(!engine.has_refused());
+
+        platform.advance_ms(310_000);
+        let d1 = engine.next_delivery(false).unwrap();
+        assert_eq!(d1.events.len(), 1);
+        assert_ne!(
+            d1.events[0].id, d1.events[0].rel_path,
+            "fixture must exercise ev.id != ev.rel_path mapping"
+        );
+        let ev_id = d1.events[0].id.clone();
+        engine.record_outcome(
+            &d1,
+            DeliveryOutcome::DeliveredWithRefusedContent(vec![ev_id]),
+        );
+        assert!(engine.has_refused());
+
+        // Automatic MetadataOnly fallback delivers cleanly, MUST keep has_refused == true!
+        let d1_fallback = engine.next_delivery(false).unwrap();
+        assert_eq!(d1_fallback.events[0].delivery, DeliveryMode::MetadataOnly);
+        engine.record_outcome(&d1_fallback, DeliveryOutcome::Delivered);
+        assert!(
+            engine.has_refused(),
+            "MetadataOnly fallback acceptance must not clear refused_files"
+        );
+
+        // Unreadable edit keeps has_refused == true.
+        *platform.denied.lock().unwrap() = Some("alpha.md".into());
+        fs::write(&note_a, b"# alpha edited while unreadable").unwrap();
+        let edit_ms = platform.now_ms() - 5_000;
+        set_mtime(&note_a, edit_ms);
+        engine.scan_all();
+        assert!(engine.has_refused());
+        *platform.denied.lock().unwrap() = None;
+
+        // Readable edit with new bytes clears refused_files, and clean Content delivery keeps it clear.
+        fs::write(&note_a, b"# alpha fixed").unwrap();
+        let fix_ms = platform.now_ms() - 4_000;
+        set_mtime(&note_a, fix_ms);
+        engine.scan_all();
+        assert!(!engine.has_refused());
+        platform.advance_ms(310_000);
+        let d1_clean = engine.next_delivery(false).unwrap();
+        assert_eq!(d1_clean.events[0].delivery, DeliveryMode::Content);
+        engine.record_outcome(&d1_clean, DeliveryOutcome::Delivered);
+        assert!(!engine.has_refused());
+
+        // 2. AllFilesRefused(vec![]) with Content events + MetadataOnly fallback keeps has_refused,
+        //    then rename carries old_rel -> new_rel, and deletion of new_rel clears has_refused.
+        let note_b = root.join("beta.md");
+        write_settled(&note_b, b"# beta");
+        let b_ms = platform.now_ms() - 5_000;
+        set_mtime(&note_b, b_ms);
+        platform
+            .file_ids
+            .lock()
+            .unwrap()
+            .insert("beta.md".into(), "fid-beta".into());
+        engine.scan_all();
+        platform.advance_ms(310_000);
+        let d2 = engine.next_delivery(false).unwrap();
+        assert_eq!(d2.events[0].delivery, DeliveryMode::Content);
+        engine.record_outcome(&d2, DeliveryOutcome::AllFilesRefused(vec![]));
+        assert!(engine.has_refused());
+
+        let d2_fb = engine.next_delivery(false).unwrap();
+        assert_eq!(d2_fb.events[0].delivery, DeliveryMode::MetadataOnly);
+        engine.record_outcome(&d2_fb, DeliveryOutcome::Delivered);
+        assert!(engine.has_refused());
+
+        // Rename beta.md -> beta-moved.md carries refused_files.
+        let note_b_moved = root.join("beta-moved.md");
+        fs::rename(&note_b, &note_b_moved).unwrap();
+        {
+            let mut fids = platform.file_ids.lock().unwrap();
+            fids.remove("beta.md");
+            fids.insert("beta-moved.md".into(), "fid-beta".into());
+        }
+        engine.scan_all();
+        assert!(
+            engine.has_refused(),
+            "rename must carry old_rel -> new_rel in refused_files"
+        );
+        assert!(engine.folders()[0].refused_files.contains("beta-moved.md"));
+        assert!(!engine.folders()[0].refused_files.contains("beta.md"));
+
+        // Deleting beta-moved.md clears refused_files.
+        fs::remove_file(&note_b_moved).unwrap();
+        engine.scan_all();
+        assert!(!engine.has_refused());
+
+        // Drain the rename/removal events for beta-moved.md, verifying a Removed-only
+        // AllFilesRefused reply does not falsely set has_refused.
+        platform.advance_ms(310_000);
+        while let Some(drain) = engine.next_delivery(false) {
+            if drain.events.iter().all(|e| e.verb == ActivityVerb::Removed) {
+                engine.record_outcome(&drain, DeliveryOutcome::AllFilesRefused(vec![]));
+                assert!(
+                    !engine.has_refused(),
+                    "Removed-only AllFilesRefused must not set has_refused"
+                );
+            } else {
+                engine.record_outcome(&drain, DeliveryOutcome::Delivered);
+            }
+        }
+
+        // 3a. Refused Document clears when set_kinds disables documents EVEN WHEN kinds.other == true.
+        let mut kinds = engine.folders()[0].kinds;
+        kinds.other = true;
+        engine.set_kinds(&id, kinds);
+        let doc_c = root.join("gamma.pdf");
+        write_settled(&doc_c, b"%PDF-1.4\nbody");
+        let c_ms = platform.now_ms() - 5_000;
+        set_mtime(&doc_c, c_ms);
+        engine.scan_all();
+        platform.advance_ms(310_000);
+        let d3 = engine.next_delivery(false).unwrap();
+        let gamma_ev = d3
+            .events
+            .iter()
+            .find(|ev| ev.rel_path == "gamma.pdf")
+            .expect("expected gamma.pdf in delivery batch");
+        engine.record_outcome(
+            &d3,
+            DeliveryOutcome::DeliveredWithRefusedContent(vec![gamma_ev.id.clone()]),
+        );
+        assert!(engine.has_refused());
+
+        // Disable documents while keeping kinds.other == true -> must clear refused_files!
+        let mut no_docs = engine.folders()[0].kinds;
+        no_docs.documents = false;
+        no_docs.other = true;
+        engine.set_kinds(&id, no_docs);
+        assert!(
+            !engine.has_refused(),
+            "disabling a file's kind must clear refused_files even when kinds.other is true"
+        );
+
+        // 3b. AllFilesRefused with converted == 0 (genuine MetadataOnly Other event in pending)
+        //     sets has_refused and clears when kinds.other is disabled.
+        let bin_c = root.join("archive.bin");
+        write_settled(&bin_c, b"\x00\x01\x02binary");
+        let bin_ms = platform.now_ms() - 5_000;
+        set_mtime(&bin_c, bin_ms);
+        engine.scan_all();
+        platform.advance_ms(310_000);
+        let d3_meta = engine.next_delivery(false).unwrap();
+        assert_eq!(d3_meta.events.len(), 1);
+        assert_eq!(d3_meta.events[0].rel_path, "archive.bin");
+        assert_eq!(d3_meta.events[0].delivery, DeliveryMode::MetadataOnly);
+        engine.record_outcome(&d3_meta, DeliveryOutcome::AllFilesRefused(vec![]));
+        assert!(
+            engine.has_refused(),
+            "AllFilesRefused with converted == 0 must set has_refused"
+        );
+        let mut no_other = engine.folders()[0].kinds;
+        no_other.other = false;
+        engine.set_kinds(&id, no_other);
+        assert!(!engine.has_refused());
+
+        // 4. InvalidPermanent sets has_refused; clean Content delivery clears it;
+        //    turn_off_folder and restart_setup clear refused_files and cant_read.
+        let note_d = root.join("delta.md");
+        write_settled(&note_d, b"# delta");
+        let d_ms = platform.now_ms() - 5_000;
+        set_mtime(&note_d, d_ms);
+        engine.scan_all();
+        platform.advance_ms(310_000);
+        let d4 = engine.next_delivery(false).unwrap();
+        engine.record_outcome(&d4, DeliveryOutcome::InvalidPermanent);
+        assert!(engine.has_refused());
+
+        // Clean Content delivery of the same rel_path clears refused_files.
+        let mut clean_delivery = d4.clone();
+        clean_delivery.events[0].delivery = DeliveryMode::Content;
+        engine.record_outcome(&clean_delivery, DeliveryOutcome::Delivered);
+        assert!(!engine.has_refused());
+
+        // InvalidPermanent again -> turn_off_folder clears both refused_files and cant_read.
+        engine.record_outcome(&d4, DeliveryOutcome::InvalidPermanent);
+        assert!(engine.has_refused());
+        assert!(engine.turn_off_folder(&id));
+        assert!(!engine.has_refused());
+        assert_eq!(engine.folders()[0].cant_read, 0);
+
+        // Turn back on, refuse again, and verify restart_setup clears refused_files + cant_read.
+        assert!(engine.turn_on_folder(&id));
+        engine.confirm_folder(&id, Span::All).unwrap();
+        let note_e = root.join("epsilon.md");
+        write_settled(&note_e, b"# epsilon");
+        let e_ms = platform.now_ms() - 5_000;
+        set_mtime(&note_e, e_ms);
+        engine.scan_all();
+        platform.advance_ms(310_000);
+        let d5 = engine.next_delivery(false).unwrap();
+        engine.record_outcome(&d5, DeliveryOutcome::InvalidPermanent);
+        assert!(engine.has_refused());
+        engine.restart_setup();
+        assert!(!engine.has_refused());
+        assert_eq!(engine.folders()[0].cant_read, 0);
+
+        // 5. Pre-change ledger JSON (without refused_files field) decodes cleanly.
+        let ledger_path = state.join("ledger.json");
+        let mut raw: serde_json::Value =
+            serde_json::from_slice(&fs::read(&ledger_path).unwrap()).unwrap();
+        raw["folders"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("refused_files");
+        fs::write(&ledger_path, serde_json::to_vec_pretty(&raw).unwrap()).unwrap();
+        let reopened = Engine::open(state, platform);
+        assert!(!reopened.has_refused());
+    }
+
+    #[test]
+    fn editing_refused_screenshot_without_replacement_keeps_has_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().join("state");
+        let root = dir.path().join("RefusedShot");
+        fs::create_dir_all(&root).unwrap();
+
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_path_buf());
+        let set_mtime = |path: &Path, ms: i64| {
+            fs::File::options()
+                .write(true)
+                .open(path)
+                .unwrap()
+                .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_millis(ms as u64))
+                .unwrap();
+        };
+        let shot = root.join("Screenshot 2027-01-01 120000.png");
+        write_settled(&shot, b"\x89PNG\r\n\x1a\nfirst-copy");
+        set_mtime(&shot, base_ms - 10_000);
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        let mut kinds = engine.folders()[0].kinds;
+        kinds.screenshots = true;
+        engine.set_kinds(&id, kinds);
+        engine.confirm_folder(&id, Span::All).unwrap();
+
+        platform.advance_ms(310_000);
+        let d = engine.next_delivery(false).unwrap();
+        assert_eq!(d.events.len(), 1);
+        assert_eq!(d.events[0].kind, FileKind::Screenshot);
+        assert_eq!(d.events[0].delivery, DeliveryMode::Content);
+        engine.record_outcome(
+            &d,
+            DeliveryOutcome::DeliveredWithRefusedContent(vec![d.events[0].id.clone()]),
+        );
+        assert!(engine.has_refused());
+
+        // Deliver the automatic MetadataOnly fallback so the screenshot is no longer
+        // waiting and delivered_to_journal stays false.
+        let d_fb = engine.next_delivery(false).unwrap();
+        assert_eq!(d_fb.events[0].delivery, DeliveryMode::MetadataOnly);
+        engine.record_outcome(&d_fb, DeliveryOutcome::Delivered);
+        assert!(engine.has_refused());
+
+        // Editing a screenshot does not queue a replacement delivery, so it MUST NOT
+        // clear refused_files / has_refused.
+        fs::write(&shot, b"\x89PNG\r\n\x1a\nedited-copy-bytes").unwrap();
+        let edit_ms = platform.now_ms() - 5_000;
+        set_mtime(&shot, edit_ms);
+        engine.scan_all();
+        platform.advance_ms(310_000);
+        assert!(
+            engine.next_delivery(false).is_none(),
+            "screenshot edit after refusal must not queue a replacement delivery"
+        );
+        assert!(
+            engine.has_refused(),
+            "editing a refused screenshot without queuing a replacement must keep has_refused"
+        );
+
+        // Removing the refused screenshot clears has_refused.
+        fs::remove_file(&shot).unwrap();
+        engine.scan_all();
+        assert!(!engine.has_refused());
+    }
+
+    #[test]
+    fn has_refused_counts_active_folder_cant_read_and_clears_on_turn_off_or_restart_setup() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().join("state");
+        let root = dir.path().join("UnreadableSub");
+        let sub = root.join("locked");
+        fs::create_dir_all(&sub).unwrap();
+        fs::write(sub.join("a.md"), b"# a").unwrap();
+
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_path_buf());
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        assert_eq!(engine.folders()[0].cant_read, 0);
+        assert!(!engine.has_refused());
+
+        // Inject a cross-platform reparse query error so the walk records unreadable > 0 -> cant_read > 0.
+        platform.set_reparse_error(&sub, true);
+        engine.scan_all();
+        assert!(
+            engine.folders()[0].cant_read > 0,
+            "reparse error on subdirectory must produce cant_read > 0"
+        );
+        assert!(engine.has_refused());
+
+        // turn_off_folder clears cant_read and has_refused.
+        assert!(engine.turn_off_folder(&id));
+        assert_eq!(engine.folders()[0].cant_read, 0);
+        assert!(!engine.has_refused());
+
+        // Turning back on with the reparse error still active restores cant_read > 0 -> has_refused,
+        // and restart_setup clears both.
+        assert!(engine.turn_on_folder(&id));
+        engine.confirm_folder(&id, Span::All).unwrap();
+        engine.scan_all();
+        assert!(engine.folders()[0].cant_read > 0);
+        assert!(engine.has_refused());
+        engine.restart_setup();
+        assert_eq!(engine.folders()[0].cant_read, 0);
+        assert!(!engine.has_refused());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn worker_has_refused_flips_and_advances_state_changes() {
+        struct RefusingTransport {
+            outcomes: Mutex<std::collections::VecDeque<DeliveryOutcome>>,
+        }
+
+        impl Journal for RefusingTransport {
+            type Upload = SegmentDelivery;
+            type Reply = Option<DeliveryOutcome>;
+
+            fn capability(&self) -> BoxFuture<'_, Capability> {
+                Box::pin(async { Capability::Supported })
+            }
+            fn pairing_unchanged(&self) -> BoxFuture<'_, bool> {
+                Box::pin(async { true })
+            }
+            fn deliver<'a>(&'a self, d: &'a SegmentDelivery) -> BoxFuture<'a, Self::Reply> {
+                let first_id = d.events.first().map(|e| e.id.clone()).unwrap_or_default();
+                let next = self
+                    .outcomes
+                    .lock()
+                    .unwrap()
+                    .pop_front()
+                    .unwrap_or(DeliveryOutcome::Delivered);
+                let resolved = match next {
+                    DeliveryOutcome::DeliveredWithRefusedContent(ids) if ids.is_empty() => {
+                        DeliveryOutcome::DeliveredWithRefusedContent(vec![first_id])
+                    }
+                    other => other,
+                };
+                Box::pin(async move { Some(resolved) })
+            }
+        }
+
+        impl FolderTransport for RefusingTransport {
+            fn is_paired(&self) -> bool {
+                true
+            }
+            fn is_offline(&self) -> bool {
+                false
+            }
+            fn fetch_facets(&self) -> BoxFuture<'_, (FacetsAvailability, Vec<FacetOption>)> {
+                Box::pin(async { (FacetsAvailability::Ready, vec![]) })
+            }
+            fn fetch_supported(&self) -> BoxFuture<'_, Option<SupportedList>> {
+                Box::pin(async { Some(SupportedList::default()) })
+            }
+            fn fetch_estimate(
+                &self,
+                _: String,
+                _: Vec<EstimateItem>,
+            ) -> BoxFuture<'_, Option<BackfillEstimate>> {
+                Box::pin(async { None })
+            }
+            fn folder_photos_capability(&self) -> BoxFuture<'_, Capability> {
+                Box::pin(async { Capability::NotListed })
+            }
+        }
+
+        let mut f = folder_with_waiting_note();
+        let id = f.id.clone();
+        f.engine.set_photo_path(&id, false, false);
+        f.platform.advance_ms(310_000);
+
+        let transport = Arc::new(RefusingTransport {
+            outcomes: Mutex::new(std::collections::VecDeque::from([
+                DeliveryOutcome::DeliveredWithRefusedContent(vec![]),
+                DeliveryOutcome::Delivered,
+            ])),
+        });
+        let (handle, worker) = start(
+            f.tmp.path().join("state"),
+            f.platform.clone(),
+            transport,
+            Arc::new(|| false),
+            Arc::new(OverlapContext::default),
+            None,
+        );
+        let mut changes = handle.state_changes();
+        let task = tokio::spawn(worker);
+
+        // Wait for initial refusal + automatic MetadataOnly fallback delivery.
+        tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            while !handle.has_refused() {
+                changes.changed().await.unwrap();
+            }
+        })
+        .await
+        .expect("worker must publish has_refused == true and advance state_changes");
+        assert!(handle.has_refused());
+
+        // Turn off the folder -> has_refused clears and state_changes advances again.
+        let before_rev = *changes.borrow_and_update();
+        handle.action(FolderActionRequest::TurnOff { id }).await;
+        assert!(!handle.has_refused());
+        assert!(*changes.borrow_and_update() > before_rev);
+
+        handle.shutdown().await;
+        let _ = task.await;
+    }
 }

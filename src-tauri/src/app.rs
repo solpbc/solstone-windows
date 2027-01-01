@@ -564,6 +564,18 @@ pub(crate) struct SourceWaitingCounts {
     pub glow: u64,
     /// A source keeps something that none of the counts above include.
     pub held_back: bool,
+    /// A source holds a refused or failed-for-good item that stays on this PC.
+    pub has_refused: bool,
+}
+
+fn agent_sessions_have_refused(declarations: &[(&str, &str)], waiting: &[(&str, u64)]) -> bool {
+    declarations.iter().any(|(name, state)| {
+        *state == "needs_attention"
+            && waiting
+                .iter()
+                .find(|(w_name, _)| w_name == name)
+                .is_none_or(|(_, count)| *count == 0)
+    })
 }
 
 /// When to recount what waits on this computer before a journal is paired.
@@ -600,6 +612,26 @@ pub(crate) fn apply_sync_overlay(
     sources: SourceWaitingCounts,
     actively_transferring: bool,
 ) {
+    let agent_waiting = solstone_agent_sessions::waiting();
+    let agent_declarations = solstone_agent_sessions::declarations(false);
+    apply_sync_overlay_with_agents(
+        dump,
+        shared_sync,
+        sources,
+        actively_transferring,
+        &agent_waiting,
+        &agent_declarations,
+    );
+}
+
+fn apply_sync_overlay_with_agents(
+    dump: &mut HealthDump,
+    shared_sync: &Arc<Mutex<SyncSnapshot>>,
+    sources: SourceWaitingCounts,
+    actively_transferring: bool,
+    agent_waiting: &[(&str, u64)],
+    agent_declarations: &[(&str, &str)],
+) {
     if let Ok(sync) = shared_sync.lock() {
         copy_queue_status(&mut dump.sync, &sync);
     }
@@ -632,7 +664,7 @@ pub(crate) fn apply_sync_overlay(
     if sources.browsers > 0 {
         waiting_sources.push("browsers".to_string());
     }
-    for (name, count) in solstone_agent_sessions::waiting() {
+    for &(name, count) in agent_waiting {
         if count > 0 {
             waiting_sources.push(name.to_owned());
             other_waiting = other_waiting.saturating_add(count);
@@ -655,8 +687,45 @@ pub(crate) fn apply_sync_overlay(
     }
     dump.sync.other_waiting = other_waiting;
     dump.sync.holds_uncounted = sources.held_back;
+    dump.sync.has_refused = sources.has_refused
+        || dump.sync.imports_need_owner
+        || dump.sync.upload.refused_segments > 0
+        || dump.sync.upload.quarantined_segments > 0
+        || agent_sessions_have_refused(agent_declarations, agent_waiting);
     dump.sync.waiting_sources = waiting_sources;
     dump.sync.actively_transferring = actively_transferring;
+}
+
+fn write_back_sync_overlay(
+    shared_sync: &Arc<Mutex<SyncSnapshot>>,
+    health: &Arc<Mutex<HealthDump>>,
+    dump_sync: &SyncSnapshot,
+    link: Option<observer_model::JournalLink>,
+    delivery_confirmed: bool,
+    actively_transferring: bool,
+    syncing_lingers: bool,
+) {
+    if let Ok(mut sync) = shared_sync.lock() {
+        sync.delivery_confirmed = delivery_confirmed;
+        sync.journal_link = link;
+        sync.other_waiting = dump_sync.other_waiting;
+        sync.holds_uncounted = dump_sync.holds_uncounted;
+        sync.has_refused = dump_sync.has_refused;
+        sync.waiting_sources = dump_sync.waiting_sources.clone();
+        sync.actively_transferring = actively_transferring;
+        sync.syncing_lingers = syncing_lingers;
+    }
+    if let Ok(mut h) = health.lock() {
+        copy_queue_status(&mut h.sync, dump_sync);
+        h.sync.journal_link = link;
+        h.sync.delivery_confirmed = delivery_confirmed;
+        h.sync.other_waiting = dump_sync.other_waiting;
+        h.sync.holds_uncounted = dump_sync.holds_uncounted;
+        h.sync.has_refused = dump_sync.has_refused;
+        h.sync.waiting_sources = dump_sync.waiting_sources.clone();
+        h.sync.actively_transferring = actively_transferring;
+        h.sync.syncing_lingers = syncing_lingers;
+    }
 }
 
 fn teardown_engine_watch_closed(
@@ -1494,6 +1563,8 @@ pub fn run(
                     let started = tokio::time::Instant::now();
                     // Obsidian turning on/off or changing sealed_waiting changes status without a new engine dump.
                     let mut obsidian_changes = crate::obsidian::status_changes();
+                    // Coding-agent session waiting/needs_attention changes wake health even while capture is paused/off.
+                    let mut agent_sessions_changes = crate::obsidian::sessions_changes();
                     // So does the screenshots folder state or waiting count changing.
                     let mut screenshots_changes = crate::screenshots::status_changes();
                     let mut folders_changes = crate::folders::state_changes();
@@ -1522,17 +1593,25 @@ pub fn run(
                             .await;
                         }
                         local_counted = key;
+                        let takeout_photos = crate::import_discovery::takeout_photos_status();
                         let source_waiting = SourceWaitingCounts {
                             browsers: crate::browser::sealed_waiting(),
                             obsidian: crate::obsidian::sealed_waiting(),
                             screenshots: crate::screenshots::sealed_waiting(),
                             folders: crate::folders::sealed_waiting(),
-                            takeout_photos: crate::import_discovery::takeout_photos_waiting(),
+                            takeout_photos: takeout_photos.waiting,
                             glow: crate::glow::sealed_waiting(),
                             held_back: crate::obsidian::holds_back()
                                 || crate::screenshots::holds_back()
                                 || crate::folders::holds_back()
-                                || crate::glow::holds_back(),
+                                || crate::glow::holds_back()
+                                || takeout_photos.holds_back,
+                            has_refused: crate::browser::has_refused()
+                                || crate::obsidian::has_refused()
+                                || crate::screenshots::has_refused()
+                                || crate::folders::has_refused()
+                                || crate::glow::has_refused()
+                                || takeout_photos.has_refused,
                         };
                         let actively_transferring = transfer_activity.is_active();
                         apply_sync_overlay(
@@ -1569,25 +1648,15 @@ pub fn run(
                             crate::import::delivered_to().as_deref(),
                         );
                         dump.sync.delivery_confirmed = delivery_confirmed;
-                        if let Ok(mut sync) = shared_sync.lock() {
-                            sync.delivery_confirmed = delivery_confirmed;
-                            sync.journal_link = link;
-                            sync.other_waiting = dump.sync.other_waiting;
-                            sync.holds_uncounted = dump.sync.holds_uncounted;
-                            sync.waiting_sources = dump.sync.waiting_sources.clone();
-                            sync.actively_transferring = actively_transferring;
-                            sync.syncing_lingers = syncing_lingers;
-                        }
-                        if let Ok(mut h) = health.lock() {
-                            copy_queue_status(&mut h.sync, &dump.sync);
-                            h.sync.journal_link = link;
-                            h.sync.delivery_confirmed = delivery_confirmed;
-                            h.sync.other_waiting = dump.sync.other_waiting;
-                            h.sync.holds_uncounted = dump.sync.holds_uncounted;
-                            h.sync.waiting_sources = dump.sync.waiting_sources.clone();
-                            h.sync.actively_transferring = actively_transferring;
-                            h.sync.syncing_lingers = syncing_lingers;
-                        }
+                        write_back_sync_overlay(
+                            &shared_sync,
+                            &health,
+                            &dump.sync,
+                            link,
+                            delivery_confirmed,
+                            actively_transferring,
+                            syncing_lingers,
+                        );
                         let pairing_changed_for_folders = prev_sessions_pairing
                             .as_ref()
                             .map(|(p, b)| (*p, b.as_str()))
@@ -1796,6 +1865,11 @@ pub fn run(
                                         }
                                     }
                                     None => std::future::pending::<()>().await,
+                                }
+                            } => {}
+                            _ = async {
+                                if agent_sessions_changes.changed().await.is_err() {
+                                    std::future::pending::<()>().await;
                                 }
                             } => {}
                             _ = async {
@@ -2748,6 +2822,7 @@ mod tests {
                 takeout_photos: 0,
                 glow: 1,
                 held_back: true,
+                has_refused: false,
             },
             true,
         );
@@ -2758,6 +2833,7 @@ mod tests {
         assert_eq!(stale.sync.total_waiting(), 10);
         assert!(stale.sync.imports_held_for_journal);
         assert!(stale.sync.holds_uncounted);
+        assert!(stale.sync.has_refused);
         assert_eq!(stale.sync.pairing.phase, PairingPhase::Paired);
         assert!(stale.sync.actively_transferring);
         assert_eq!(
@@ -2817,6 +2893,150 @@ mod tests {
         assert_eq!(remaining, 0);
         assert_eq!(sync.lock().unwrap().upload.quarantined_segments, 0);
         assert_eq!(health.lock().unwrap().sync.upload.quarantined_segments, 0);
+    }
+
+    #[test]
+    fn sync_overlay_and_write_back_propagate_every_refusal_source_to_sync_and_health() {
+        let base_sync = || Arc::new(Mutex::new(SyncSnapshot::default()));
+        let base_health = || Arc::new(Mutex::new(paired_ready_dump(AppPhase::Observing)));
+
+        // Clean baseline: has_refused stays false in dump, shared_sync, and health.
+        {
+            let shared_sync = base_sync();
+            let health = base_health();
+            let mut dump = paired_ready_dump(AppPhase::Observing);
+            apply_sync_overlay_with_agents(
+                &mut dump,
+                &shared_sync,
+                SourceWaitingCounts::default(),
+                false,
+                &[("claude_code", 0), ("codex", 0)],
+                &[("claude_code", "on")],
+            );
+            write_back_sync_overlay(
+                &shared_sync,
+                &health,
+                &dump.sync,
+                Some(observer_model::JournalLink::Connected),
+                true,
+                false,
+                false,
+            );
+            assert!(!dump.sync.has_refused);
+            assert!(!shared_sync.lock().unwrap().has_refused);
+            assert!(!health.lock().unwrap().sync.has_refused);
+        }
+
+        // Each refusal source sets has_refused in dump, shared_sync, and health.
+        let cases: Vec<(
+            &str,
+            SyncSnapshot,
+            SourceWaitingCounts,
+            Vec<(&str, u64)>,
+            Vec<(&str, &str)>,
+            bool,
+        )> = vec![
+            (
+                "imports_need_owner",
+                SyncSnapshot {
+                    imports_need_owner: true,
+                    ..Default::default()
+                },
+                SourceWaitingCounts::default(),
+                vec![],
+                vec![],
+                true,
+            ),
+            (
+                "refused_segments",
+                SyncSnapshot {
+                    upload: observer_model::UploadStatus {
+                        refused_segments: 1,
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                },
+                SourceWaitingCounts::default(),
+                vec![],
+                vec![],
+                true,
+            ),
+            (
+                "quarantined_segments",
+                SyncSnapshot {
+                    upload: observer_model::UploadStatus {
+                        quarantined_segments: 2,
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                },
+                SourceWaitingCounts::default(),
+                vec![],
+                vec![],
+                true,
+            ),
+            (
+                "sources_has_refused",
+                SyncSnapshot::default(),
+                SourceWaitingCounts {
+                    has_refused: true,
+                    ..Default::default()
+                },
+                vec![],
+                vec![],
+                true,
+            ),
+            (
+                "agent_needs_attention_zero_waiting",
+                SyncSnapshot::default(),
+                SourceWaitingCounts::default(),
+                vec![("claude_code", 0), ("codex", 0)],
+                vec![("codex", "needs_attention")],
+                true,
+            ),
+            (
+                "agent_needs_attention_nonzero_waiting_stays_in_waiting",
+                SyncSnapshot::default(),
+                SourceWaitingCounts::default(),
+                vec![("claude_code", 0), ("codex", 2)],
+                vec![("codex", "needs_attention")],
+                false,
+            ),
+        ];
+
+        for (label, sync_state, sources, agent_waiting, agent_decls, expect_refused) in cases {
+            let shared_sync = Arc::new(Mutex::new(sync_state));
+            let health = base_health();
+            let mut dump = paired_ready_dump(AppPhase::Observing);
+            apply_sync_overlay_with_agents(
+                &mut dump,
+                &shared_sync,
+                sources,
+                false,
+                &agent_waiting,
+                &agent_decls,
+            );
+            write_back_sync_overlay(
+                &shared_sync,
+                &health,
+                &dump.sync,
+                Some(observer_model::JournalLink::Connected),
+                true,
+                false,
+                false,
+            );
+            assert_eq!(dump.sync.has_refused, expect_refused, "dump: {label}");
+            assert_eq!(
+                shared_sync.lock().unwrap().has_refused,
+                expect_refused,
+                "shared_sync: {label}"
+            );
+            assert_eq!(
+                health.lock().unwrap().sync.has_refused,
+                expect_refused,
+                "health: {label}"
+            );
+        }
     }
 
     #[test]

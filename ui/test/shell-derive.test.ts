@@ -439,10 +439,29 @@ describe("journal status and pause duration", () => {
 
     // Something kept back can't go in yet, so nothing says all is in or nothing waits.
     for (const deliveryConfirmed of [true, false]) {
-      const held = journalStatus({ ...caughtUp, deliveryConfirmed, holdsUncounted: true });
-      expect(held.lead).toEqual({ headline: t("windows.ui.connected"), lines: [] });
-      expect(held.pillKind).toBe("neutral");
+      for (const hasRefused of [false, true]) {
+        const held = journalStatus({ ...caughtUp, deliveryConfirmed, holdsUncounted: true, hasRefused });
+        expect(held.lead).toEqual({ headline: t("windows.ui.connected"), lines: [] });
+        expect(held.pillKind).toBe("neutral");
+      }
     }
+
+    // Refused or failed-for-good items stay quiet on connected without claiming caught up.
+    const refusedQuiet = journalStatus({ ...caughtUp, deliveryConfirmed: true, hasRefused: true });
+    expect(refusedQuiet.pillKind).toBe("connected");
+    expect(refusedQuiet.pill).toBe(t("windows.ui.connected"));
+    expect(refusedQuiet.lead).toEqual({
+      headline: t("windows.ui.connected"),
+      lines: [t("windows.ui.nothingwaitingtosync")],
+    });
+
+    // Clearing hasRefused restores caught up when delivery is confirmed and nothing is kept back.
+    const restored = journalStatus({ ...caughtUp, deliveryConfirmed: true, hasRefused: false });
+    expect(restored.pillKind).toBe("connected");
+    expect(restored.lead).toEqual({
+      headline: t("windows.ui.allcaughtup"),
+      lines: [t("windows.ui.everythingisinyourjournal")],
+    });
 
     const waiting = journalStatus({ ...caughtUp, offline: true, waiting: 4 }).lead;
     expect(waiting.headline).toBe(journalStatus({ ...caughtUp, offline: true, waiting: 4 }).pill);

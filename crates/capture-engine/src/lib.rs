@@ -2331,6 +2331,8 @@ where
             // Sync-status overlay fields computed by the app's health loop are app-owned;
             // carry them forward so engine ticks never reset them before the next overlay pass.
             dump.sync.other_waiting = shared.sync.other_waiting;
+            dump.sync.holds_uncounted = shared.sync.holds_uncounted;
+            dump.sync.has_refused = shared.sync.has_refused;
             dump.sync.waiting_sources = shared.sync.waiting_sources.clone();
             dump.sync.actively_transferring = shared.sync.actively_transferring;
             dump.sync.syncing_lingers = shared.sync.syncing_lingers;
@@ -4380,6 +4382,8 @@ mod tests {
         {
             let mut h = handle.lock().unwrap();
             h.sync.other_waiting = 3;
+            h.sync.holds_uncounted = true;
+            h.sync.has_refused = true;
             h.sync.waiting_sources = vec!["screen".into(), "browsers".into()];
             h.sync.actively_transferring = true;
             h.sync.syncing_lingers = true;
@@ -4387,6 +4391,8 @@ mod tests {
         engine.refresh_health();
         let after = handle.lock().unwrap().clone();
         assert_eq!(after.sync.other_waiting, 3);
+        assert!(after.sync.holds_uncounted);
+        assert!(after.sync.has_refused);
         assert_eq!(after.sync.waiting_sources, vec!["screen", "browsers"]);
         assert!(after.sync.actively_transferring);
         assert!(after.sync.syncing_lingers);

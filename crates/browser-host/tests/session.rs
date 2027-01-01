@@ -1438,7 +1438,7 @@ async fn reopen_custody_clears_local_io_failed_reconciles_counters_and_wakes_upl
 }
 
 #[tokio::test]
-async fn sealed_waiting_keeps_count_on_relay_unavailable_and_zeros_on_journal_rejected() {
+async fn sealed_waiting_keeps_count_on_journal_rejected_and_excludes_refused_and_local_io() {
     let rig = rig(false);
     rig.hub.update_gates(paired(JOURNAL_A));
     let (mut c, ack) = handshake(&rig.hub, "chrome", "production").await;
@@ -1463,12 +1463,28 @@ async fn sealed_waiting_keeps_count_on_relay_unavailable_and_zeros_on_journal_re
 
     rig.hub.set_delivery_failure(Some("relay_unavailable"));
     assert_eq!(rig.hub.status().sealed_waiting, 2);
+    assert!(!rig.hub.status().has_refused);
 
+    // Whole-journal rejection without refusing specific pages keeps them counted as waiting.
     rig.hub.set_delivery_failure(Some("journal_rejected"));
-    assert_eq!(rig.hub.status().sealed_waiting, 0);
+    assert_eq!(rig.hub.status().sealed_waiting, 2);
+    assert!(!rig.hub.status().has_refused);
 
-    // Filling custody (`queue_full`) masks top-level `failure` with `"queue_full"`,
-    // but `delivery_failure` remains `"journal_rejected"` so `sealed_waiting` stays 0.
+    // Refusing one specific period subtracts only that period and sets has_refused.
+    rig.hub.set_refused(rig.hub.outbox().first());
+    assert_eq!(rig.hub.status().sealed_waiting, 1);
+    assert!(rig.hub.status().removable);
+    assert!(rig.hub.status().has_refused);
+
+    // Local IO failure zeroes sealed_waiting and sets has_refused.
+    rig.hub.set_refused(None);
+    rig.hub.set_delivery_failure(Some("local_io"));
+    assert_eq!(rig.hub.status().sealed_waiting, 0);
+    assert!(rig.hub.status().has_refused);
+
+    // Filling custody (`queue_full`) masks top-level `failure` with `"queue_full"`:
+    // whole-journal `journal_rejected` keeps sealed_waiting counted, while `local_io`
+    // and per-period refusal still zero/exclude waiting and set `has_refused`.
     let dir2 = tempfile::tempdir().unwrap();
     let clock2 = Arc::new(AtomicU64::new(T0));
     let c2_clk = Arc::clone(&clock2);
@@ -1521,5 +1537,16 @@ async fn sealed_waiting_keeps_count_on_relay_unavailable_and_zeros_on_journal_re
     assert_eq!(hub2.status().sealed_waiting, 1);
     hub2.set_delivery_failure(Some("journal_rejected"));
     assert_eq!(hub2.status().failure, Some("queue_full"));
+    assert_eq!(hub2.status().sealed_waiting, 1);
+    assert!(!hub2.status().has_refused);
+    hub2.set_delivery_failure(Some("local_io"));
+    assert_eq!(hub2.status().failure, Some("queue_full"));
+    assert!(hub2.status().local_io_failed);
     assert_eq!(hub2.status().sealed_waiting, 0);
+    assert!(hub2.status().has_refused);
+    hub2.set_delivery_failure(None);
+    hub2.set_refused(hub2.outbox().first());
+    assert_eq!(hub2.status().sealed_waiting, 0);
+    assert!(hub2.status().removable);
+    assert!(hub2.status().has_refused);
 }

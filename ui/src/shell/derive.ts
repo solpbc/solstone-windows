@@ -986,6 +986,8 @@ export type JournalPillInput = {
   deliveryConfirmed: boolean;
   /** A source keeps something the waiting count leaves out, because it can't be sent yet. */
   holdsUncounted?: boolean;
+  /** A source holds a refused or failed-for-good item that stays on this PC. */
+  hasRefused?: boolean;
 };
 
 export type JournalPillKind = "connected" | "syncing" | "waiting" | "review" | "neutral";
@@ -1138,7 +1140,7 @@ export function journalStatus(input: JournalPillInput): {
   }
   // Connected, and nothing more: something is here that hasn't gone in.
   if (input.holdsUncounted) return result("neutral", t("windows.ui.connected"));
-  return result("connected", t("windows.ui.connected"), input.deliveryConfirmed
+  return result("connected", t("windows.ui.connected"), input.deliveryConfirmed && !input.hasRefused
     ? { headline: t("windows.ui.allcaughtup"), lines: [t("windows.ui.everythingisinyourjournal")] }
     : { headline: t("windows.ui.connected"), lines: [t("windows.ui.nothingwaitingtosync")] });
 }

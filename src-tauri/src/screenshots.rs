@@ -263,6 +263,20 @@ pub(crate) fn holds_back_from_status(status: &screenshots_source::Status) -> boo
             ))
 }
 
+/// Refused or unreadable screenshots stay on this PC while the source is active.
+pub fn has_refused() -> bool {
+    handle()
+        .and_then(ScreenshotsHandle::status)
+        .is_some_and(|status| has_refused_from_status(&status))
+}
+
+pub(crate) fn has_refused_from_status(status: &screenshots_source::Status) -> bool {
+    !matches!(
+        status.state,
+        ScreenshotsState::Off | ScreenshotsState::NotSetUp | ScreenshotsState::NoFolder
+    ) && (status.cant_come_in > 0 || status.unreadable > 0)
+}
+
 fn handle() -> Option<&'static ScreenshotsHandle> {
     HANDLE.get()
 }
@@ -444,5 +458,33 @@ mod tests {
             sealed_waiting_from_status(&mk(ScreenshotsState::NoFolder, false, 4)),
             0
         );
+
+        // has_refused_from_status counts cant_come_in and unreadable only when active.
+        for active_state in [
+            ScreenshotsState::On,
+            ScreenshotsState::BringingIn,
+            ScreenshotsState::Paused,
+            ScreenshotsState::Choosing,
+            ScreenshotsState::FolderMissing,
+            ScreenshotsState::FolderUnreadable,
+        ] {
+            let mut s = mk(active_state, false, 0);
+            assert!(!has_refused_from_status(&s));
+            s.cant_come_in = 1;
+            assert!(has_refused_from_status(&s));
+            s.cant_come_in = 0;
+            s.unreadable = 1;
+            assert!(has_refused_from_status(&s));
+        }
+        for inactive_state in [
+            ScreenshotsState::Off,
+            ScreenshotsState::NotSetUp,
+            ScreenshotsState::NoFolder,
+        ] {
+            let mut s = mk(inactive_state, false, 0);
+            s.cant_come_in = 2;
+            s.unreadable = 3;
+            assert!(!has_refused_from_status(&s));
+        }
     }
 }

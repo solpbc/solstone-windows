@@ -269,26 +269,66 @@ fn takeout_photos_phase_needs_attention(phase: &Value) -> bool {
     }
 }
 
-pub(crate) fn takeout_photos_phase_waiting(phase: &Value) -> u64 {
-    if phase.get("kind").and_then(Value::as_str) != Some("transferring") {
-        return 0;
-    }
-    phase
-        .get("pending_to_deliver")
-        .and_then(Value::as_u64)
-        .unwrap_or(0)
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TakeoutPhotosStatus {
+    pub waiting: u64,
+    pub holds_back: bool,
+    pub has_refused: bool,
 }
 
-/// Sealed items queued to transfer for an active Takeout Photos session.
-pub fn takeout_photos_waiting() -> u64 {
+pub(crate) fn takeout_photos_phase_status(phase: &Value) -> TakeoutPhotosStatus {
+    let kind = phase.get("kind").and_then(Value::as_str);
+    let reason = phase.get("reason").and_then(Value::as_str);
+    let waiting = if kind == Some("transferring") {
+        phase
+            .get("pending_to_deliver")
+            .and_then(Value::as_u64)
+            .unwrap_or(0)
+    } else {
+        0
+    };
+    let has_refused =
+        kind == Some("failed") && !matches!(reason, Some("no_photos" | "journal_unsupported"));
+    let holds_back = match kind {
+        Some("interrupted")
+            if phase.get("stage_before_interrupt").and_then(Value::as_str)
+                == Some("transferring")
+                && phase
+                    .get("auto_resumes_when_online")
+                    .and_then(Value::as_bool)
+                    != Some(true) =>
+        {
+            if let Some(remaining) = phase.get("remaining_count").and_then(Value::as_u64) {
+                remaining > 0
+            } else if let Some(chosen_total) = phase.get("chosen_total").and_then(Value::as_u64) {
+                let received = phase
+                    .get("received_count")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0);
+                chosen_total > received
+            } else {
+                true
+            }
+        }
+        _ => false,
+    };
+    TakeoutPhotosStatus {
+        waiting,
+        holds_back,
+        has_refused,
+    }
+}
+
+/// Active Takeout Photos waiting count, held-back state, and refusal state parsed once.
+pub fn takeout_photos_status() -> TakeoutPhotosStatus {
     let guard = PHOTOS.lock().unwrap();
     let Some(p) = guard.as_ref().filter(|p| active() && p.session.valid()) else {
-        return 0;
+        return TakeoutPhotosStatus::default();
     };
     let Some(controller) = p.controller.as_ref() else {
-        return 0;
+        return TakeoutPhotosStatus::default();
     };
-    takeout_photos_phase_waiting(&controller.state())
+    takeout_photos_phase_status(&controller.state())
 }
 
 /// True when Takeout Photos has an active valid session whose current phase
@@ -1231,10 +1271,14 @@ mod tests {
     }
 
     #[test]
-    fn takeout_photos_phase_waiting_counts_transferring_pending_only() {
+    fn takeout_photos_phase_status_tracks_waiting_holds_back_and_has_refused() {
         assert_eq!(
-            takeout_photos_phase_waiting(&json!({"kind": "transferring", "pending_to_deliver": 5})),
-            5
+            takeout_photos_phase_status(&json!({"kind": "transferring", "pending_to_deliver": 5})),
+            TakeoutPhotosStatus {
+                waiting: 5,
+                holds_back: false,
+                has_refused: false,
+            }
         );
         for non_transferring in [
             json!({"kind": "idle", "pending_to_deliver": 5}),
@@ -1246,9 +1290,119 @@ mod tests {
             json!({"kind": "transferring"}),
         ] {
             assert_eq!(
-                takeout_photos_phase_waiting(&non_transferring),
+                takeout_photos_phase_status(&non_transferring).waiting,
                 0,
                 "expected 0 for {non_transferring}"
+            );
+        }
+
+        // app_restarted checkpoint omits remaining_count and chosen_total -> fails closed to holds_back.
+        assert_eq!(
+            takeout_photos_phase_status(&json!({
+                "kind": "interrupted",
+                "stage_before_interrupt": "transferring",
+                "reason": "app_restarted",
+                "auto_resumes_when_online": false
+            })),
+            TakeoutPhotosStatus {
+                waiting: 0,
+                holds_back: true,
+                has_refused: false,
+            }
+        );
+        // Explicit remaining_count: 0 clears holds_back; > 0 holds back.
+        assert!(
+            !takeout_photos_phase_status(&json!({
+                "kind": "interrupted",
+                "stage_before_interrupt": "transferring",
+                "reason": "source_changed",
+                "remaining_count": 0,
+                "auto_resumes_when_online": false
+            }))
+            .holds_back
+        );
+        assert!(
+            takeout_photos_phase_status(&json!({
+                "kind": "interrupted",
+                "stage_before_interrupt": "transferring",
+                "reason": "source_changed",
+                "remaining_count": 2,
+                "auto_resumes_when_online": false
+            }))
+            .holds_back
+        );
+        // Falls back to chosen_total vs received_count (NOT done_total).
+        assert!(
+            !takeout_photos_phase_status(&json!({
+                "kind": "interrupted",
+                "stage_before_interrupt": "transferring",
+                "chosen_total": 4,
+                "received_count": 4,
+                "auto_resumes_when_online": false
+            }))
+            .holds_back
+        );
+        assert!(
+            takeout_photos_phase_status(&json!({
+                "kind": "interrupted",
+                "stage_before_interrupt": "transferring",
+                "chosen_total": 4,
+                "received_count": 2,
+                "auto_resumes_when_online": false
+            }))
+            .holds_back
+        );
+        assert!(
+            takeout_photos_phase_status(&json!({
+                "kind": "interrupted",
+                "stage_before_interrupt": "transferring",
+                "chosen_total": 4,
+                "done_total": 4,
+                "auto_resumes_when_online": false
+            }))
+            .holds_back
+        );
+        // Auto-resuming or scanning interrupts do not hold back.
+        assert!(
+            !takeout_photos_phase_status(&json!({
+                "kind": "interrupted",
+                "stage_before_interrupt": "transferring",
+                "reason": "journal_offline",
+                "auto_resumes_when_online": true
+            }))
+            .holds_back
+        );
+        assert!(
+            !takeout_photos_phase_status(&json!({
+                "kind": "interrupted",
+                "stage_before_interrupt": "scanning",
+                "reason": "source_missing",
+                "auto_resumes_when_online": false
+            }))
+            .holds_back
+        );
+
+        // Failed phases set has_refused except no_photos and journal_unsupported.
+        for refused in [
+            json!({"kind": "failed", "reason": "limit"}),
+            json!({"kind": "failed", "reason": "corrupt_archive"}),
+            json!({"kind": "failed", "reason": "other"}),
+            json!({"kind": "failed"}),
+        ] {
+            assert!(
+                takeout_photos_phase_status(&refused).has_refused,
+                "expected has_refused for {refused}"
+            );
+        }
+        for not_refused in [
+            json!({"kind": "failed", "reason": "no_photos"}),
+            json!({"kind": "failed", "reason": "journal_unsupported"}),
+            json!({"kind": "completed"}),
+            json!({"kind": "idle"}),
+        ] {
+            assert!(
+                !takeout_photos_phase_status(&not_refused).has_refused,
+                "expected !has_refused for {not_refused}"
             );
         }
     }

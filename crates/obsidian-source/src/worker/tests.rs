@@ -1121,3 +1121,86 @@ async fn quitting_doesnt_wait_on_an_upload() {
     assert!(asked.elapsed() < Duration::from_secs(1));
     assert!(is_saved_on(&f.temp, &f.clock));
 }
+
+#[tokio::test]
+async fn has_refused_tracks_aside_and_too_large_notifies_and_clears_when_off() {
+    let mut f = fixture();
+    write_note(&f.vault, "a.md", "alpha", T0 - 7_200_000);
+    f.journal
+        .answers
+        .lock()
+        .unwrap()
+        .push_back(DeliveryResult::Answer(Answer::Invalid));
+
+    let mut changes = f.handle.status_changes();
+    changes.borrow_and_update();
+
+    turn_on(&mut f).await;
+    f.worker.step().await;
+    let doc = state(&f);
+    assert_eq!(doc.status.state, State::On);
+    assert_eq!(doc.status.aside_count, 1);
+    assert!(f.handle.has_refused());
+    assert!(changes.has_changed().unwrap());
+
+    // restart_send while on restores aside/ into the outbox and clears has_refused.
+    changes.borrow_and_update();
+    f.handle.restart_send();
+    f.worker.restart_if_asked().await;
+    assert_eq!(state(&f).status.aside_count, 0);
+    assert!(!f.handle.has_refused());
+    assert!(changes.has_changed().unwrap());
+
+    // Refusing the restored note again sets aside_count = 1 and has_refused = true.
+    f.journal
+        .answers
+        .lock()
+        .unwrap()
+        .push_back(DeliveryResult::Answer(Answer::Invalid));
+    changes.borrow_and_update();
+    steps_until_quiet(&mut f).await;
+    assert_eq!(state(&f).status.aside_count, 1);
+    assert!(f.handle.has_refused());
+    assert!(changes.has_changed().unwrap());
+
+    // Turning off clears has_refused even while the refused file sits in aside/.
+    changes.borrow_and_update();
+    let (reply, answer) = oneshot::channel();
+    f.worker.handle(Command::TurnOff(reply)).await;
+    assert_eq!(answer.await.unwrap().status.state, State::Off);
+    assert!(!f.handle.has_refused());
+    assert!(changes.has_changed().unwrap());
+
+    // Turning back on restores aside/ back into outbox and delivers it cleanly.
+    turn_on(&mut f).await;
+    assert_eq!(state(&f).status.aside_count, 0);
+    assert!(!f.handle.has_refused());
+    steps_until_quiet(&mut f).await;
+    assert!(!f.handle.has_refused());
+
+    // A note over MAX_NOTE_BYTES sets too_large > 0 -> has_refused == true and notifies.
+    changes.borrow_and_update();
+    write_note(
+        &f.vault,
+        "huge.md",
+        &"x".repeat(solstone_vault::MAX_NOTE_BYTES + 1),
+        T0 - 60_000,
+    );
+    f.worker.next_scan.defer(Duration::ZERO);
+    f.worker.step().await;
+    let big_doc = state(&f);
+    assert_eq!(big_doc.status.too_large, 1);
+    assert!(f.handle.has_refused());
+    assert!(changes.has_changed().unwrap());
+
+    // Removing the oversized note clears too_large and has_refused and notifies.
+    changes.borrow_and_update();
+    fs::remove_file(f.vault.join("huge.md")).unwrap();
+    f.clock.fetch_add(120_000, Ordering::SeqCst);
+    f.worker.next_scan.defer(Duration::ZERO);
+    f.worker.step().await;
+    let cleared = state(&f);
+    assert_eq!(cleared.status.too_large, 0);
+    assert!(!f.handle.has_refused());
+    assert!(changes.has_changed().unwrap());
+}

@@ -24,11 +24,49 @@ use pl_transport_win::{ObserverClient, TransportError};
 use tauri::Manager;
 use tokio::sync::Notify;
 
+type AgentSessionsSnapshot = ([(&'static str, u64); 2], Vec<(&'static str, &'static str)>);
+
 static HANDLE: OnceLock<ObsidianHandle> = OnceLock::new();
 static SESSIONS_WAKE: OnceLock<Arc<Notify>> = OnceLock::new();
+static SESSIONS_CHANGES: OnceLock<tokio::sync::watch::Sender<u64>> = OnceLock::new();
+static LAST_SESSIONS_SNAPSHOT: OnceLock<Mutex<Option<AgentSessionsSnapshot>>> = OnceLock::new();
 
 fn sessions_wake_handle() -> Arc<Notify> {
     Arc::clone(SESSIONS_WAKE.get_or_init(|| Arc::new(Notify::new())))
+}
+
+fn sessions_changes_tx() -> &'static tokio::sync::watch::Sender<u64> {
+    SESSIONS_CHANGES.get_or_init(|| tokio::sync::watch::channel(0u64).0)
+}
+
+/// Monotonic revision counter ticking whenever coding-agent waiting counts or
+/// declarations change across a session dispatch.
+pub fn sessions_changes() -> tokio::sync::watch::Receiver<u64> {
+    sessions_changes_tx().subscribe()
+}
+
+fn publish_sessions_snapshot(
+    slot: &Mutex<Option<AgentSessionsSnapshot>>,
+    tx: &tokio::sync::watch::Sender<u64>,
+    snapshot: AgentSessionsSnapshot,
+) -> bool {
+    let mut last = slot.lock().unwrap_or_else(|p| p.into_inner());
+    if last.as_ref() == Some(&snapshot) {
+        return false;
+    }
+    *last = Some(snapshot);
+    drop(last);
+    tx.send_modify(|n| *n = n.wrapping_add(1));
+    true
+}
+
+fn notify_sessions_if_changed() {
+    let slot = LAST_SESSIONS_SNAPSHOT.get_or_init(|| Mutex::new(None));
+    let snapshot = (
+        solstone_agent_sessions::waiting(),
+        solstone_agent_sessions::declarations(false),
+    );
+    publish_sessions_snapshot(slot, sessions_changes_tx(), snapshot);
 }
 
 /// Wake the coding-sessions background worker immediately (permit-retaining so
@@ -233,7 +271,14 @@ pub(crate) async fn sessions(
 ) -> Result<serde_json::Value, String> {
     let action = action.to_owned();
     tauri::async_runtime::spawn_blocking(move || {
-        solstone_agent_sessions::dispatch(&platform_win::local_data_root(), &action, &agent, &token)
+        let result = solstone_agent_sessions::dispatch(
+            &platform_win::local_data_root(),
+            &action,
+            &agent,
+            &token,
+        );
+        notify_sessions_if_changed();
+        result
     })
     .await
     .ok()
@@ -718,6 +763,11 @@ pub fn sealed_waiting() -> u64 {
 /// Notes are kept here that the waiting count leaves out.
 pub fn holds_back() -> bool {
     handle().is_some_and(ObsidianHandle::holds_back)
+}
+
+/// Refused or oversized vault notes stay on this PC while the source is on.
+pub fn has_refused() -> bool {
+    handle().is_some_and(ObsidianHandle::has_refused)
 }
 
 fn handle() -> Option<&'static ObsidianHandle> {
@@ -1792,5 +1842,51 @@ mod tests {
             "claude_code": { "enabled": false, "busy": false, "pending": 0, "error": true },
             "codex": { "enabled": false, "busy": false, "pending": 0, "error": false },
         })
+    }
+
+    #[test]
+    fn sessions_snapshot_notifies_only_when_waiting_or_declarations_change() {
+        let slot = Mutex::new(None);
+        let (tx, mut rx) = tokio::sync::watch::channel(0u64);
+        rx.borrow_and_update();
+
+        let idle = ([("claude_code", 0), ("codex", 0)], vec![]);
+        assert!(publish_sessions_snapshot(&slot, &tx, idle.clone()));
+        assert!(rx.has_changed().unwrap());
+        rx.borrow_and_update();
+
+        // Identical snapshot does not tick the watch channel.
+        assert!(!publish_sessions_snapshot(&slot, &tx, idle));
+        assert!(!rx.has_changed().unwrap());
+
+        // Waiting count change ticks.
+        let waiting = (
+            [("claude_code", 2), ("codex", 0)],
+            vec![("claude_code", "on")],
+        );
+        assert!(publish_sessions_snapshot(&slot, &tx, waiting));
+        assert!(rx.has_changed().unwrap());
+        rx.borrow_and_update();
+
+        // Declaration flipping to needs_attention with waiting == 0 ticks.
+        let refused = (
+            [("claude_code", 0), ("codex", 0)],
+            vec![("claude_code", "needs_attention")],
+        );
+        assert!(publish_sessions_snapshot(&slot, &tx, refused.clone()));
+        assert!(rx.has_changed().unwrap());
+        rx.borrow_and_update();
+
+        // Repeating the same needs_attention snapshot does not tick.
+        assert!(!publish_sessions_snapshot(&slot, &tx, refused));
+        assert!(!rx.has_changed().unwrap());
+
+        // Clearing needs_attention ticks again.
+        let cleared = (
+            [("claude_code", 0), ("codex", 0)],
+            vec![("claude_code", "on")],
+        );
+        assert!(publish_sessions_snapshot(&slot, &tx, cleared));
+        assert!(rx.has_changed().unwrap());
     }
 }

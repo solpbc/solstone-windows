@@ -46,6 +46,8 @@ function deskDump(overrides: {
   imports_waiting?: number;
   imports_ready_to_review?: number;
   imports_need_owner?: boolean;
+  has_refused?: boolean;
+  holds_uncounted?: boolean;
 } = {}) {
   const base = observingDump();
   const phase = overrides.phase ?? "paired";
@@ -63,6 +65,8 @@ function deskDump(overrides: {
       imports_waiting: overrides.imports_waiting ?? 0,
       imports_ready_to_review: overrides.imports_ready_to_review ?? 0,
       imports_need_owner: overrides.imports_need_owner ?? false,
+      has_refused: overrides.has_refused ?? Boolean(overrides.imports_need_owner),
+      holds_uncounted: overrides.holds_uncounted ?? false,
     },
     setup: {
       sequence_enabled: true,
@@ -808,7 +812,8 @@ describe("import OX WebView2 UI, focus, and accessibility", () => {
     expect(document.querySelector(".desk-lead-headline")?.textContent).toBe("2 imports ready to review");
     expect(document.querySelector(".desk-lead-line")?.textContent).toBe("open import to review and start.");
 
-    // Import fault belongs on the import tile, not duplicated onto Status.
+    // Import fault stays on the import tile without a fault line on Status,
+    // and Status stays quiet on connected rather than claiming caught up.
     const attnDump = deskDump({ imports_need_owner: true, imports_waiting: 0 });
     app.__test__.setHealth(attnDump);
     app.__test__.setImport(
@@ -820,23 +825,63 @@ describe("import OX WebView2 UI, focus, and accessibility", () => {
     app.__test__.renderSettings(attnDump);
 
     const attnPill = document.querySelector<HTMLButtonElement>(".desk-pill")!;
+    expect(attnPill.textContent).toBe(t("windows.ui.connected"));
     expect(attnPill.dataset.connected).toBe("true");
-    expect(document.querySelector(".desk-lead-headline")?.textContent).toBe("all caught up");
+    expect(attnPill.dataset.pillKind).toBeUndefined();
+    expect(document.querySelector(".desk-lead-headline")?.textContent).toBe(
+      t("windows.ui.connected"),
+    );
+    expect(document.querySelector(".desk-lead-line")?.textContent).toBe(
+      t("windows.ui.nothingwaitingtosync"),
+    );
+
+    // has_refused alone (no import fault) keeps green connected + nothing waiting to sync.
+    const refusedOnlyDump = deskDump({ has_refused: true, imports_need_owner: false, imports_waiting: 0 });
+    app.__test__.setHealth(refusedOnlyDump);
+    app.__test__.setImport(importDoc());
+    app.__test__.renderSettings(refusedOnlyDump);
+    const refusedPill = document.querySelector<HTMLButtonElement>(".desk-pill")!;
+    expect(refusedPill.textContent).toBe(t("windows.ui.connected"));
+    expect(refusedPill.dataset.connected).toBe("true");
+    expect(refusedPill.dataset.pillKind).toBeUndefined();
+    expect(document.querySelector(".desk-lead-headline")?.textContent).toBe(
+      t("windows.ui.connected"),
+    );
+    expect(document.querySelector(".desk-lead-line")?.textContent).toBe(
+      t("windows.ui.nothingwaitingtosync"),
+    );
+
+    // holds_uncounted outranks has_refused: neutral hollow dot, bare connected, no second line.
+    app.__test__.renderSettings(deskDump({ has_refused: true, holds_uncounted: true }));
+    const keptOverRefusedPill = document.querySelector<HTMLButtonElement>(".desk-pill")!;
+    expect(keptOverRefusedPill.textContent).toBe(t("windows.ui.connected"));
+    expect(keptOverRefusedPill.dataset.connected).toBeUndefined();
+    expect(keptOverRefusedPill.dataset.pillKind).toBeUndefined();
+    expect(document.querySelector(".desk-lead-headline")?.textContent).toBe(
+      t("windows.ui.connected"),
+    );
+    expect(document.querySelector(".desk-lead-line")).toBeNull();
 
     // The status reading reaches the page: nothing gone in, no caught-up claim.
     const firstDump = deskDump({ imports_need_owner: false, imports_waiting: 0 });
     const firstSync = { ...firstDump.sync, delivery_confirmed: false };
     app.__test__.setImport(importDoc());
     app.__test__.renderSettings({ ...firstDump, sync: firstSync });
-    expect(document.querySelector(".desk-lead-headline")?.textContent).toBe("connected");
-    expect(document.querySelector(".desk-lead-line")?.textContent).toBe("nothing waiting to sync");
+    expect(document.querySelector(".desk-lead-headline")?.textContent).toBe(
+      t("windows.ui.connected"),
+    );
+    expect(document.querySelector(".desk-lead-line")?.textContent).toBe(
+      t("windows.ui.nothingwaitingtosync"),
+    );
 
     // Something a source keeps back: only "connected", and the dot isn't green.
     app.__test__.renderSettings({ ...firstDump, sync: { ...firstDump.sync, holds_uncounted: true } });
     const keptPill = document.querySelector<HTMLButtonElement>(".desk-pill")!;
-    expect(keptPill.textContent).toBe("connected");
+    expect(keptPill.textContent).toBe(t("windows.ui.connected"));
     expect(keptPill.dataset.connected).toBeUndefined();
-    expect(document.querySelector(".desk-lead-headline")?.textContent).toBe("connected");
+    expect(document.querySelector(".desk-lead-headline")?.textContent).toBe(
+      t("windows.ui.connected"),
+    );
     expect(document.querySelector(".desk-lead-line")).toBeNull();
 
     // Held imports (journal update or auth block) keep pill neutral and never claim caught up.

@@ -1765,3 +1765,198 @@ async fn an_off_chosen_during_a_send_that_outlasts_quitting_is_saved() {
     assert!(asked.elapsed() < Duration::from_secs(4));
     assert!(!Ledger::load(&f.dir).unwrap().enabled);
 }
+
+#[tokio::test]
+async fn refused_and_unreadable_clear_on_delete_replace_turn_off_confirm_and_restart_setup() {
+    // 1. Delete clears Refused and advances status_changes; unsettled mid-write and
+    //    OneDrive cloud-only placeholders at the same path do NOT false-clear Refused.
+    {
+        let mut f = fixture();
+        shot_in(&f, OWN, "bad.heic", b"BAD".to_vec(), DAY);
+        turn_on(&mut f).await;
+        confirm(&mut f, Span::ThirtyDays).await;
+
+        let mut changes = f.handle.status_changes();
+        changes.borrow_and_update();
+        look(&mut f).await;
+        assert_eq!(status(&f).cant_come_in, 1);
+        assert!(changes.has_changed().unwrap());
+
+        // Mid-write unsettled file at the same path must keep Refused.
+        shot_in(&f, OWN, "bad.heic", png("partial"), 500);
+        look(&mut f).await;
+        assert_eq!(status(&f).cant_come_in, 1);
+
+        // OneDrive cloud-only placeholder at the same path must keep Refused.
+        f.fs.put(
+            OWN,
+            "bad.heic",
+            File {
+                bytes: b"BAD".to_vec(),
+                modified_ms: NOW - DAY,
+                created_ms: Some(NOW - DAY),
+                cloud_only: true,
+                ..File::default()
+            },
+        );
+        look(&mut f).await;
+        assert_eq!(status(&f).cant_come_in, 1);
+
+        // Deleting the file clears Refused and advances status_changes.
+        changes.borrow_and_update();
+        f.fs.remove(OWN, "bad.heic");
+        look(&mut f).await;
+        assert_eq!(status(&f).cant_come_in, 0);
+        assert!(changes.has_changed().unwrap());
+    }
+
+    // 2. Replacing a refused file in place with a different readable file clears Refused
+    //    and delivers the replacement.
+    {
+        let mut f = fixture();
+        shot_in(&f, OWN, "shot.png", png("refused-by-journal"), DAY);
+        turn_on(&mut f).await;
+        confirm(&mut f, Span::ThirtyDays).await;
+        f.journal
+            .answers
+            .lock()
+            .unwrap()
+            .push_back(Delivery::Answered {
+                http_status: 400,
+                status: None,
+                reason_code: Some("screenshot_invalid".into()),
+            });
+        look(&mut f).await;
+        assert_eq!(status(&f).cant_come_in, 1);
+        assert_eq!(f.journal.count(), 1);
+
+        let mut changes = f.handle.status_changes();
+        changes.borrow_and_update();
+        shot_in(&f, OWN, "shot.png", png("fixed-replacement"), MINUTE);
+        look(&mut f).await;
+        assert_eq!(status(&f).cant_come_in, 0);
+        assert_eq!(f.journal.count(), 2);
+        assert!(changes.has_changed().unwrap());
+    }
+
+    // 3. Hydrated `cloud:<path>` Prepared::Refused (file_hash: None) stays Refused
+    //    without looping or double-counting count_taken, and still clears when replaced/deleted.
+    {
+        let mut f = fixture();
+        f.fs.put(
+            OWN,
+            "cloud-bad.heic",
+            File {
+                bytes: b"BAD".to_vec(),
+                modified_ms: NOW - DAY,
+                created_ms: Some(NOW - DAY),
+                cloud_only: true,
+                ..File::default()
+            },
+        );
+        turn_on(&mut f).await;
+        confirm(&mut f, Span::ThirtyDays).await;
+        look(&mut f).await;
+        assert_eq!(status(&f).cant_come_in, 1);
+        assert_eq!(f.fs.conversions.load(Ordering::SeqCst), 1);
+        assert_eq!(f.counters.screenshot_count(), 0);
+
+        // Simulate OneDrive hydrating the same refused file in place.
+        f.fs.files
+            .lock()
+            .unwrap()
+            .get_mut(&(OWN.to_string(), "cloud-bad.heic".to_string()))
+            .unwrap()
+            .cloud_only = false;
+        look(&mut f).await;
+        look(&mut f).await;
+        assert_eq!(status(&f).cant_come_in, 1);
+        assert_eq!(outcomes(&f), [Outcome::Refused]);
+        assert_eq!(
+            f.fs.conversions.load(Ordering::SeqCst),
+            1,
+            "hydrated refused cloud item must not loop prepare/convert"
+        );
+        assert_eq!(
+            f.counters.screenshot_count(),
+            0,
+            "hydrated refused cloud item must not increment count_taken"
+        );
+
+        // Replacing the hydrated file with a valid file clears Refused and delivers.
+        shot_in(&f, OWN, "cloud-bad.heic", b"GOOD".to_vec(), MINUTE);
+        look(&mut f).await;
+        assert_eq!(status(&f).cant_come_in, 0);
+        assert_eq!(f.journal.count(), 1);
+    }
+
+    // 4. turn_off() -> turn_on() -> confirm(Span::Nothing) clears out-of-span Refused and Unreadable.
+    {
+        let mut f = fixture();
+        shot_in(&f, OWN, "old-bad.heic", b"BAD".to_vec(), 2 * DAY);
+        f.fs.put(
+            OWN,
+            "old-locked.png",
+            File {
+                bytes: png("locked"),
+                modified_ms: NOW - 2 * DAY,
+                created_ms: Some(NOW - 2 * DAY),
+                unreadable: true,
+                ..File::default()
+            },
+        );
+        turn_on(&mut f).await;
+        confirm(&mut f, Span::ThirtyDays).await;
+        look(&mut f).await;
+        assert_eq!(status(&f).cant_come_in, 1);
+        assert_eq!(status(&f).unreadable, 1);
+
+        call(&mut f, Command::TurnOff).await;
+        turn_on(&mut f).await;
+        confirm(&mut f, Span::Nothing).await;
+        look(&mut f).await;
+        assert_eq!(status(&f).cant_come_in, 0);
+        assert_eq!(status(&f).unreadable, 0);
+    }
+
+    // 5. restart_setup() clears prior Refused and Unreadable so Journal A never poisons Journal B.
+    {
+        let mut f = fixture();
+        shot_in(&f, OWN, "refused-a.png", png("refused-on-a"), 2 * DAY);
+        f.fs.put(
+            OWN,
+            "locked-a.png",
+            File {
+                bytes: png("locked"),
+                modified_ms: NOW - 2 * DAY,
+                created_ms: Some(NOW - 2 * DAY),
+                unreadable: true,
+                ..File::default()
+            },
+        );
+        turn_on(&mut f).await;
+        confirm(&mut f, Span::ThirtyDays).await;
+        f.journal
+            .answers
+            .lock()
+            .unwrap()
+            .push_back(Delivery::Answered {
+                http_status: 400,
+                status: None,
+                reason_code: Some("screenshot_invalid".into()),
+            });
+        look(&mut f).await;
+        assert_eq!(status(&f).cant_come_in, 1);
+        assert_eq!(status(&f).unreadable, 1);
+
+        f.handle.restart_setup();
+        f.worker.restart_if_asked().await;
+        look(&mut f).await;
+        assert_eq!(status(&f).cant_come_in, 0);
+        assert_eq!(status(&f).unreadable, 0);
+        confirm(&mut f, Span::Nothing).await;
+        look(&mut f).await;
+        assert_eq!(status(&f).cant_come_in, 0);
+        assert_eq!(status(&f).unreadable, 0);
+    }
+}

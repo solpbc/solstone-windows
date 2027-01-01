@@ -264,7 +264,10 @@ fn current_status(dump: &crate::HealthDump) -> String {
                         counted("windows.pill.readytoreviewcount", count)
                     }
                     crate::ConnectedPillState::Connected
-                        if dump.sync.delivery_confirmed && !dump.sync.holds_uncounted =>
+                        if dump.sync.delivery_confirmed
+                            && !dump.sync.holds_uncounted
+                            && !dump.sync.has_refused
+                            && !dump.sync.imports_need_owner =>
                     {
                         message("windows.tray.connectedallcaughtup", &[])
                     }
@@ -1668,6 +1671,14 @@ mod tests {
         );
         connected.sync.holds_uncounted = false;
 
+        // A refused or failed-for-good item stays on this PC, so connected is all it says.
+        connected.sync.has_refused = true;
+        assert_eq!(
+            menu_status_line(&connected),
+            crate::i18n::message("windows.ui.connected", &[])
+        );
+        connected.sync.has_refused = false;
+
         // A journal that has taken nothing in is connected, and no more.
         connected.sync.delivery_confirmed = false;
         assert_eq!(
@@ -1689,6 +1700,73 @@ mod tests {
         apply_frame_journal(&mut quiet, Some("frame"), Some("offline"), now);
         assert_eq!(quiet.sync.upload.pending_segments, 0);
         assert_eq!(menu_status_line(&quiet), "offline");
+    }
+
+    #[test]
+    fn menu_status_line_precedence_with_has_refused_and_sync_snapshot_serde_default() {
+        let mut base = dump_with(PairingPhase::Paired, Some(crate::JournalLink::Connected), 0);
+        base.sync.delivery_confirmed = true;
+        let caught_up = message("windows.tray.connectedallcaughtup", &[]);
+        let connected = message("windows.ui.connected", &[]);
+        assert_eq!(menu_status_line(&base), caught_up);
+
+        // Refused or unconfirmed delivery drops from caught up to bare connected.
+        let mut refused = base.clone();
+        refused.sync.has_refused = true;
+        assert_eq!(menu_status_line(&refused), connected);
+
+        // Ordinary import faults never claim caught up even before overlay runs.
+        let mut import_fault = base.clone();
+        import_fault.sync.imports_need_owner = true;
+        assert_eq!(menu_status_line(&import_fault), connected);
+
+        // holds_uncounted + has_refused stays bare connected in the tray.
+        let mut both_held = refused.clone();
+        both_held.sync.holds_uncounted = true;
+        assert_eq!(menu_status_line(&both_held), connected);
+
+        // Higher-priority states outrank both holds_uncounted and has_refused.
+        let mut with_review = both_held.clone();
+        with_review.sync.imports_ready_to_review = 2;
+        assert_eq!(
+            menu_status_line(&with_review),
+            counted("windows.pill.readytoreviewcount", 2)
+        );
+
+        let mut with_journal_hold = with_review.clone();
+        with_journal_hold.sync.imports_held_for_journal = true;
+        assert_eq!(
+            menu_status_line(&with_journal_hold),
+            message("windows.ui.waitingjournalupdate", &[])
+        );
+
+        let mut with_linger = with_journal_hold.clone();
+        with_linger.sync.syncing_lingers = true;
+        assert_eq!(
+            menu_status_line(&with_linger),
+            message("windows.ui.syncingtoyourjournal", &[])
+        );
+
+        let mut with_waiting = with_linger.clone();
+        with_waiting.sync.other_waiting = 3;
+        assert_eq!(
+            menu_status_line(&with_waiting),
+            counted("windows.tray.connectedwaitingcount", 3)
+        );
+
+        // SyncSnapshot serde round-trip defaults missing has_refused to false and preserves true.
+        let mut raw = serde_json::to_value(SyncSnapshot::default()).unwrap();
+        raw.as_object_mut().unwrap().remove("has_refused");
+        let decoded: SyncSnapshot = serde_json::from_value(raw).unwrap();
+        assert!(!decoded.has_refused);
+
+        let snap_true = SyncSnapshot {
+            has_refused: true,
+            ..Default::default()
+        };
+        let wire = serde_json::to_string(&snap_true).unwrap();
+        let round_trip: SyncSnapshot = serde_json::from_str(&wire).unwrap();
+        assert!(round_trip.has_refused);
     }
 
     #[test]

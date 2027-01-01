@@ -112,14 +112,17 @@ pub struct BrowserStatus {
     pub connected: Vec<ConnectedBrowser>,
     pub custody: CustodyStatus,
     pub stores: Vec<&'static str>,
-    /// Finalized pending periods genuinely queued to sync (zeroed on custody/IO
-    /// failure or `journal_rejected`, while keeping transient `relay_unavailable` counted).
+    /// Finalized pending periods genuinely queued to sync (zeroed on local
+    /// custody/IO failure, excluding any refused period).
     #[serde(default)]
     pub sealed_waiting: u64,
     /// Some pages can be discarded: the journal refused them, their saved copy
     /// is damaged, or an earlier discard of them did not finish. Never true for
     /// pages that are only waiting.
     pub removable: bool,
+    /// True when local custody/IO failed or some pages can be discarded.
+    #[serde(default)]
+    pub has_refused: bool,
 }
 
 pub type Clock = Box<dyn Fn() -> u64 + Send + Sync>;
@@ -459,7 +462,12 @@ impl Hub {
             let mut store = self.store();
             let mut refused = self.refused.lock().unwrap_or_else(|p| p.into_inner());
             let result = store.discard_refused(refused.as_deref(), now);
-            if result != Removal::Unfinished {
+            // A marked discard is finished from its marker, not from the refusal.
+            if !store
+                .outbox()
+                .iter()
+                .any(|e| Some(&e.period_id) == refused.as_ref())
+            {
                 *refused = None;
             }
             result
@@ -573,18 +581,7 @@ impl Hub {
                 .cmp(&b.brand)
                 .then(a.connected_at_ms.cmp(&b.connected_at_ms))
         });
-        let upload_failure = *self.failure.lock().unwrap_or_else(|p| p.into_inner());
-        let delivery_rejected =
-            custody.held_bytes > 0 && upload_failure == Some("journal_rejected");
-        let sealed_waiting = if custody.failed
-            || local_io_failed
-            || failure == Some("journal_rejected")
-            || delivery_rejected
-        {
-            0
-        } else {
-            custody.sealed_waiting
-        };
+        let local_fault = custody.failed || local_io_failed;
         let refused = self
             .refused
             .lock()
@@ -592,6 +589,13 @@ impl Hub {
             .is_some();
         // There is no period id only when the store could not be read.
         let removable = custody.discard_unfinished || (refused && custody.period_id.is_some());
+        let has_refused = removable || local_fault;
+        // A journal that turned a send down without refusing those pages leaves them waiting.
+        let sealed_waiting = if local_fault {
+            0
+        } else {
+            custody.sealed_waiting.saturating_sub(u64::from(refused))
+        };
         BrowserStatus {
             capture,
             delivery,
@@ -605,13 +609,19 @@ impl Hub {
                 .collect(),
             sealed_waiting,
             removable,
+            has_refused,
         }
     }
 
-    /// Count of finalized browser periods queued to sync, excluding custody/IO
-    /// failures and `journal_rejected` refusals.
+    /// Count of finalized browser periods queued to sync, excluding local
+    /// custody/IO failures and any refused period.
     pub fn sealed_waiting(&self) -> u64 {
         self.status().sealed_waiting
+    }
+
+    /// True when local custody/IO failed or some pages can be discarded.
+    pub fn has_refused(&self) -> bool {
+        self.status().has_refused
     }
 
     fn custody_status(&self, now: u64) -> CustodyStatus {
@@ -1968,5 +1978,124 @@ mod status_epoch_tests {
         assert!(!s4.local_io_failed);
         assert!(s4.custody.stale);
         assert_eq!(s4.custody.held_periods, 1);
+    }
+
+    #[test]
+    fn has_refused_tracks_removable_local_io_and_custody_failure() {
+        let t0 = 1_790_000_100_000u64;
+        let now = Arc::new(AtomicU64::new(t0));
+        let (dir, hub) = make_hub(Arc::clone(&now));
+        hub.update_gates(Gates {
+            pairing: Pairing::Paired {
+                identity: Some("dest-a".into()),
+            },
+            paused: false,
+            away: false,
+        });
+        assert!(!hub.has_refused());
+
+        let gen = hub.state_message("state", &hub.about.lock().unwrap())["destination_generation"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let b1 = snapshot_batch(
+            &gen,
+            &format!("{:032x}", 1),
+            t0 + 1,
+            "https://e.test/1",
+            "t1",
+        );
+        assert_eq!(hub.offer(&b1, "inst-1")["result"], "accepted");
+        now.store(t0 + 300_000, Ordering::SeqCst);
+        hub.tick();
+
+        let b2 = snapshot_batch(
+            &gen,
+            &format!("{:032x}", 2),
+            t0 + 300_001,
+            "https://e.test/2",
+            "t2",
+        );
+        assert_eq!(hub.offer(&b2, "inst-1")["result"], "accepted");
+        now.store(t0 + 600_000, Ordering::SeqCst);
+        hub.tick();
+        assert_eq!(hub.sealed_waiting(), 2);
+        assert!(!hub.has_refused());
+
+        // Transient relay_unavailable stays calm and keeps sealed_waiting counted.
+        hub.set_delivery_failure(Some("relay_unavailable"));
+        assert!(!hub.has_refused());
+        assert_eq!(hub.sealed_waiting(), 2);
+
+        // Whole-journal rejection without refusing specific pages leaves them counted as waiting.
+        hub.set_delivery_failure(Some("journal_rejected"));
+        assert!(!hub.has_refused());
+        assert_eq!(hub.sealed_waiting(), 2);
+
+        // local_io failure sets has_refused and zeroes sealed_waiting.
+        hub.set_delivery_failure(Some("local_io"));
+        assert!(hub.has_refused());
+        assert_eq!(hub.sealed_waiting(), 0);
+        hub.set_delivery_failure(None);
+        assert!(!hub.has_refused());
+        assert_eq!(hub.sealed_waiting(), 2);
+
+        // A refused period sets removable + has_refused and excludes only that period from waiting.
+        let entries = hub.outbox();
+        assert_eq!(entries.len(), 2);
+        hub.set_refused(Some(&entries[0]));
+        let refused_status = hub.status();
+        assert!(refused_status.removable);
+        assert!(refused_status.has_refused);
+        assert_eq!(refused_status.sealed_waiting, 1);
+
+        // An unfinished discard keeps removable + has_refused true without double-subtracting waiting.
+        hub.store().fail_next_payload_removes(1);
+        assert_eq!(hub.discard_refused(), Removal::Unfinished);
+        let unfinished_status = hub.status();
+        assert!(unfinished_status.removable);
+        assert!(unfinished_status.has_refused);
+        assert_eq!(unfinished_status.sealed_waiting, 1);
+
+        // Finishing the discard clears removable and has_refused while leaving the second period waiting.
+        assert_eq!(hub.discard_refused(), Removal::Removed);
+        let after_discard = hub.status();
+        assert!(!after_discard.removable);
+        assert!(!after_discard.has_refused);
+        assert_eq!(after_discard.sealed_waiting, 1);
+
+        // Deliver the remaining period so the outbox is clean before testing custody.failed.
+        hub.delivered(&entries[1]).unwrap();
+        assert_eq!(hub.sealed_waiting(), 0);
+        assert!(!hub.has_refused());
+
+        // custody.failed sets has_refused when rotating into an unreadable outbox.
+        let b3 = snapshot_batch(
+            &gen,
+            &format!("{:032x}", 3),
+            t0 + 600_001,
+            "https://e.test/3",
+            "t3",
+        );
+        assert_eq!(hub.offer(&b3, "inst-1")["result"], "accepted");
+        let outbox = dir.path().join("outbox");
+        let saved = dir.path().join("outbox-saved");
+        std::fs::rename(&outbox, &saved).unwrap();
+        std::fs::write(&outbox, b"blocked").unwrap();
+        now.store(t0 + 900_000, Ordering::SeqCst);
+        hub.tick();
+        let failed = hub.status();
+        assert!(failed.custody.failed);
+        assert!(failed.has_refused);
+        assert_eq!(failed.sealed_waiting, 0);
+        assert!(hub.has_refused());
+
+        // Restore outbox and reopen_custody -> recovers cleanly.
+        std::fs::remove_file(&outbox).unwrap();
+        std::fs::rename(&saved, &outbox).unwrap();
+        let recovered = hub.reopen_custody();
+        assert!(!recovered.custody.failed);
+        assert!(!recovered.has_refused);
+        assert!(!hub.has_refused());
     }
 }

@@ -785,6 +785,9 @@ pub struct SyncSnapshot {
     /// sent yet. Nothing may say everything is in while this holds.
     #[serde(default)]
     pub holds_uncounted: bool,
+    /// A source holds a refused or failed-for-good item that stays on this PC.
+    #[serde(default)]
+    pub has_refused: bool,
     /// Canonical deduped source IDs currently holding sealed queued items waiting to sync.
     #[serde(default)]
     pub waiting_sources: Vec<String>,
@@ -828,6 +831,7 @@ impl Default for SyncSnapshot {
             journal_link: None,
             other_waiting: 0,
             holds_uncounted: false,
+            has_refused: false,
             waiting_sources: Vec::new(),
             actively_transferring: false,
             syncing_lingers: false,

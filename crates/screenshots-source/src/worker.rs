@@ -137,7 +137,7 @@ impl ScreenshotsHandle {
     }
 
     /// Monotonic revision counter ticking whenever state, `waiting`,
-    /// `waiting_for_journal` or `choice_unsaved` changes.
+    /// `waiting_for_journal`, `cant_come_in`, `unreadable`, or `choice_unsaved` changes.
     pub fn status_changes(&self) -> watch::Receiver<u64> {
         self.inner
             .as_ref()
@@ -304,7 +304,16 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
             self.capability.listed() == Some(false),
         );
         let state = status.state;
-        let key = |s: &Status| (s.state, s.waiting, s.waiting_for_journal, s.choice_unsaved);
+        let key = |s: &Status| {
+            (
+                s.state,
+                s.waiting,
+                s.waiting_for_journal,
+                s.cant_come_in,
+                s.unreadable,
+                s.choice_unsaved,
+            )
+        };
         let next_key = key(&status);
         let prev_key = {
             let mut slot = self.status.lock().unwrap_or_else(|p| p.into_inner());

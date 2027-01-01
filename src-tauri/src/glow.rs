@@ -60,6 +60,7 @@ struct Preferences {
     guided: String,
 }
 struct State {
+    root: PathBuf,
     cache: Cache,
     prefs: Preferences,
     binding: String,
@@ -74,9 +75,9 @@ struct State {
 }
 impl State {
     fn persist(&self) -> io::Result<()> {
-        let tmp = root().join("settings.new");
+        let tmp = self.root.join("settings.new");
         fs::write(&tmp, serde_json::to_vec(&self.prefs)?)?;
-        fs::rename(tmp, root().join("settings.json"))
+        fs::rename(tmp, self.root.join("settings.json"))
     }
     fn offered(&self) -> bool {
         !self.binding.is_empty() && self.binding == self.cache.binding()
@@ -99,11 +100,70 @@ impl State {
         interrupt();
         self.ready = false;
         self.waiting = 0;
+        self.held = false;
+        self.conflict = false;
         self.prefs.guided.clear();
         if let Err(e) = self.cache.revoke().and_then(|_| self.persist()) {
             self.error(&e);
         }
     }
+    fn apply_outbox_counts(&mut self, pending: Option<&io::Result<Vec<queue::Pending>>>) {
+        let binding = self.binding.clone();
+        if binding.is_empty() {
+            self.waiting = 0;
+            self.held = false;
+            self.conflict = false;
+            return;
+        }
+        let offered = self.offered();
+        match pending {
+            Some(Ok(q)) => {
+                let conflict = q.iter().any(|g| g.conflict(&binding));
+                let eligible = q.iter().filter(|g| !g.conflict(&binding)).count();
+                self.conflict = conflict;
+                if offered {
+                    self.waiting = eligible;
+                    self.held = false;
+                } else {
+                    self.waiting = 0;
+                    self.held = eligible > 0;
+                }
+            }
+            Some(Err(e)) if e.kind() == io::ErrorKind::NotFound => {
+                self.waiting = 0;
+                self.held = false;
+                self.conflict = false;
+            }
+            Some(Err(e)) => {
+                self.waiting = 0;
+                if offered {
+                    self.error(e);
+                } else {
+                    self.held = false;
+                    self.conflict = false;
+                }
+            }
+            None => {
+                self.waiting = 0;
+                self.held = false;
+                self.conflict = false;
+            }
+        }
+    }
+}
+
+fn apply_counts_and_notify(
+    state: &Mutex<State>,
+    binding: &str,
+    pending: Option<&io::Result<Vec<queue::Pending>>>,
+) {
+    {
+        let mut st = state.lock().unwrap_or_else(|p| p.into_inner());
+        if st.binding == binding {
+            st.apply_outbox_counts(pending);
+        }
+    }
+    notify_changes();
 }
 
 struct Service {
@@ -134,6 +194,11 @@ pub fn on_changes() -> tokio::sync::watch::Receiver<u64> {
 /// Glow items are kept here that the waiting count leaves out.
 pub fn holds_back() -> bool {
     SERVICE.get().is_some_and(|s| s.lock().held)
+}
+
+/// A queued glow item conflicted with the paired journal.
+pub fn has_refused() -> bool {
+    SERVICE.get().is_some_and(|s| s.lock().conflict)
 }
 
 pub fn sealed_waiting() -> u64 {
@@ -226,7 +291,7 @@ impl Service {
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|p| p.into_inner())
     }
-    fn publish(&self) {
+    fn publish_ui(&self) {
         let key = {
             let state = self.lock();
             if state.ready {
@@ -237,38 +302,25 @@ impl Service {
         };
         self.hotkey.activate(key);
         let _ = self.app.emit_to("settings", "glow://changed", ());
+    }
+    fn publish(&self) {
+        self.publish_ui();
         notify_changes();
     }
     fn count(&self) {
-        let (binding, offered) = {
-            let st = self.lock();
-            (st.binding.clone(), st.offered())
-        };
-        if binding.is_empty() || !offered {
-            // The journal doesn't take these yet, so they're held, not waiting.
-            let held = !binding.is_empty()
-                && queue::pending(&outbox()).is_ok_and(|q| q.iter().any(|g| !g.conflict(&binding)));
-            let mut st = self.lock();
-            st.waiting = 0;
-            st.held = held;
-            drop(st);
-            self.publish();
-            return;
-        }
-        match queue::pending(&outbox()) {
-            Ok(q) => {
-                let eligible = q.iter().filter(|g| !g.conflict(&binding)).count();
-                let mut st = self.lock();
-                st.waiting = eligible;
-                st.held = false;
-            }
-            Err(e) => {
-                let mut st = self.lock();
-                st.waiting = 0;
-                st.error(&e);
-            }
-        }
-        self.publish();
+        let binding = self.lock().binding.clone();
+        let pending = (!binding.is_empty()).then(|| queue::pending(&outbox()));
+        apply_counts_and_notify(&self.state, &binding, pending.as_ref());
+        self.publish_ui();
+    }
+    fn apply_pending_counts(
+        &self,
+        binding: &str,
+        pending: io::Result<Vec<queue::Pending>>,
+    ) -> Option<Vec<queue::Pending>> {
+        apply_counts_and_notify(&self.state, binding, Some(&pending));
+        self.publish_ui();
+        pending.ok()
     }
     fn disable(&self) {
         self.lock().clear();
@@ -282,14 +334,16 @@ pub fn init(app: &AppHandle) {
     }
     // Close a crash interval at startup, even if automatic intake is off.
     let _ = private_intervals();
-    let Ok(cache) = Cache::open(&root()) else {
+    let dir = root();
+    let Ok(cache) = Cache::open(&dir) else {
         return;
     };
-    let prefs = fs::read(root().join("settings.json"))
+    let prefs = fs::read(dir.join("settings.json"))
         .ok()
         .and_then(|v| serde_json::from_slice(&v).ok())
         .unwrap_or_default();
     let mut state = State {
+        root: dir,
         cache,
         prefs,
         binding: String::new(),
@@ -496,7 +550,7 @@ async fn sync(s: &Service) {
             s.count();
         }
     }
-    let Ok(items) = queue::pending(&outbox()) else {
+    let Some(items) = s.apply_pending_counts(&peer.binding, queue::pending(&outbox())) else {
         return;
     };
     for q in items {
@@ -1444,6 +1498,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let cache = Cache::open(&dir.path().join("cache")).unwrap();
         let mut st = State {
+            root: dir.path().to_path_buf(),
             cache,
             prefs: Preferences::default(),
             binding: String::new(),
@@ -1470,6 +1525,105 @@ mod tests {
         st.binding = "bind-1".into();
         st.cache.revoke().unwrap();
         assert_eq!(st.sealed_waiting_count(), 0);
+    }
+
+    #[test]
+    fn glow_count_recomputes_conflict_live_clears_on_removal_and_state_clear_resets_flags() {
+        let dir = tempfile::tempdir().unwrap();
+        let outbox_dir = dir.path().join("outbox");
+        let ready_id = "00000000-0000-4000-8000-0000000000aa";
+        let mut draft = Draft::start(
+            &outbox_dir,
+            ready_id.to_owned(),
+            "2027-01-01T00:00:00.000Z".to_owned(),
+        )
+        .unwrap();
+        draft.mode(true, 0).unwrap();
+        draft.begin_edit().unwrap();
+        draft.replace(10, "conflict note".to_owned()).unwrap();
+        draft.close(20).unwrap();
+
+        let pending = queue::pending(&outbox_dir).unwrap();
+        assert_eq!(pending.len(), 1);
+        let req = pending[0].next("bind-1").unwrap();
+        assert_eq!(
+            pending[0]
+                .accept("bind-1", req, 409, br#"{"reason_code":"glow_conflict"}"#)
+                .unwrap(),
+            Outcome::Conflict
+        );
+        let ready_dir = outbox_dir.join(format!("ready-{ready_id}"));
+        assert!(ready_dir.is_dir());
+
+        let cache = Cache::open(&dir.path().join("cache")).unwrap();
+        let state = Mutex::new(State {
+            root: dir.path().to_path_buf(),
+            cache,
+            prefs: Preferences::default(),
+            binding: "bind-1".into(),
+            ready: true,
+            network: true,
+            connected: true,
+            waiting: 0,
+            held: false,
+            conflict: false,
+            failure: None,
+        });
+        assert!(state
+            .lock()
+            .unwrap()
+            .cache
+            .reserve("bind-1", 1_000)
+            .unwrap()
+            .is_some());
+
+        let mut changes = on_changes();
+        let before = *changes.borrow_and_update();
+
+        // Live outbox count sees the conflicted ready-<id> dir for bind-1 and notifies changes.
+        let scan1 = queue::pending(&outbox_dir);
+        apply_counts_and_notify(&state, "bind-1", Some(&scan1));
+        {
+            let st = state.lock().unwrap();
+            assert!(st.conflict);
+            assert_eq!(st.waiting, 0);
+            assert!(!st.held);
+        }
+        let after_conflict = *changes.borrow_and_update();
+        assert!(after_conflict > before);
+
+        // Removing the conflicted ready-<id> dir clears st.conflict on the next count/sync pass.
+        fs::remove_dir_all(&ready_dir).unwrap();
+        let scan2 = queue::pending(&outbox_dir);
+        apply_counts_and_notify(&state, "bind-1", Some(&scan2));
+        {
+            let st = state.lock().unwrap();
+            assert!(!st.conflict);
+            assert_eq!(st.waiting, 0);
+        }
+        let after_remove = *changes.borrow_and_update();
+        assert!(after_remove > after_conflict);
+
+        // Missing outbox dir (NotFound) also clears conflict cleanly.
+        state.lock().unwrap().conflict = true;
+        fs::remove_dir_all(&outbox_dir).unwrap();
+        let scan3 = queue::pending(&outbox_dir);
+        apply_counts_and_notify(&state, "bind-1", Some(&scan3));
+        assert!(!state.lock().unwrap().conflict);
+        assert!(*changes.borrow_and_update() > after_remove);
+
+        // State::clear() resets conflict and held too, persisting only inside tempdir root.
+        {
+            let mut st = state.lock().unwrap();
+            st.conflict = true;
+            st.held = true;
+            st.clear();
+            assert!(!st.conflict);
+            assert!(!st.held);
+            assert_eq!(st.waiting, 0);
+            assert!(!st.ready);
+        }
+        assert!(dir.path().join("settings.json").is_file());
     }
 
     #[test]

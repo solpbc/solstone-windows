@@ -45,6 +45,11 @@ pub fn sealed_waiting() -> u64 {
     0
 }
 
+#[cfg(not(feature = "browser-host"))]
+pub fn has_refused() -> bool {
+    false
+}
+
 #[cfg(feature = "browser-host")]
 mod imp {
     use std::path::PathBuf;
@@ -609,6 +614,10 @@ mod imp {
 
     pub fn sealed_waiting() -> u64 {
         HUB.get().map_or(0, |hub| hub.sealed_waiting())
+    }
+
+    pub fn has_refused() -> bool {
+        HUB.get().is_some_and(|hub| hub.has_refused())
     }
 
     pub fn on_changes() -> Option<tokio::sync::watch::Receiver<u64>> {
