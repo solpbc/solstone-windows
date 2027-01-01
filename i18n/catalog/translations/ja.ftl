@@ -743,6 +743,8 @@ windows.glow.editor.placeholder.a11y = 入力した考え
 
 windows.glow.guide.desktop.body = 音声モードではマイクがオンになり、共有したものは直接ジャーナルに入ります。glowを使うと、自分の声をジャーナルに教えることにもなります。
 
+windows.glow.guide.desktop.body.micdenied = マイクへのアクセスがオフのため、glowは文字入力モードで開きます。入力した内容は直接ジャーナルに入ります。
+
 windows.glow.guide.desktop.cta = わかりました
 
 windows.glow.guide.desktop.title = glowのしくみ
