@@ -225,9 +225,8 @@ function addSunMark(parent: Element, cx: number, cy: number, size: number, fill:
   el("circle", { cx: 16, cy: 16, r: 6.5, fill: "none", stroke: fill, "stroke-width": 2.0 }, g);
 }
 
-interface DaySky {
-  r1: SVGCircleElement;
-  r2: SVGCircleElement;
+interface GlowSky {
+  ripple(phase: number, maxR: number): void;
 }
 
 function addGlowDaySky(
@@ -238,8 +237,8 @@ function addGlowDaySky(
   h: number,
   p: ScenePalette,
   uid: number,
-): DaySky {
-  const g = el("g", {}, parent);
+): GlowSky {
+  const g = el("g", { class: "glow-sky-day" }, parent);
   const defs = el("defs", {}, g);
   const rg = el("radialGradient", { id: `gg-gd-${uid}`, cx: "50%", cy: "46%", r: "62%" }, defs);
   el("stop", { offset: "0%", "stop-color": p.dayWashA }, rg);
@@ -269,11 +268,7 @@ function addGlowDaySky(
     { cx: x + w * 0.5, cy: y + h * 0.5, r: 4, fill: "none", stroke: p.dayRipple, "stroke-width": 1.2, opacity: 0 },
     g,
   );
-  return { r1, r2 };
-}
-
-function animateDayRipples(sky: DaySky, phase: number, maxR: number): void {
-  const set = (c: SVGCircleElement, ph: number): void => {
+  const set = (c: SVGCircleElement, ph: number, maxR: number): void => {
     if (ph <= 0 || ph >= 1) {
       c.setAttribute("opacity", "0");
       return;
@@ -282,12 +277,50 @@ function animateDayRipples(sky: DaySky, phase: number, maxR: number): void {
     c.setAttribute("r", (6 + e * (maxR - 6)).toFixed(1));
     c.setAttribute("opacity", (Math.sin(ph * Math.PI) * 0.62).toFixed(3));
   };
-  set(sky.r1, phase);
-  set(sky.r2, phase - 0.34);
+  return {
+    ripple(phase: number, maxR: number): void {
+      set(r1, phase, maxR);
+      set(r2, phase - 0.34, maxR);
+    },
+  };
+}
+
+// Every scene paints its glow screen through here. A day sky means the microphone is
+// taking in, so a refused microphone never gets one.
+function addGlowSky(
+  parent: Element,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  p: ScenePalette,
+  uid: number,
+  micRefused: boolean,
+): GlowSky {
+  if (!micRefused) return addGlowDaySky(parent, x, y, w, h, p, uid);
+  addGlowNightSky(parent, x, y, w, h, p);
+  return { ripple(): void {} };
+}
+
+// A text-free notice: a long bar for the message and a short one for the way out.
+function addAccessNotice(parent: Element, x: number, y: number, w: number, h: number) {
+  const g = el("g", { class: "glow-access-notice", opacity: 0 }, parent);
+  el("rect", { x, y, width: w, height: h, rx: 4, fill: "rgba(30, 25, 22, 0.92)", stroke: "#514840", "stroke-width": 0.9 }, g);
+  const inner = w - 10;
+  const action = Math.max(inner * 0.3, 8);
+  const message = Math.max(inner - action - 4.5, 8);
+  const barY = y + (h - 2.4) / 2;
+  el("rect", { x: x + 5, y: barY, width: message, height: 2.4, rx: 1.2, fill: "#FCF3E4", opacity: 0.85 }, g);
+  el("rect", { x: x + 5 + message + 4.5, y: barY, width: action, height: 2.4, rx: 1.2, fill: "#F2A451", opacity: 0.95 }, g);
+  return {
+    setOpacity(v: number): void {
+      g.setAttribute("opacity", clamp(v, 0, 1).toFixed(3));
+    },
+  };
 }
 
 function addGlowNightSky(parent: Element, x: number, y: number, w: number, h: number, p: ScenePalette): void {
-  const g = el("g", {}, parent);
+  const g = el("g", { class: "glow-sky-night" }, parent);
   el("rect", { x, y, width: w, height: h, fill: p.nightBg }, g);
   const stars: readonly (readonly [number, number, number, number])[] = [
     [0.16, 0.2, 1.1, 0.55],
@@ -411,7 +444,7 @@ function addMicPip(parent: Element, cx: number, cy: number, p: ScenePalette) {
   );
   const slash = el(
     "line",
-    { x1: cx - 5.8, y1: cy + 5.6, x2: cx + 5.8, y2: cy - 5.6, stroke: p.pipOffInk, "stroke-width": 1.6, "stroke-linecap": "round", opacity: 0 },
+    { class: "glow-mic-slash", x1: cx - 5.8, y1: cy + 5.6, x2: cx + 5.8, y2: cy - 5.6, stroke: p.pipOffInk, "stroke-width": 1.6, "stroke-linecap": "round", opacity: 0 },
     g,
   );
   return {
@@ -441,9 +474,13 @@ function addDesktopShell(svg: SVGSVGElement, cx: number, cy: number, w: number, 
   return { x, y, w, h, screen };
 }
 
-export function createGuideScene(kind: GuideSceneKind, opts: { dark: boolean }): GuideSceneHandle {
+export function createGuideScene(
+  kind: GuideSceneKind,
+  opts: { dark: boolean; micRefused: boolean },
+): GuideSceneHandle {
   const spec = GUIDE_SCENE_SPECS[kind];
   const p = palette(opts.dark);
+  const micRefused = opts.micRefused;
   const uid = ++clipSeq;
   const svg = el("svg", {
     viewBox: spec.vb.join(" "),
@@ -483,7 +520,7 @@ export function createGuideScene(kind: GuideSceneKind, opts: { dark: boolean }):
     el("rect", { x: mx + 7, y: my + 26, width: 32, height: 2.8, rx: 1.4, fill: p.menuBar, opacity: 0.55 }, menu);
 
     const glowWrap = el("g", { opacity: 0 }, sh.screen);
-    const day = addGlowDaySky(glowWrap, sh.x, sh.y, sh.w, sh.h, p, uid);
+    const sky = addGlowSky(glowWrap, sh.x, sh.y, sh.w, sh.h, p, uid, micRefused);
     const cursor = addCursor(svg, p);
     const keys = addKeycapRow(svg, 120, 148, ["Ctrl", "G"], p);
     const rowCx = mx + mw * 0.52;
@@ -520,7 +557,7 @@ export function createGuideScene(kind: GuideSceneKind, opts: { dark: boolean }):
         menu.setAttribute("opacity", (menuIn * (1 - openGlow)).toFixed(3));
         rowHit.setAttribute("opacity", easeOut(inv(t, 0.34, 0.40)).toFixed(3));
         glowWrap.setAttribute("opacity", (openGlow * (1 - reset)).toFixed(3));
-        animateDayRipples(day, inv(t, 0.48, 0.82), 54);
+        sky.ripple(inv(t, 0.48, 0.82), 54);
         keys.setPressed(0);
       },
     };
@@ -528,7 +565,7 @@ export function createGuideScene(kind: GuideSceneKind, opts: { dark: boolean }):
 
   if (kind === "mode-type-desktop") {
     const sh = addDesktopShell(svg, 120, 74, 174, 108, p, uid);
-    const day = addGlowDaySky(sh.screen, sh.x, sh.y, sh.w, sh.h, p, uid);
+    const sky = addGlowSky(sh.screen, sh.x, sh.y, sh.w, sh.h, p, uid, micRefused);
     const nightWrap = el("g", { opacity: 0 }, sh.screen);
     addGlowNightSky(nightWrap, sh.x, sh.y, sh.w, sh.h, p);
     const nRip = el("circle", { cx: 120, cy: 72, r: 4, fill: "none", stroke: p.nightRipple, "stroke-width": 1.2, opacity: 0 }, nightWrap);
@@ -560,20 +597,20 @@ export function createGuideScene(kind: GuideSceneKind, opts: { dark: boolean }):
           k3.setPressed(0);
           mic.setMuted(true);
           cursor.set(120, 74, 0, 1, 0, true);
-          animateDayRipples(day, 0, 52);
+          sky.ripple(0, 52);
           return;
         }
         const reset = easeInOut(inv(t, 0.80, 0.92));
         const isNight = t >= 0.28 && reset < 0.5;
         nightWrap.setAttribute("opacity", isNight ? (1 - inv(t, 0.80, 0.86)).toFixed(3) : "0");
-        mic.setMuted(isNight);
+        mic.setMuted(isNight || micRefused);
         if (!isNight) {
-          animateDayRipples(day, inv(t, 0.0, 0.28), 52);
+          sky.ripple(inv(t, 0.0, 0.28), 52);
           k1.setPressed(0);
           k2.setPressed(0);
           k3.setPressed(0);
         } else {
-          animateDayRipples(day, 0, 52);
+          sky.ripple(0, 52);
           const w1 = easeOut(inv(t, 0.30, 0.48)) * 68;
           const w2 = easeOut(inv(t, 0.50, 0.64)) * 44;
           l1.setAttribute("width", w1.toFixed(1));
@@ -598,14 +635,14 @@ export function createGuideScene(kind: GuideSceneKind, opts: { dark: boolean }):
         const m = easeInOut(inv(t, 0.14, 0.25));
         const click = inv(t, 0.25, 0.33);
         const cOp = easeOut(inv(t, 0.10, 0.16)) * (1 - easeOut(inv(t, 0.32, 0.40)));
-        cursor.set(lerp(154, 120, m), lerp(96, 72, m), cOp, click > 0 && click < 0.45 ? 0.88 : 1, click, isNight);
+        cursor.set(lerp(154, 120, m), lerp(96, 72, m), cOp, click > 0 && click < 0.45 ? 0.88 : 1, click, isNight || micRefused);
       },
     };
   }
 
   if (kind === "mode-voice-desktop") {
     const sh = addDesktopShell(svg, 120, 74, 174, 108, p, uid);
-    const day = addGlowDaySky(sh.screen, sh.x, sh.y, sh.w, sh.h, p, uid);
+    const sky = addGlowSky(sh.screen, sh.x, sh.y, sh.w, sh.h, p, uid, micRefused);
     const nightWrap = el("g", {}, sh.screen);
     addGlowNightSky(nightWrap, sh.x, sh.y, sh.w, sh.h, p);
     el("rect", { x: 90, y: 66, width: 60, height: 4, rx: 2, fill: p.nightText, opacity: 0.85 }, nightWrap);
@@ -615,6 +652,8 @@ export function createGuideScene(kind: GuideSceneKind, opts: { dark: boolean }):
       { x: sh.x + 8, y: sh.y + 8, width: sh.w - 16, height: sh.h - 16, rx: 4, fill: "none", stroke: p.edgeGlow, "stroke-width": 16, opacity: 0 },
       nightWrap,
     );
+    // Refused, asking for voice stays in typing and shows a notice.
+    const notice = micRefused ? addAccessNotice(sh.screen, sh.x + sh.w / 2 - 36, sh.y + 8, 72, 14) : null;
     const keys = addKeycapRow(svg, 108, 148, ["Ctrl", "Shift", "M"], p);
     const mic = addMicPip(svg, 194, 157, p);
     const cursor = addCursor(svg, p);
@@ -628,17 +667,20 @@ export function createGuideScene(kind: GuideSceneKind, opts: { dark: boolean }):
           edgeRing.setAttribute("opacity", "0.78");
           cursor.set(sh.x + 11, sh.y + sh.h * 0.48, 1, 0.94, 0.35, true);
           keys.setPressed(0);
-          mic.setMuted(false);
-          animateDayRipples(day, 0, 54);
+          mic.setMuted(micRefused);
+          notice?.setOpacity(1);
+          sky.ripple(0, 54);
           return;
         }
         const reset = easeInOut(inv(t, 0.80, 0.92));
-        const isDay = t >= 0.34 && reset < 0.5;
+        const isDay = !micRefused && t >= 0.34 && reset < 0.5;
         nightWrap.setAttribute("opacity", isDay ? "0" : "1");
         mic.setMuted(!isDay);
-        const edgeGlow = easeOut(inv(t, 0.14, 0.24)) * (isDay ? 0 : 1);
+        const edgeFade = micRefused ? 1 - easeOut(inv(t, 0.38, 0.46)) : isDay ? 0 : 1;
+        const edgeGlow = easeOut(inv(t, 0.14, 0.24)) * edgeFade;
         edgeRing.setAttribute("opacity", (edgeGlow * 0.82).toFixed(3));
-        animateDayRipples(day, isDay ? inv(t, 0.35, 0.78) : 0, 54);
+        notice?.setOpacity(easeOut(inv(t, 0.38, 0.46)) * (1 - easeOut(inv(t, 0.72, 0.80))));
+        sky.ripple(isDay ? inv(t, 0.35, 0.78) : 0, 54);
         const m = easeInOut(inv(t, 0.16, 0.30));
         const click = inv(t, 0.30, 0.38);
         const cOp = easeOut(inv(t, 0.10, 0.18)) * (1 - easeOut(inv(t, 0.42, 0.52)));
@@ -655,7 +697,7 @@ export function createGuideScene(kind: GuideSceneKind, opts: { dark: boolean }):
   el("rect", { x: sh.x + 36, y: sh.y + 34, width: 34, height: 4, rx: 2, fill: p.homeTile }, sh.screen);
 
   const glowWrap = el("g", {}, sh.screen);
-  const day = addGlowDaySky(glowWrap, sh.x, sh.y, sh.w, sh.h, p, uid);
+  const sky = addGlowSky(glowWrap, sh.x, sh.y, sh.w, sh.h, p, uid, micRefused);
   const bx = sh.x + sh.w - 13;
   const by = sh.y + 13;
   const closeBtn = el("g", { opacity: 0 }, glowWrap);
@@ -673,9 +715,9 @@ export function createGuideScene(kind: GuideSceneKind, opts: { dark: boolean }):
       if (isStatic) {
         glowWrap.setAttribute("opacity", "1");
         closeBtn.setAttribute("opacity", "1");
-        cursor.set(bx, by, 1, 0.94, 0.3, false);
+        cursor.set(bx, by, 1, 0.94, 0.3, micRefused);
         keys.setPressed(0);
-        animateDayRipples(day, 0, 48);
+        sky.ripple(0, 48);
         return;
       }
       const m = easeInOut(inv(t, 0.14, 0.32));
@@ -686,9 +728,9 @@ export function createGuideScene(kind: GuideSceneKind, opts: { dark: boolean }):
       const gOp = clamp(1 - dismiss + reset * dismiss, 0, 1);
       glowWrap.setAttribute("opacity", gOp.toFixed(3));
       closeBtn.setAttribute("opacity", (reveal * (1 - dismiss)).toFixed(3));
-      animateDayRipples(day, inv(t, 0.0, 0.30), 48);
+      sky.ripple(inv(t, 0.0, 0.30), 48);
       const cOp = easeOut(inv(t, 0.10, 0.16)) * (1 - easeOut(inv(t, 0.46, 0.56)));
-      cursor.set(lerp(sh.x + 116, bx, m), lerp(sh.y + 62, by, m), cOp, click > 0 && click < 0.45 ? 0.86 : 1, click, false);
+      cursor.set(lerp(sh.x + 116, bx, m), lerp(sh.y + 62, by, m), cOp, click > 0 && click < 0.45 ? 0.86 : 1, click, micRefused && gOp > 0.5);
       keys.setPressed(0);
     },
   };

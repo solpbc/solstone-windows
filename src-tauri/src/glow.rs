@@ -166,6 +166,7 @@ fn guide_copy(microphone_refused: bool) -> glow_window::Copy {
             },
             &[],
         ),
+        guide_mic_refused: microphone_refused,
         guide_tiles: [
             glow_window::GuideTileCopy {
                 title: message(k::TILE_OPEN_TITLE, &[]),
@@ -1477,6 +1478,8 @@ mod tests {
         let refused = guide_copy(true);
         assert!(!refused.guide_body.trim().is_empty());
         assert_ne!(refused.guide_body, c.guide_body);
+        assert!(refused.guide_mic_refused);
+        assert!(!c.guide_mic_refused);
         assert!(!c.guide_title.trim().is_empty());
         assert!(!c.guide_body.trim().is_empty());
         assert!(!c.accept.trim().is_empty());

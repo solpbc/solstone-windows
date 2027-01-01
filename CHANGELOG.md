@@ -14,7 +14,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 ### Fixed
 
 - when you deleted browser pages in your journal, this PC could keep trying to send them until the deletion finished. that held up the pages waiting after them, and the deleted ones could go in again. this PC now skips any your journal is still deleting, and sends the rest.
-- the glow guide said your microphone was on even when microphone access was off. now it says a glow opens in typing mode.
+- the glow guide said and showed that your microphone was on even when microphone access was off. now it says and shows that a glow opens in typing mode.
 - status and the tray menu could say "all caught up" while you still had a folder or screenshots to set up again, or while online-only files hadn't been downloaded yet. they now say "connected" until that's done.
 
 ## [2.0.91] - 2027-01-01

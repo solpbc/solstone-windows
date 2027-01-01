@@ -85,6 +85,8 @@ pub struct Copy {
     pub title: String,
     pub guide_title: String,
     pub guide_body: String,
+    /// Read once with the body, so the words and the drawings agree.
+    pub guide_mic_refused: bool,
     pub guide_tiles: [GuideTileCopy; TILE_COUNT],
     pub guide_footer_shortcuts: String,
     pub guide_footer: String,
@@ -1019,6 +1021,7 @@ fn render_guide(
                     stage,
                     motion.normalized_t(i),
                     motion.tile_is_static(i),
+                    copy.guide_mic_refused,
                     &pal,
                 )?;
                 let tx = tb.left + TILE_PAD_H_DP * s;

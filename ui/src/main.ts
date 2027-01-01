@@ -11097,7 +11097,7 @@ function showGlowGuideDialog(micDenied: boolean, trigger?: HTMLElement | null): 
     btn.dataset.scene = item.scene;
     const stage = document.createElement("div");
     stage.className = "glow-guide-stage";
-    const scene = createGuideScene(item.scene, { dark });
+    const scene = createGuideScene(item.scene, { dark, micRefused: micDenied });
     stage.append(scene.svg);
     const tileTitle = text("span", t(item.title));
     tileTitle.className = "glow-guide-tile-title";
@@ -11217,7 +11217,7 @@ function showGlowGuideDialog(micDenied: boolean, trigger?: HTMLElement | null): 
   const onDarkChange = (): void => {
     dark = darkMql?.matches ?? false;
     for (let i = 0; i < runners.length; i += 1) {
-      const next = createGuideScene(GLOW_GUIDE_TILE_KEYS[i].scene, { dark });
+      const next = createGuideScene(GLOW_GUIDE_TILE_KEYS[i].scene, { dark, micRefused: micDenied });
       runners[i].scene = next;
       runners[i].stage.replaceChildren(next.svg);
     }

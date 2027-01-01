@@ -8,8 +8,8 @@
 //! identity.
 
 use crate::glow_guide::{
-    aspect_fit, clamp01, ease_in_out, ease_out, inv, lerp, GuidePalette, GuideScene, RectF, Rgba,
-    GUIDE_VIEWBOX_H, GUIDE_VIEWBOX_W,
+    aspect_fit, clamp01, ease_in_out, ease_out, inv, is_typing, lerp, GuidePalette, GuideScene,
+    GuideSky, RectF, Rgba, GUIDE_VIEWBOX_H, GUIDE_VIEWBOX_W,
 };
 use std::mem::ManuallyDrop;
 use windows::{
@@ -295,6 +295,63 @@ impl<'a> Stage<'a> {
             p.bezel_stroke,
         )?;
         self.with_rounded_clip(x, y, w, h, r, || screen(x, y, w, h))
+    }
+
+    /// Every scene paints its glow screen through here.
+    #[allow(clippy::too_many_arguments)]
+    unsafe fn draw_sky(
+        &self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        p: &GuidePalette,
+        sky: GuideSky,
+        opacity: f32,
+        ripple_phase: f32,
+        max_r: f32,
+    ) -> Result<(), String> {
+        match sky {
+            GuideSky::Day => self.draw_day_sky(x, y, w, h, p, opacity, ripple_phase, max_r),
+            GuideSky::Night => self.draw_night_sky(x, y, w, h, p, opacity),
+        }
+    }
+
+    /// A text-free notice: a long bar for the message and a short one for the way out.
+    unsafe fn draw_access_notice(
+        &self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        opacity: f32,
+    ) -> Result<(), String> {
+        let op = clamp01(opacity);
+        if op <= 0.001 {
+            return Ok(());
+        }
+        self.fill_rr(x, y, w, h, 4.0, Rgba::new(0x1E1916, 0.92 * op))?;
+        self.stroke_rr(x, y, w, h, 4.0, 0.9, Rgba::new(0x514840, op))?;
+        let inner = w - 10.0;
+        let action = (inner * 0.30).max(8.0);
+        let message = (inner - action - 4.5).max(8.0);
+        let bar_y = y + (h - 2.4) * 0.5;
+        self.fill_rr(
+            x + 5.0,
+            bar_y,
+            message,
+            2.4,
+            1.2,
+            Rgba::new(0xFCF3E4, 0.85 * op),
+        )?;
+        self.fill_rr(
+            x + 5.0 + message + 4.5,
+            bar_y,
+            action,
+            2.4,
+            1.2,
+            Rgba::new(0xF2A451, 0.95 * op),
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -768,6 +825,7 @@ pub unsafe fn draw_scene(
     stage: RectF,
     t: f32,
     is_static: bool,
+    mic_refused: bool,
     p: &GuidePalette,
 ) -> Result<(), String> {
     let (ox, oy, s) = aspect_fit(GUIDE_VIEWBOX_W, GUIDE_VIEWBOX_H, stage);
@@ -786,10 +844,10 @@ pub unsafe fn draw_scene(
     };
     let t = clamp01(t);
     match scene {
-        GuideScene::OpenWindows => draw_open_windows(&st, t, is_static, p),
-        GuideScene::ModeType => draw_mode_type(&st, t, is_static, p),
-        GuideScene::ModeVoice => draw_mode_voice(&st, t, is_static, p),
-        GuideScene::CloseDesktop => draw_close_desktop(&st, t, is_static, p),
+        GuideScene::OpenWindows => draw_open_windows(&st, t, is_static, mic_refused, p),
+        GuideScene::ModeType => draw_mode_type(&st, t, is_static, mic_refused, p),
+        GuideScene::ModeVoice => draw_mode_voice(&st, t, is_static, mic_refused, p),
+        GuideScene::CloseDesktop => draw_close_desktop(&st, t, is_static, mic_refused, p),
     }
 }
 
@@ -797,6 +855,7 @@ unsafe fn draw_open_windows(
     st: &Stage<'_>,
     t: f32,
     is_static: bool,
+    mic_refused: bool,
     p: &GuidePalette,
 ) -> Result<(), String> {
     let (sx, sy, sw, sh) = (120.0 - 87.0, 74.0 - 54.0, 174.0, 108.0);
@@ -905,7 +964,8 @@ unsafe fn draw_open_windows(
         }
 
         if glow_op > 0.001 {
-            st.draw_day_sky(x, y, w, h, p, glow_op, rip_ph, 54.0)?;
+            let sky = GuideScene::OpenWindows.sky(t, is_static, mic_refused);
+            st.draw_sky(x, y, w, h, p, sky, glow_op, rip_ph, 54.0)?;
         }
         Ok(())
     })?;
@@ -918,10 +978,10 @@ unsafe fn draw_mode_type(
     st: &Stage<'_>,
     t: f32,
     is_static: bool,
+    mic_refused: bool,
     p: &GuidePalette,
 ) -> Result<(), String> {
-    let reset = ease_in_out(inv(t, 0.80, 0.92));
-    let is_night = is_static || (t >= 0.28 && reset < 0.5);
+    let is_night = is_static || is_typing(t);
     let night_op = if is_static {
         1.0
     } else if is_night {
@@ -931,8 +991,14 @@ unsafe fn draw_mode_type(
     };
     let day_rip = if !is_night { inv(t, 0.0, 0.28) } else { 0.0 };
 
+    // Voice, or a night already there when the microphone is refused.
+    let base = if mic_refused {
+        GuideSky::Night
+    } else {
+        GuideSky::Day
+    };
     st.draw_desktop_shell(120.0, 74.0, 174.0, 108.0, p, |x, y, w, h| {
-        st.draw_day_sky(x, y, w, h, p, 1.0, day_rip, 52.0)?;
+        st.draw_sky(x, y, w, h, p, base, 1.0, day_rip, 52.0)?;
         if night_op > 0.001 {
             st.draw_night_sky(x, y, w, h, p, night_op)?;
             if is_static {
@@ -1004,7 +1070,7 @@ unsafe fn draw_mode_type(
     st.draw_keycap(86.0, 148.0, 20.0, 18.0, "", k1, p)?;
     st.draw_keycap(110.0, 148.0, 20.0, 18.0, "", k2, p)?;
     st.draw_keycap(134.0, 148.0, 20.0, 18.0, "", k3, p)?;
-    st.draw_mic_pip(194.0, 157.0, is_night, p)?;
+    st.draw_mic_pip(194.0, 157.0, is_night || mic_refused, p)?;
 
     if !is_static {
         let m = ease_in_out(inv(t, 0.14, 0.25));
@@ -1021,7 +1087,7 @@ unsafe fn draw_mode_type(
             cop,
             dip,
             click,
-            is_night,
+            is_night || mic_refused,
             p,
         )?;
     }
@@ -1032,23 +1098,32 @@ unsafe fn draw_mode_voice(
     st: &Stage<'_>,
     t: f32,
     is_static: bool,
+    mic_refused: bool,
     p: &GuidePalette,
 ) -> Result<(), String> {
     let (sx, sy, sw, sh) = (120.0 - 87.0, 74.0 - 54.0, 174.0, 108.0);
-    let reset = ease_in_out(inv(t, 0.80, 0.92));
-    let is_day = !is_static && t >= 0.34 && reset < 0.5;
-    let show_night = is_static || !is_day;
+    let scene = GuideScene::ModeVoice;
+    let is_day = scene.sky(t, is_static, mic_refused) == GuideSky::Day;
+    let show_night = !is_day;
     let edge_op = if is_static {
         0.78
     } else if is_day {
         0.0
+    } else if mic_refused {
+        // Refused, the edge cue answers the click and gives way to the notice.
+        ease_out(inv(t, 0.14, 0.24)) * (1.0 - ease_out(inv(t, 0.38, 0.46))) * 0.82
     } else {
         ease_out(inv(t, 0.14, 0.24)) * 0.82
     };
     let day_rip = if is_day { inv(t, 0.35, 0.78) } else { 0.0 };
 
+    let base = if mic_refused {
+        GuideSky::Night
+    } else {
+        GuideSky::Day
+    };
     st.draw_desktop_shell(120.0, 74.0, sw, sh, p, |x, y, w, h| {
-        st.draw_day_sky(x, y, w, h, p, 1.0, day_rip, 54.0)?;
+        st.draw_sky(x, y, w, h, p, base, 1.0, day_rip, 54.0)?;
         if show_night {
             st.draw_night_sky(x, y, w, h, p, 1.0)?;
             st.fill_rr(90.0, 66.0, 60.0, 4.0, 2.0, p.night_text.with_alpha(0.85))?;
@@ -1065,12 +1140,21 @@ unsafe fn draw_mode_voice(
                 )?;
             }
         }
+        if scene.shows_access_notice(t, is_static, mic_refused) {
+            let opacity = if is_static {
+                1.0
+            } else {
+                ease_out(inv(t, 0.38, 0.46)) * (1.0 - ease_out(inv(t, 0.72, 0.80)))
+            };
+            st.draw_access_notice(x + w * 0.5 - 36.0, y + 8.0, 72.0, 14.0, opacity)?;
+        }
         Ok(())
     })?;
 
     st.draw_keycap_row(108.0, 148.0, &["Ctrl", "Shift", "M"], p)?;
-    // Static preview keeps the unmuted pip as the visual cue for returning to voice.
-    let muted = !is_static && !is_day;
+    // Static preview keeps the unmuted pip as the visual cue for returning to voice,
+    // unless there is no voice to return to.
+    let muted = if is_static { mic_refused } else { !is_day };
     st.draw_mic_pip(194.0, 157.0, muted, p)?;
 
     if is_static {
@@ -1101,6 +1185,7 @@ unsafe fn draw_close_desktop(
     st: &Stage<'_>,
     t: f32,
     is_static: bool,
+    mic_refused: bool,
     p: &GuidePalette,
 ) -> Result<(), String> {
     let (sx, sy, sw, sh) = (120.0 - 87.0, 74.0 - 54.0, 174.0, 108.0);
@@ -1141,7 +1226,8 @@ unsafe fn draw_close_desktop(
         st.fill_rr(x + 36.0, y + 34.0, 34.0, 4.0, 2.0, p.home_tile)?;
 
         if glow_op > 0.001 {
-            st.draw_day_sky(x, y, w, h, p, glow_op, rip_ph, 48.0)?;
+            let sky = GuideScene::CloseDesktop.sky(t, is_static, mic_refused);
+            st.draw_sky(x, y, w, h, p, sky, glow_op, rip_ph, 48.0)?;
             let bop = glow_op * btn_op;
             if bop > 0.001 {
                 st.fill_circle(bx, by, 7.5, Rgba::new(0xFEFCF7, bop))?;
@@ -1154,7 +1240,8 @@ unsafe fn draw_close_desktop(
         Ok(())
     })?;
 
-    st.draw_cursor(cur_x, cur_y, cur_op, cur_scale, cur_rip, false, p)?;
+    let on_night = mic_refused && glow_op > 0.5;
+    st.draw_cursor(cur_x, cur_y, cur_op, cur_scale, cur_rip, on_night, p)?;
     st.draw_keycap_row(120.0, 148.0, &["esc", "Ctrl+W"], p)
 }
 

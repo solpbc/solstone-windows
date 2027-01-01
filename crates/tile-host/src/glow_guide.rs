@@ -178,6 +178,47 @@ impl GuideMotionState {
     }
 }
 
+/// A day sky means the microphone is taking in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GuideSky {
+    Day,
+    Night,
+}
+
+impl GuideScene {
+    /// The sky of the drawn glow screen. The renderer paints through this, so a
+    /// refused microphone never reaches the day sky.
+    pub fn sky(self, t: f32, is_static: bool, mic_refused: bool) -> GuideSky {
+        let night = mic_refused
+            || match self {
+                GuideScene::OpenWindows | GuideScene::CloseDesktop => false,
+                GuideScene::ModeType => is_static || is_typing(t),
+                GuideScene::ModeVoice => is_static || !has_asked_for_voice(t),
+            };
+        if night {
+            GuideSky::Night
+        } else {
+            GuideSky::Day
+        }
+    }
+
+    /// With the microphone refused, asking for voice shows a notice and stays in
+    /// typing. It rests in the still frame, and in motion it follows the click.
+    pub fn shows_access_notice(self, t: f32, is_static: bool, mic_refused: bool) -> bool {
+        mic_refused && self == GuideScene::ModeVoice && (is_static || (0.38..0.80).contains(&t))
+    }
+}
+
+/// Scene clock: after the click into typing, until the loop resets.
+pub fn is_typing(t: f32) -> bool {
+    t >= 0.28 && ease_in_out(inv(t, 0.80, 0.92)) < 0.5
+}
+
+/// Scene clock: after the click back towards voice, until the loop resets.
+pub fn has_asked_for_voice(t: f32) -> bool {
+    t >= 0.34 && ease_in_out(inv(t, 0.80, 0.92)) < 0.5
+}
+
 pub fn clamp01(v: f32) -> f32 {
     v.clamp(0.0, 1.0)
 }
@@ -989,5 +1030,44 @@ mod tests {
         assert!(fitted_h <= stage.height() + 1e-4);
         assert!(((ox - stage.left) - (stage.right - (ox + fitted_w))).abs() < 1e-3);
         assert!(((oy - stage.top) - (stage.bottom - (oy + fitted_h))).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_refused_microphone_never_paints_a_day_sky() {
+        for scene in GUIDE_SCENES {
+            for is_static in [true, false] {
+                for step in 0..=100 {
+                    let t = step as f32 / 100.0;
+                    assert_eq!(scene.sky(t, is_static, true), GuideSky::Night);
+                }
+            }
+        }
+        assert_eq!(
+            GuideScene::OpenWindows.sky(0.5, false, false),
+            GuideSky::Day
+        );
+        assert_eq!(
+            GuideScene::CloseDesktop.sky(0.0, true, false),
+            GuideSky::Day
+        );
+        assert_eq!(GuideScene::ModeType.sky(0.1, false, false), GuideSky::Day);
+        assert_eq!(GuideScene::ModeType.sky(0.5, false, false), GuideSky::Night);
+        assert_eq!(
+            GuideScene::ModeVoice.sky(0.1, false, false),
+            GuideSky::Night
+        );
+        assert_eq!(GuideScene::ModeVoice.sky(0.5, false, false), GuideSky::Day);
+    }
+
+    #[test]
+    fn a_refused_voice_click_shows_the_notice_after_it_and_in_the_still_frame() {
+        let voice = GuideScene::ModeVoice;
+        assert!(voice.shows_access_notice(0.0, true, true));
+        assert!(!voice.shows_access_notice(0.2, false, true));
+        assert!(voice.shows_access_notice(0.5, false, true));
+        for scene in GUIDE_SCENES {
+            assert!(!scene.shows_access_notice(0.5, false, false));
+            assert!(!scene.shows_access_notice(0.0, true, false));
+        }
     }
 }
