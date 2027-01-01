@@ -2910,3 +2910,5 @@ windows.reopen.preview = windows သည် စာမျက်နှာ၏ အစ
 windows.reopen.timeout = စာမျက်နှာသည် အချိန်မီ မတုံ့ပြန်ပါ။
 
 windows.reopen.unverified = စာမျက်နှာသည် ပြသရန် အဆင်သင့်ဖြစ်ကြောင်း အတည်မပြုနိုင်ပါ။
+
+windows.ui.nothingwaitingtosync = ထပ်တူညှိရန် စောင့်နေသည့်အရာ မရှိပါ

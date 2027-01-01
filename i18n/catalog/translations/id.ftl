@@ -3266,3 +3266,5 @@ windows.reopen.preview = windows tidak dapat menampilkan pratinjau baru untuk ha
 windows.reopen.timeout = halaman tidak merespons tepat waktu.
 
 windows.reopen.unverified = halaman tidak dapat mengonfirmasi sudah siap ditampilkan.
+
+windows.ui.nothingwaitingtosync = tidak ada yang menunggu sinkronisasi

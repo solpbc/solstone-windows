@@ -2887,3 +2887,5 @@ windows.reopen.preview = windows แสดงตัวอย่างใหม�
 windows.reopen.timeout = หน้านี้ไม่ตอบสนองทันเวลา
 
 windows.reopen.unverified = หน้านี้ยืนยันความพร้อมในการแสดงผลไม่ได้
+
+windows.ui.nothingwaitingtosync = ไม่มีรายการรอซิงก์

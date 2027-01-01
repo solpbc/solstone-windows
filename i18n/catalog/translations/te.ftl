@@ -3008,3 +3008,5 @@ windows.reopen.preview = ఈ పేజీ కొత్త ప్రివ్య�
 windows.reopen.timeout = పేజీ సమయానికి స్పందించలేదు.
 
 windows.reopen.unverified = చూపించడానికి సిద్ధంగా ఉన్నట్లు పేజీ నిర్ధారించలేకపోయింది.
+
+windows.ui.nothingwaitingtosync = సింక్ కోసం వేచి ఉన్నది ఏమీ లేదు

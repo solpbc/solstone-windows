@@ -3008,3 +3008,5 @@ windows.reopen.preview = Windows इस पेज का नया प्री�
 windows.reopen.timeout = पेज ने समय पर जवाब नहीं दिया।
 
 windows.reopen.unverified = पेज यह पुष्टि नहीं कर सका कि वह दिखने के लिए तैयार है।
+
+windows.ui.nothingwaitingtosync = सिंक के इंतज़ार में कुछ नहीं

@@ -3004,3 +3004,5 @@ windows.reopen.preview = Windows konnte keine neue Vorschau der Seite anzeigen.
 windows.reopen.timeout = die Seite hat nicht rechtzeitig geantwortet.
 
 windows.reopen.unverified = die Seite konnte nicht bestätigen, dass sie bereit zur Anzeige ist.
+
+windows.ui.nothingwaitingtosync = nichts wartet auf den Abgleich

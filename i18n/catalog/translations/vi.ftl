@@ -3266,3 +3266,5 @@ windows.reopen.preview = windows không hiện được bản xem trước mới
 windows.reopen.timeout = trang không phản hồi kịp.
 
 windows.reopen.unverified = trang không xác nhận được là đã sẵn sàng hiển thị.
+
+windows.ui.nothingwaitingtosync = chưa có gì chờ đồng bộ

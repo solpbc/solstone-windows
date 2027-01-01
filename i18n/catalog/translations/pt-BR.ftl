@@ -3510,3 +3510,5 @@ windows.reopen.preview = o windows não conseguiu mostrar uma nova prévia da p�
 windows.reopen.timeout = a página não respondeu a tempo.
 
 windows.reopen.unverified = a página não conseguiu confirmar que estava pronta para ser exibida.
+
+windows.ui.nothingwaitingtosync = nada aguardando sincronizar

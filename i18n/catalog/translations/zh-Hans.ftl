@@ -2887,3 +2887,5 @@ windows.reopen.preview = Windows 无法显示此页面的新预览。
 windows.reopen.timeout = 页面未及时响应。
 
 windows.reopen.unverified = 页面无法确认已准备好显示。
+
+windows.ui.nothingwaitingtosync = 没有等待同步的内容
