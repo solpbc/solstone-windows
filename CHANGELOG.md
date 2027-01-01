@@ -8,13 +8,13 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Changed
 
-- while you set up your first journal, home now keeps it in view: what's waiting for it, then how many memories are still to go in. you can also create a journal from the solstone tray menu.
+- while you set up your first journal, home now shows what's waiting for it, then how many memories are still to go in. until you have one, you can also create your journal from the solstone tray menu.
 
 ### Fixed
 
-- status and the tray menu said "all caught up" on a newly connected journal before anything from this PC had gone into it. status now says "connected" and "nothing waiting to sync", and the tray menu says "connected", until something goes in. if you were already connected, you may see this until your next memory goes in.
-- status and the tray menu no longer say "all caught up" while screenshots, notes or folder changes on this PC can't go in yet, such as when your journal needs an update. they say "connected".
-- status on home could break "yesterday" and "screenshots" across two lines. now each column has room for them.
+- status and the tray menu said "all caught up" on a newly connected journal before anything from this PC had gone into it. status now says "connected" and "nothing waiting to sync", and the tray menu says "connected", until something goes in. if your journal was connected before this update, you may see this new wording until your next memory goes in.
+- status and the tray menu no longer say "all caught up" while this PC is holding screenshots, notes or folder changes that can't go in yet, such as when your journal needs an update. they say "connected".
+- status on home could break "yesterday" and "screenshots" across two lines. now neither word breaks.
 - on home in a narrow window, "i already have a journal" was hard to read against the sky. now it's easy to read at any hour.
 - if your journal won't open, the page that says what to check was mostly in English. it now shows in your windows language.
 
