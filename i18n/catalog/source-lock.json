@@ -14311,7 +14311,7 @@
     },
     {
       "id": "windows.desktop.shared.copy.sourcesbrowserdiscard",
-      "source": "1dcc5d3596ee8e00a0c4ee69f5add4d39b7445460131de0cfcb1098bf89c55d5",
+      "source": "6561166d31635b1864a657f58c401c348ff5a05b2e9bb22780c43b5ad0fe3708",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -14507,7 +14507,7 @@
     },
     {
       "id": "windows.desktop.shared.copy.sourcesbrowserdiscardconfirm",
-      "source": "418f42f1a5e1ed52dd352e1483791f4bdb0368c659eca91f315822f7eb0008dd",
+      "source": "e4759957c686ae4ca38137a8dae98c937fb38c94de7799bcfd2cd5c0af6bc3c4",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [

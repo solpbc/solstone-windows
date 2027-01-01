@@ -6,8 +6,14 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- settings no longer offers to discard browser pages that are waiting to go into your journal. once they're in your journal, you can delete them there. if some pages won't go in, settings offers to discard only those, and the pages waiting after them can then go in.
+- in languages other than English, the new wording for discarding browser pages in settings shows in English for now.
+
 ### Fixed
 
+- when you deleted browser pages in your journal, this PC could keep trying to send them until the deletion finished. that held up the pages waiting after them, and the deleted ones could go in again. this PC now skips any your journal is still deleting, and sends the rest.
 - the glow guide said your microphone was on even when microphone access was off. now it says a glow opens in typing mode.
 - status and the tray menu could say "all caught up" while you still had a folder or screenshots to set up again, or while online-only files hadn't been downloaded yet. they now say "connected" until that's done.
 

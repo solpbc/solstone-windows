@@ -10,7 +10,7 @@ use std::time::Duration;
 use tokio::sync::Notify;
 
 use browser_host::argv::{BrandHint, Invocation, Mode};
-use browser_host::custody::{OutboxEntry, Policy, Store};
+use browser_host::custody::{OutboxEntry, Policy, Removal, Store};
 use browser_host::hub::{Gates, Hub, HubConfig, Pairing};
 use browser_host::relay::{self, RelayEnd};
 use browser_host::upload::{deliver_pending, Journal, UploadOutcome};
@@ -537,6 +537,250 @@ fn journal(identity: &str) -> FakeJournal {
     }
 }
 
+/// Gives `answer` for the pages holding `text`, and takes all others.
+#[derive(Clone)]
+struct OneAnswer {
+    text: &'static str,
+    answer: UploadOutcome,
+    taken: Arc<Mutex<Vec<String>>>,
+}
+
+impl Journal for OneAnswer {
+    fn same_connection(&self, _: &Self) -> bool {
+        true
+    }
+
+    async fn upload(&self, _: &OutboxEntry, body: Vec<u8>) -> UploadOutcome {
+        let body = String::from_utf8(body).unwrap();
+        if body.contains(self.text) {
+            return self.answer;
+        }
+        self.taken.lock().unwrap().push(body);
+        UploadOutcome::Delivered
+    }
+}
+
+fn answers(text: &'static str, answer: UploadOutcome) -> OneAnswer {
+    OneAnswer {
+        text,
+        answer,
+        taken: Arc::default(),
+    }
+}
+
+/// A paired hub with one finalized period for each of `texts`.
+async fn holding(texts: &[&str]) -> (Rig, Client, String) {
+    let rig = rig(false);
+    rig.hub.update_gates(paired(JOURNAL_A));
+    let (mut client, ack) = handshake(&rig.hub, "chrome", "production").await;
+    let generation = ack["destination_generation"].as_str().unwrap().to_string();
+    for (n, text) in (1..).zip(texts) {
+        take(&mut client, &generation, n, text).await;
+        rig.clock.fetch_add(300_000, Ordering::SeqCst);
+        rig.hub.tick();
+    }
+    assert_eq!(rig.hub.outbox().len(), texts.len());
+    (rig, client, generation)
+}
+
+async fn take(client: &mut Client, generation: &str, n: u32, text: &str) {
+    client
+        .send(&batch(generation, n, snapshot(&format!("c{n}"), text)))
+        .await;
+    loop {
+        let reply = client.recv().await.unwrap();
+        if reply["type"] == "accepted" {
+            assert_eq!(reply["result"], "accepted");
+            break;
+        }
+    }
+}
+
+fn open_files(rig: &Rig) -> Vec<Vec<u8>> {
+    let period = rig.hub.status().custody.period_id.unwrap();
+    let mut files: Vec<_> = std::fs::read_dir(rig._dir.path().join("open").join(period))
+        .unwrap()
+        .map(|file| file.unwrap().path())
+        .collect();
+    files.sort();
+    files.iter().map(|f| std::fs::read(f).unwrap()).collect()
+}
+
+#[tokio::test]
+async fn discarding_a_refused_period_lets_the_ones_behind_it_go() {
+    let (rig, mut client, generation) = holding(&["first", "second", "third"]).await;
+    take(&mut client, &generation, 4, "still open").await;
+    let open = open_files(&rig);
+    let waiting = rig.hub.outbox()[1..].to_vec();
+    let bytes: Vec<_> = waiting
+        .iter()
+        .map(|entry| std::fs::read(entry.pages_path()).unwrap())
+        .collect();
+    assert!(!rig.hub.status().removable);
+
+    let journal = answers("first", UploadOutcome::Refused);
+    let pass = deliver_pending(&rig.hub, || async { Some(journal.clone()) }).await;
+    assert!(pass.stalled);
+    let status = rig.hub.status();
+    assert!(status.removable);
+    assert_eq!(status.failure, Some("journal_rejected"));
+
+    let wake = rig.hub.uploader_wake();
+    let _ = tokio::time::timeout(Duration::ZERO, wake.notified()).await;
+    assert_eq!(rig.hub.discard_refused(), Removal::Removed);
+    tokio::time::timeout(Duration::from_secs(5), wake.notified())
+        .await
+        .expect("delivery goes on without waiting for its next retry");
+    let status = rig.hub.status();
+    assert!(!status.removable && status.custody.waiting);
+    assert_eq!((status.delivery, status.failure), ("kept_locally", None));
+    assert_eq!(rig.hub.outbox(), waiting);
+    for (entry, bytes) in waiting.iter().zip(&bytes) {
+        assert_eq!(&std::fs::read(entry.pages_path()).unwrap(), bytes);
+    }
+    assert_eq!(open_files(&rig), open);
+
+    let pass = deliver_pending(&rig.hub, || async { Some(journal.clone()) }).await;
+    assert_eq!((pass.delivered, pass.stalled), (2, false));
+    assert!(rig.hub.outbox().is_empty());
+    assert_eq!(open_files(&rig), open);
+}
+
+#[tokio::test]
+async fn discarding_the_only_finalized_period_leaves_no_failure_showing() {
+    let (rig, mut client, generation) = holding(&["first"]).await;
+    take(&mut client, &generation, 2, "still open").await;
+    let journal = answers("first", UploadOutcome::Refused);
+    deliver_pending(&rig.hub, || async { Some(journal.clone()) }).await;
+    assert_eq!(rig.hub.status().delivery, "failed");
+    assert_eq!(rig.hub.discard_refused(), Removal::Removed);
+    let status = rig.hub.status();
+    assert!(status.custody.held_bytes > 0);
+    assert_eq!((status.delivery, status.failure), ("kept_locally", None));
+}
+
+#[tokio::test]
+async fn pages_that_are_only_waiting_are_never_removable() {
+    for answer in [
+        Some(UploadOutcome::Failed("journal_rejected")),
+        Some(UploadOutcome::Failed("relay_unavailable")),
+        Some(UploadOutcome::Held),
+        None,
+    ] {
+        for refused_before in [false, true] {
+            let (rig, _client, _) = holding(&["first", "second"]).await;
+            let waiting = rig.hub.outbox();
+            if refused_before {
+                let refusing = answers("first", UploadOutcome::Refused);
+                deliver_pending(&rig.hub, || async { Some(refusing.clone()) }).await;
+                assert!(rig.hub.status().removable);
+            }
+            let journal = answer.map(|answer| answers("first", answer));
+            deliver_pending(&rig.hub, || async { journal.clone() }).await;
+            assert!(!rig.hub.status().removable, "{answer:?}");
+            assert_eq!(rig.hub.discard_refused(), Removal::Nothing);
+            assert_eq!(rig.hub.outbox(), waiting);
+            assert!(waiting.iter().all(|entry| entry.pages_path().exists()));
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_period_the_owner_deleted_in_the_journal_is_settled() {
+    let (rig, _client, _) = holding(&["first", "second"]).await;
+    let journal = answers("first", UploadOutcome::Removed);
+    let pass = deliver_pending(&rig.hub, || async { Some(journal.clone()) }).await;
+    assert!(!pass.stalled);
+    assert_eq!(journal.taken.lock().unwrap().len(), 1);
+    assert!(rig.hub.outbox().is_empty());
+    let status = rig.hub.status();
+    assert!(!status.removable);
+    assert_eq!(status.failure, None);
+}
+
+#[tokio::test]
+async fn a_damaged_period_is_removable_and_the_ones_behind_it_then_go() {
+    for missing in [false, true] {
+        let (rig, _client, _) = holding(&["first", "second"]).await;
+        let damaged = rig.hub.outbox()[0].pages_path();
+        if missing {
+            std::fs::remove_file(&damaged).unwrap();
+        } else {
+            std::fs::write(&damaged, b"something else").unwrap();
+        }
+        let journal = answers("nothing", UploadOutcome::Held);
+        deliver_pending(&rig.hub, || async { Some(journal.clone()) }).await;
+        assert!(journal.taken.lock().unwrap().is_empty());
+        let status = rig.hub.status();
+        assert!(status.removable && status.local_io_failed);
+
+        assert_eq!(rig.hub.discard_refused(), Removal::Removed);
+        let status = rig.hub.status();
+        assert!(!status.removable && !status.local_io_failed);
+        deliver_pending(&rig.hub, || async { Some(journal.clone()) }).await;
+        assert_eq!(journal.taken.lock().unwrap().len(), 1);
+        assert!(rig.hub.outbox().is_empty());
+    }
+}
+
+#[tokio::test]
+async fn pages_that_could_not_be_read_this_time_are_not_removable() {
+    let (rig, _client, _) = holding(&["first"]).await;
+    let pages = rig.hub.outbox()[0].pages_path();
+    let saved = pages.with_extension("saved");
+    std::fs::rename(&pages, &saved).unwrap();
+    std::fs::create_dir(&pages).unwrap();
+    let journal = answers("nothing", UploadOutcome::Held);
+    deliver_pending(&rig.hub, || async { Some(journal.clone()) }).await;
+    let status = rig.hub.status();
+    assert!(status.local_io_failed && !status.removable);
+    assert_eq!(rig.hub.discard_refused(), Removal::Nothing);
+
+    std::fs::remove_dir(&pages).unwrap();
+    std::fs::rename(&saved, &pages).unwrap();
+    deliver_pending(&rig.hub, || async { Some(journal.clone()) }).await;
+    assert_eq!(journal.taken.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn confirming_during_or_after_a_send_discards_nothing() {
+    let (rig, _client, _) = holding(&["first"]).await;
+    let refusing = answers("first", UploadOutcome::Refused);
+    deliver_pending(&rig.hub, || async { Some(refusing.clone()) }).await;
+    assert!(rig.hub.status().removable);
+
+    let entered = Arc::new(Notify::new());
+    let release = Arc::new(Notify::new());
+    let taking = FakeJournal {
+        block: Some((Arc::clone(&entered), Arc::clone(&release))),
+        ..journal(JOURNAL_A)
+    };
+    let received = Arc::clone(&taking.received);
+    let hub = Arc::clone(&rig.hub);
+    let task =
+        tokio::spawn(async move { deliver_pending(&hub, || async { Some(taking.clone()) }).await });
+    entered.notified().await;
+    assert_eq!(rig.hub.discard_refused(), Removal::Unfinished);
+    assert!(rig.hub.status().removable);
+    release.notify_one();
+    assert_eq!(task.await.unwrap().delivered, 1);
+    assert_eq!(received.lock().unwrap().len(), 1);
+    assert!(!rig.hub.status().removable);
+    assert_eq!(rig.hub.discard_refused(), Removal::Nothing);
+}
+
+#[tokio::test]
+async fn pairing_with_another_journal_forgets_a_refusal() {
+    let (rig, _client, _) = holding(&["first"]).await;
+    let refusing = answers("first", UploadOutcome::Refused);
+    deliver_pending(&rig.hub, || async { Some(refusing.clone()) }).await;
+    assert!(rig.hub.status().removable);
+    rig.hub.update_gates(paired(JOURNAL_B));
+    assert!(!rig.hub.status().removable);
+    assert_eq!(rig.hub.discard_refused(), Removal::Nothing);
+    assert_eq!(rig.hub.outbox().len(), 1);
+}
+
 #[tokio::test]
 async fn a_held_mark_keeps_text_locally_until_sending_opens() {
     let rig = rig(false);
@@ -845,6 +1089,7 @@ struct SwitchingJournal {
     hub: Arc<Hub>,
     connection: Arc<()>,
     current: Arc<Mutex<Arc<()>>>,
+    outcome: UploadOutcome,
 }
 
 impl Journal for SwitchingJournal {
@@ -855,12 +1100,11 @@ impl Journal for SwitchingJournal {
     async fn upload(&self, _entry: &OutboxEntry, _body: Vec<u8>) -> UploadOutcome {
         self.hub.update_gates(paired(JOURNAL_B));
         *self.current.lock().unwrap() = Arc::new(());
-        UploadOutcome::Failed("relay_unavailable")
+        self.outcome
     }
 }
 
-#[tokio::test]
-async fn an_old_journals_failure_finishing_after_a_switch_is_not_reported() {
+async fn old_journal_answer_after_a_switch(outcome: UploadOutcome) {
     let rig = rig(false);
     rig.hub.update_gates(paired(JOURNAL_A));
     let (mut c, ack) = handshake(&rig.hub, "chrome", "production").await;
@@ -882,6 +1126,7 @@ async fn an_old_journals_failure_finishing_after_a_switch_is_not_reported() {
                 hub,
                 connection,
                 current,
+                outcome,
             })
         }
     })
@@ -889,6 +1134,15 @@ async fn an_old_journals_failure_finishing_after_a_switch_is_not_reported() {
     let st = rig.hub.status();
     assert_eq!(st.failure, None);
     assert_ne!(st.delivery, "failed");
+    assert!(!st.removable);
+    assert_eq!(rig.hub.discard_refused(), Removal::Nothing);
+    assert_eq!(rig.hub.outbox().len(), 1);
+}
+
+#[tokio::test]
+async fn an_old_journals_answer_finishing_after_a_switch_is_not_reported() {
+    old_journal_answer_after_a_switch(UploadOutcome::Failed("relay_unavailable")).await;
+    old_journal_answer_after_a_switch(UploadOutcome::Refused).await;
 }
 
 async fn blocked_send_with_replacement(outcome: UploadOutcome) {
@@ -997,6 +1251,12 @@ async fn dropping_a_blocked_delivery_releases_its_reservation_for_discard() {
     rig.clock.store(T0 + 300_000, Ordering::SeqCst);
     rig.hub.tick();
 
+    let refusing = FakeJournal {
+        outcome: UploadOutcome::Refused,
+        ..journal(JOURNAL_A)
+    };
+    deliver_pending(&rig.hub, || async { Some(refusing.clone()) }).await;
+
     let entered = Arc::new(Notify::new());
     let release = Arc::new(Notify::new());
     let blocked = FakeJournal {
@@ -1009,11 +1269,11 @@ async fn dropping_a_blocked_delivery_releases_its_reservation_for_discard() {
             async move { deliver_pending(&hub, || async { Some(blocked.clone()) }).await },
         );
     entered.notified().await;
-    assert_eq!(rig.hub.discard_waiting(), 0);
+    assert_eq!(rig.hub.discard_refused(), Removal::Unfinished);
     assert!(!rig.hub.status().custody.waiting);
     task.abort();
     assert!(task.await.unwrap_err().is_cancelled());
-    assert_eq!(rig.hub.discard_waiting(), 0);
+    assert_eq!(rig.hub.discard_refused(), Removal::Removed);
     assert!(rig.hub.outbox().is_empty());
 }
 

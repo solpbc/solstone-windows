@@ -1,6 +1,6 @@
 {
-  "description": "Windows app. discard waiting browser pages",
-  "context": "The Windows app, speaking to the owner. The same sentence is on macOS as macos.desktop.shared.copy.sourcesbrowserdiscard.",
+  "description": "Windows app. discard pages that won't go into your journal",
+  "context": "The Windows app, speaking to the owner. Button shown only for browser pages the journal refused, or whose saved copy is damaged; never for pages still waiting to go in. The same sentence is on macOS as macos.desktop.shared.copy.sourcesbrowserdiscard.",
   "surfaces": [
     "windows-app"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 58,
-  "source_revision": "1dcc5d3596ee8e00a0c4ee69f5add4d39b7445460131de0cfcb1098bf89c55d5",
+  "source_revision": "6561166d31635b1864a657f58c401c348ff5a05b2e9bb22780c43b5ad0fe3708",
   "risk": "routine",
   "auto_merge": true
 }

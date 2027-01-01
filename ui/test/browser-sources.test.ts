@@ -21,6 +21,7 @@ type BrowserStatusFixture = {
   failure: string | null;
   connected: { brand: string; connected_at_ms: number }[];
   custody: { held_bytes: number; waiting: boolean; full: boolean };
+  removable: boolean;
   stores: string[];
 };
 
@@ -43,6 +44,7 @@ function browserStatus(overrides: Partial<BrowserStatusFixture> = {}): BrowserSt
     failure: null,
     connected: [],
     custody: { held_bytes: 0, waiting: false, full: false },
+    removable: false,
     stores: ["chrome", "edge"],
     ...overrides,
   };
@@ -61,14 +63,79 @@ describe("browser extension sources offer", () => {
     resetRoot();
   });
 
-  it("keeps the sources discard action after an uncertain refresh", async () => {
-    let attempts = 0;
+  const hasButton = (label: string) => Array.from(document.querySelectorAll("button"))
+    .some((button) => button.textContent === label);
+
+  it("offers no discard for pages that are only waiting, a full room included", () => {
+    const label = t("windows.desktop.shared.copy.sourcesbrowserdiscard");
+    const draw = {
+      rows: (status: BrowserStatusFixture) => renderSources(status),
+      pane: (status: BrowserStatusFixture) => {
+        const dump = deskPairedDump();
+        app.__test__.setRoute("home");
+        app.__test__.setHealth(dump);
+        app.__test__.setBrowser(status);
+        app.__test__.renderSettings(dump);
+        app.__test__.openDeskSource("browsers");
+      },
+    };
+    for (const render of [draw.rows, draw.pane]) {
+      resetRoot();
+      for (const full of [false, true]) {
+        for (const delivery of ["kept_locally", "failed"] as const) {
+          const custody = { held_bytes: 4096, waiting: true, full };
+          render(browserStatus({ delivery, custody }));
+          expect(hasButton(label)).toBe(false);
+          render(browserStatus({ delivery, custody, removable: true }));
+          expect(hasButton(label)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("closes an open confirm once the pages are no longer refused", () => {
+    const custody = { held_bytes: 1, waiting: true, full: false };
+    renderSources(browserStatus({ custody, removable: true }));
+    Array.from(document.querySelectorAll("button"))
+      .find((button) => button.textContent === t("windows.desktop.shared.copy.sourcesbrowserdiscard"))!
+      .click();
+    const commit = t("windows.desktop.shared.copy.sourcesbrowserdiscardcommit");
+    expect(hasButton(commit)).toBe(true);
+    renderSources(browserStatus({ custody }));
+    expect(hasButton(commit)).toBe(false);
+    renderSources(browserStatus({ custody, removable: true }));
+    expect(hasButton(commit)).toBe(false);
+  });
+
+  it("claims nothing when there was nothing left to discard", async () => {
+    const custody = { held_bytes: 1, waiting: true, full: false };
     invokeMock.mockImplementation(async (cmd) => {
-      if (cmd === "browser_discard_waiting") return { left: ++attempts === 1 ? 1 : 0 };
-      if (cmd === "browser_status") return browserStatus();
+      if (cmd === "browser_discard_refused") return "nothing";
+      if (cmd === "browser_status") return browserStatus({ custody });
       return null;
     });
-    renderSources(browserStatus({ custody: { held_bytes: 1, waiting: true, full: false } }));
+    renderSources(browserStatus({ custody, removable: true }));
+    const click = (label: string) => Array.from(document.querySelectorAll("button"))
+      .find((button) => button.textContent === label)!.click();
+    const discard = t("windows.desktop.shared.copy.sourcesbrowserdiscard");
+    click(discard);
+    click(t("windows.desktop.shared.copy.sourcesbrowserdiscardcommit"));
+    await vi.waitFor(() => expect(hasButton(discard)).toBe(false));
+    expect(document.body.textContent).not.toContain(t("windows.browser.discarded"));
+    expect(document.body.textContent).not.toContain(t("windows.ui.thisstepcouldntfinishtryagain"));
+  });
+
+  it("keeps the sources discard action while a discard is unfinished", async () => {
+    let attempts = 0;
+    invokeMock.mockImplementation(async (cmd) => {
+      if (cmd === "browser_discard_refused") return ++attempts === 1 ? "unfinished" : "removed";
+      if (cmd === "browser_status") return browserStatus({ removable: attempts === 1 });
+      return null;
+    });
+    renderSources(browserStatus({
+      custody: { held_bytes: 1, waiting: true, full: false },
+      removable: true,
+    }));
     const click = (label: string) => Array.from(document.querySelectorAll("button"))
       .find((button) => button.textContent === label)!.click();
     const discard = () => {
@@ -507,16 +574,17 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
       "paused",
     );
 
-    // Full custody with waiting pages alarms and exposes working two-step discard.
+    // Full custody alarms. Refused pages expose a working two-step discard, and
+    // the pages behind them keep waiting in a room that is still full.
     invokeMock.mockReset();
     invokeMock.mockImplementation(async (cmd: string) => {
-      if (cmd === "browser_discard_waiting") return { left: 0 };
+      if (cmd === "browser_discard_refused") return "removed";
       if (cmd === "browser_status") {
         return browserStatus({
           capture: "paused",
-          delivery: "idle",
+          delivery: "kept_locally",
           connected: [],
-          custody: { held_bytes: 0, waiting: false, full: false },
+          custody: { held_bytes: 2048, waiting: true, full: true },
         });
       }
       return null;
@@ -524,9 +592,10 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
     app.__test__.setBrowser(
       browserStatus({
         capture: "paused",
-        delivery: "kept_locally",
+        delivery: "failed",
         connected: [],
         custody: { held_bytes: 4096, waiting: true, full: true },
+        removable: true,
       }),
     );
     app.__test__.renderSettings(paused);
@@ -552,26 +621,26 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
     expect(confirmBtn).toBeDefined();
     confirmBtn!.click();
     await vi.waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith("browser_discard_waiting");
+      expect(invokeMock).toHaveBeenCalledWith("browser_discard_refused");
       expect(document.querySelector('[data-browser-discard="done"]')).not.toBeNull();
     });
-
-    // Negative twin: reserved-only full custody (waiting=false) does not offer discard.
-    app.__test__.setBrowser(
-      browserStatus({
-        capture: "paused",
-        delivery: "kept_locally",
-        connected: [],
-        custody: { held_bytes: 0, waiting: false, full: true },
-      }),
-    );
-    app.__test__.renderSettings(paused);
-    app.__test__.openDeskSource("browsers");
     expect(
       Array.from(document.querySelectorAll(".desk-pane button")).some(
         (b) => b.textContent === discardLabel || b.textContent === discardCommitLabel,
       ),
     ).toBe(false);
+
+    // The next refusal takes the place of the finished one.
+    app.__test__.setBrowser(
+      browserStatus({
+        capture: "paused",
+        delivery: "failed",
+        connected: [],
+        custody: { held_bytes: 2048, waiting: true, full: true },
+        removable: true,
+      }),
+    );
+    app.__test__.renderSettings(paused);
     expect(document.querySelector('[data-browser-discard="done"]')).toBeNull();
 
     // Custody storage failure surfaces storage copy + working try again button.
@@ -607,24 +676,23 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
       expect(invokeMock).toHaveBeenCalledWith("browser_reopen_custody");
     });
 
-    // Discard failure twin: failed discard while waiting pages remain keeps error visible alongside retry.
-    for (const mode of ["left", "reject", "uncertain"] as const) {
+    // Discard failure twin: an unfinished discard keeps its error visible alongside retry.
+    for (const mode of ["unfinished", "reject"] as const) {
       let attempts = 0;
       invokeMock.mockReset();
       invokeMock.mockImplementation(async (cmd: string) => {
-        if (cmd === "browser_discard_waiting") {
-          if (++attempts > 1) return { left: 0 };
+        if (cmd === "browser_discard_refused") {
+          if (++attempts > 1) return "removed";
           if (mode === "reject") throw new Error("io error");
-          return { left: 1 };
+          return "unfinished";
         }
         if (cmd === "browser_status") {
           return browserStatus({
             capture: "paused",
             delivery: "kept_locally",
             connected: [],
-            custody: mode === "uncertain" || attempts > 1
-              ? { held_bytes: 0, waiting: false, full: false }
-              : { held_bytes: 4096, waiting: true, full: true },
+            custody: { held_bytes: 4096, waiting: true, full: true },
+            removable: attempts === 1,
           });
         }
         return null;
@@ -635,6 +703,7 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
           delivery: "kept_locally",
           connected: [],
           custody: { held_bytes: 4096, waiting: true, full: true },
+          removable: true,
         }),
       );
       app.__test__.renderSettings(paused);
@@ -650,7 +719,7 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
       expect(confirmDiscard).toBeDefined();
       confirmDiscard!.click();
       await vi.waitFor(() => {
-        expect(invokeMock).toHaveBeenCalledWith("browser_discard_waiting");
+        expect(invokeMock).toHaveBeenCalledWith("browser_discard_refused");
         expect(document.querySelector('[data-browser-discard="failed"]')?.textContent)
           .toContain(t("windows.ui.thisstepcouldntfinishtryagain"));
         expect(document.body.textContent).not.toContain(t("windows.browser.storagefailed"));

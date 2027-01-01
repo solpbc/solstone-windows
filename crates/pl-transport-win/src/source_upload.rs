@@ -27,8 +27,14 @@ pub enum SourceUploadOutcome {
     Held,
     /// The journal could not be reached, or did not finish writing; retry.
     Unreachable,
-    /// The journal refused the upload or answered with a receipt that does not
-    /// prove custody.
+    /// The journal refused these bytes for what they are. Sending them again
+    /// cannot end differently.
+    Refused,
+    /// The owner deleted this segment in the journal and the deletion is still
+    /// finishing. Nothing is left to send.
+    Removed,
+    /// Any other rejection, or a receipt that does not prove custody. The file
+    /// is still waiting.
     Rejected,
 }
 
@@ -339,21 +345,50 @@ pub async fn upload_source_file(
             Some(file.zone),
             Some(file.source),
         )
-        .await;
+        .await
+        .map(|(response, _)| response);
+    source_upload_outcome(
+        response,
+        &LocalFile {
+            name: file.filename,
+            sha256: &sha256,
+            size,
+        },
+    )
+}
+
+/// An answer about the whole journal or device (full, restoring, out of date,
+/// unpaired) is never `Refused`: the file itself is fine and keeps waiting.
+fn source_upload_outcome(
+    response: Result<IngestResponse, RouteError>,
+    local: &LocalFile<'_>,
+) -> SourceUploadOutcome {
     match response {
-        Ok((response, _)) => {
-            let local = [LocalFile {
-                name: file.filename,
-                sha256: &sha256,
-                size,
-            }];
-            match validate_receipt(&response, &local) {
-                Ok(_) => SourceUploadOutcome::Stored,
-                Err(ReceiptFault::ReceivedNotWritten { .. }) => SourceUploadOutcome::Unreachable,
-                Err(_) => SourceUploadOutcome::Rejected,
-            }
+        // The journal's own 409 and 500 bodies parse as a response, so they
+        // arrive here and not as `Rejected`.
+        Ok(response)
+            if response.status == IngestStatus::Failed
+                && response.reason_code.as_deref() == Some("segment_removed") =>
+        {
+            SourceUploadOutcome::Removed
         }
+        Ok(response) => match validate_receipt(&response, std::slice::from_ref(local)) {
+            Ok(_) => SourceUploadOutcome::Stored,
+            Err(ReceiptFault::ReceivedNotWritten { .. }) => SourceUploadOutcome::Unreachable,
+            Err(_) => SourceUploadOutcome::Rejected,
+        },
         Err(RouteError::AwaitingConfirmation) => SourceUploadOutcome::Held,
+        Err(RouteError::Transport(TransportError::Rejected { status: 413, .. })) => {
+            SourceUploadOutcome::Refused
+        }
+        Err(RouteError::Transport(TransportError::Rejected { status: 400, body }))
+            if matches!(
+                reason_code_of(&body).as_deref(),
+                Some("browser_record_invalid" | "multipart_part_too_large")
+            ) =>
+        {
+            SourceUploadOutcome::Refused
+        }
         Err(RouteError::Transport(TransportError::Rejected { status, .. })) if status < 500 => {
             SourceUploadOutcome::Rejected
         }
@@ -364,11 +399,11 @@ pub async fn upload_source_file(
 #[cfg(test)]
 mod tests {
     use super::{
-        folder_reply, photo_upload_reply, reason_code_of, screenshot_reply, FolderReply,
-        PhotoUploadReply, ScreenshotReply,
+        folder_reply, photo_upload_reply, reason_code_of, screenshot_reply, source_upload_outcome,
+        FolderReply, PhotoUploadReply, ScreenshotReply, SourceUploadOutcome,
     };
-    use crate::{RouteError, TransportError};
-    use observer_pl::ingest::IngestResponse;
+    use crate::{ObserverClient, RouteError, TransportError};
+    use observer_pl::ingest::{IngestResponse, LocalFile};
     use spl_core::http::HttpResponse;
 
     fn answered(http_status: u16, status: Option<&str>, reason: Option<&str>) -> ScreenshotReply {
@@ -499,6 +534,93 @@ mod tests {
         assert_eq!(
             screenshot_reply(Err(RouteError::AwaitingConfirmation)),
             ScreenshotReply::Held
+        );
+    }
+
+    #[test]
+    fn only_an_answer_about_the_file_itself_is_a_refusal() {
+        const SHA: &str = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+        let local = LocalFile {
+            name: "browser_pages.jsonl",
+            sha256: SHA,
+            size: 4,
+        };
+        // Through the client's own parser, so a case can't be given the arm it
+        // would not arrive on.
+        let outcome = |status: u16, body: &str| {
+            source_upload_outcome(
+                ObserverClient::parse_ingest_response(HttpResponse {
+                    status,
+                    headers: vec![],
+                    body: body.as_bytes().to_vec(),
+                })
+                .map_err(RouteError::from),
+                &local,
+            )
+        };
+        let error = |reason: &str| {
+            format!(r#"{{"error":"Ingest request failed","reason_code":"{reason}","detail":"x"}}"#)
+        };
+        let worded = |word: &str, reason: &str| {
+            format!(
+                r#"{{"status":"{word}","error":"Ingest request failed","reason_code":"{reason}","detail":"x"}}"#
+            )
+        };
+        let receipt = |sha: &str, disposition: &str| {
+            format!(
+                r#"{{"status":"ok","segment":"143000_300","file_descriptors":[{{"submitted":"browser_pages.jsonl","written":"browser_pages.jsonl","sha256":"{sha}","size":4,"disposition":"{disposition}"}}]}}"#
+            )
+        };
+
+        use SourceUploadOutcome::{Held, Refused, Rejected, Removed, Stored, Unreachable};
+        let cases = [
+            (413, "too large".into(), Refused),
+            (413, error("multipart_total_too_large"), Refused),
+            (400, error("browser_record_invalid"), Refused),
+            (400, error("multipart_part_too_large"), Refused),
+            (500, worded("failed", "segment_removed"), Removed),
+            (200, receipt(SHA, "written"), Stored),
+            (200, receipt(SHA, "already_held"), Stored),
+            // Still waiting, whatever the journal said.
+            (400, error("segment_invalid"), Rejected),
+            (400, error("protocol_version_malformed"), Rejected),
+            (400, "browser_record_invalid".into(), Rejected),
+            (401, error("linked_device_required"), Rejected),
+            (403, error("linked_device_required"), Rejected),
+            (404, "not found".into(), Rejected),
+            (408, "timeout".into(), Rejected),
+            (426, error("protocol_version_legacy"), Rejected),
+            (429, "slow down".into(), Rejected),
+            (409, error("foreign_stream_binding"), Rejected),
+            (409, error("pairing_identity_unavailable"), Rejected),
+            (409, error("malformed_evidence_row"), Rejected),
+            (409, worded("conflict", "content_conflict"), Rejected),
+            (409, worded("conflict", "browser_record_invalid"), Rejected),
+            (409, worded("conflict", "segment_removed"), Rejected),
+            (500, worded("failed", "journal_write_failed"), Rejected),
+            (500, worded("failed", "browser_record_invalid"), Rejected),
+            (500, "oops".into(), Unreachable),
+            (503, error("journal_restoring"), Unreachable),
+            (503, error("browser_record_invalid"), Unreachable),
+            (200, r#"{"status":"ok"}"#.into(), Rejected),
+            (200, "not json".into(), Rejected),
+            (200, receipt(&"0".repeat(64), "written"), Rejected),
+            (200, receipt(SHA, "received_not_written"), Unreachable),
+            (204, String::new(), Rejected),
+        ];
+        for (status, body, expected) in cases {
+            assert_eq!(outcome(status, &body), expected, "{status} {body}");
+        }
+        assert_eq!(
+            source_upload_outcome(Err(RouteError::AwaitingConfirmation), &local),
+            Held
+        );
+        assert_eq!(
+            source_upload_outcome(
+                Err(RouteError::Transport(TransportError::ReplayUnsafe)),
+                &local
+            ),
+            Unreachable
         );
     }
 

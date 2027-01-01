@@ -109,6 +109,19 @@ impl OutboxEntry {
     }
 }
 
+/// What asking for refused pages to be discarded came to. Only `Removed` may be
+/// reported as discarded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Removal {
+    /// Nothing that was asked for can be sent or offered again.
+    Removed,
+    /// A batch is being sent, or a step failed. Asking again can finish it.
+    Unfinished,
+    /// Nothing is refused any more. Nothing was deleted.
+    Nothing,
+}
+
 /// What the store can report about its pending custody.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct CustodyStatus {
@@ -123,6 +136,9 @@ pub struct CustodyStatus {
     /// tombstoned `terminal.json` and unfinalized open period).
     #[serde(default)]
     pub sealed_waiting: u64,
+    /// A discard was decided and its directory is still in the outbox.
+    #[serde(skip)]
+    pub discard_unfinished: bool,
 }
 
 /// Point-in-time custody counters independent of `now_ms` so `Hub` can
@@ -136,6 +152,7 @@ pub(crate) struct CustodySnapshot {
     pub(crate) failed: bool,
     pub(crate) waiting: bool,
     pub(crate) sealed_waiting: u64,
+    pub(crate) discard_unfinished: bool,
     pub(crate) oldest_held_ms: Option<u64>,
     pub(crate) spool_age_ms: u64,
 }
@@ -153,6 +170,7 @@ impl CustodySnapshot {
             failed: self.failed,
             waiting: self.waiting,
             sealed_waiting: self.sealed_waiting,
+            discard_unfinished: self.discard_unfinished,
         }
     }
 }
@@ -702,7 +720,7 @@ impl Store {
     }
 
     // A rolled period is closed to further writes even when publication
-    // fails. Include every surviving period in both status and discard.
+    // fails. Include every surviving period in the status.
     fn open_periods(&self) -> io::Result<Vec<OpenPeriod>> {
         let mut periods = Vec::new();
         for dir in list_dirs(&self.root.join("open"))? {
@@ -762,6 +780,7 @@ impl Store {
                 failed: true,
                 waiting: true,
                 sealed_waiting: 0,
+                discard_unfinished: false,
                 oldest_held_ms: None,
                 spool_age_ms: self.policy.spool_age_ms,
             };
@@ -784,6 +803,9 @@ impl Store {
             .iter()
             .filter(|e| matches!(e.dir.join("terminal.json").try_exists(), Ok(false)))
             .count() as u64;
+        let discard_unfinished = entries
+            .iter()
+            .any(|e| matches!(outbox_marker(&e.dir), Ok(Some(ReceiptState::Discarded))));
         let waiting =
             !unpublished.is_empty() || entries.iter().any(|e| !active.reserved.contains(&e.dir));
         CustodySnapshot {
@@ -794,6 +816,7 @@ impl Store {
             failed,
             waiting,
             sealed_waiting,
+            discard_unfinished,
             oldest_held_ms: oldest,
             spool_age_ms: self.policy.spool_age_ms,
         }
@@ -1249,37 +1272,45 @@ impl Store {
         dir: &Path,
         target: ReceiptState,
     ) -> io::Result<ReceiptState> {
-        let path = dir.join("terminal.json");
-        if let Some(marker) = read_json::<OutboxTerminalFile>(&path)? {
-            return Ok(marker.state);
+        if let Some(state) = outbox_marker(dir)? {
+            return Ok(state);
         }
-        self.write_json_atomic(&path, &OutboxTerminalFile { state: target })?;
+        self.write_json_atomic(
+            &dir.join("terminal.json"),
+            &OutboxTerminalFile { state: target },
+        )?;
         Ok(target)
     }
 
-    /// Discard all currently waiting finalized periods and the populated open
-    /// period. Reservations exclude in-flight uploads.
-    pub fn discard_waiting(&mut self, now_ms: u64) -> usize {
-        match self.discard_snapshot(now_ms) {
-            Ok(left) => left,
+    /// Discard the finalized period `refused`, and finish any discard an earlier
+    /// attempt left part-way. No other period is touched, and one being sent is
+    /// left for another try.
+    pub fn discard_refused(&mut self, refused: Option<&str>, now_ms: u64) -> Removal {
+        match self.remove_refused(refused, now_ms) {
+            Ok(result) => result,
             Err(error) => {
                 tracing::warn!(target: "browser", %error, "discard incomplete");
-                1
+                Removal::Unfinished
             }
         }
     }
 
-    fn discard_snapshot(&mut self, now_ms: u64) -> io::Result<usize> {
+    fn remove_refused(&mut self, refused: Option<&str>, now_ms: u64) -> io::Result<Removal> {
         if self.failed {
-            self.load(now_ms)?;
-            self.failed = false;
+            return Err(io::Error::other("browser storage is not open"));
         }
-        self.repair_receipt()?;
-        let entries = self.all_outbox()?;
-        let open = self.open_periods()?;
-        let mut left = 0;
-        for entry in &entries {
+        let mut result = Removal::Nothing;
+        for entry in self.all_outbox()? {
+            let asked = match outbox_marker(&entry.dir) {
+                Ok(Some(state)) => state == ReceiptState::Discarded,
+                // An unreadable marker fails again below and is left for a retry.
+                Ok(None) | Err(_) => refused == Some(entry.period_id.as_str()),
+            };
+            if !asked {
+                continue;
+            }
             if self.active.as_ref().unwrap().reserved.contains(&entry.dir) {
+                result = Removal::Unfinished;
                 continue;
             }
             let discard = self
@@ -1287,30 +1318,16 @@ impl Store {
                 .and_then(|state| self.mark_period(&entry.period_id, state, now_ms))
                 .and_then(|()| self.remove_payload_dir(&self.open_dir(&entry.period_id)))
                 .and_then(|()| self.remove_payload_dir(&entry.dir));
-            if discard.is_err() {
-                left += 1;
-            }
-        }
-        for period in open {
-            if entries.iter().any(|e| e.period_id == period.id) {
-                continue;
-            }
-            if self
-                .mark_period(&period.id, ReceiptState::Discarded, now_ms)
-                .is_err()
-                || self.remove_payload_dir(&self.open_dir(&period.id)).is_err()
-            {
-                left += 1;
-            } else if let Some(active) = self.active.as_mut().filter(|a| a.open.id == period.id) {
-                active.open.has_dir = false;
-                active.open.bytes = 0;
-                active.open.contexts.clear();
-                active.open.counted_batches.clear();
+            if let Err(error) = discard {
+                tracing::warn!(target: "browser", %error, "discard incomplete");
+                result = Removal::Unfinished;
+            } else if result == Removal::Nothing {
+                result = Removal::Removed;
             }
         }
         self.prune_receipts(now_ms);
         self.refresh_full();
-        Ok(left)
+        Ok(result)
     }
 
     // A failed purge leaves an anonymous directory. Until restart can
@@ -1964,6 +1981,10 @@ fn scan_spool_root(root: &Path) -> (u64, u64) {
     (root_payload, periods)
 }
 
+fn outbox_marker(dir: &Path) -> io::Result<Option<ReceiptState>> {
+    Ok(read_json::<OutboxTerminalFile>(&dir.join("terminal.json"))?.map(|marker| marker.state))
+}
+
 fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> io::Result<Option<T>> {
     match fs::read(path) {
         Ok(bytes) => serde_json::from_slice(&bytes)
@@ -2182,7 +2203,7 @@ mod tests {
         let saved = d.path().join("receipt");
         fs::rename(&path, &saved).unwrap();
         fs::create_dir(&path).unwrap();
-        assert_eq!(s.discard_waiting(LATE), 0);
+        assert_eq!(s.discard_refused(None, LATE), Removal::Nothing);
         assert_eq!(s.spool_bytes(), charge);
         assert!(matches!(
             offer(&mut s, &id(1), &page, LATE),
@@ -2190,7 +2211,7 @@ mod tests {
         ));
         fs::remove_dir(&path).unwrap();
         fs::rename(saved, &path).unwrap();
-        assert_eq!(s.discard_waiting(LATE), 0);
+        assert_eq!(s.discard_refused(None, LATE), Removal::Nothing);
         assert_eq!(s.spool_bytes(), charge - RECEIPT_METADATA_BYTES);
         assert!(!path.exists());
     }
@@ -2345,14 +2366,18 @@ mod tests {
             offer(&mut store, &id(1), &batch, T0 + 3),
             BatchResult::Duplicate { .. }
         ));
-        assert_eq!(store.discard_waiting(T0 + 4), 0);
+        let period = store.outbox()[0].period_id.clone();
+        assert_eq!(
+            store.discard_refused(Some(&period), T0 + 4),
+            Removal::Removed
+        );
         assert!(matches!(
             offer(&mut store, &id(2), &batch, T0 + 4),
             BatchResult::Duplicate { .. }
         ));
     }
     #[test]
-    fn discard_includes_period_stranded_by_rollover() {
+    fn a_period_stranded_by_rollover_is_held_and_offered_after_restart() {
         let d = tempfile::tempdir().unwrap();
         let mut store = open(d.path(), T0);
         assert!(matches!(
@@ -2375,43 +2400,36 @@ mod tests {
             BatchResult::Accepted { .. }
         ));
         assert_eq!(store.status(T0 + 300_003).held_periods, 2);
-        assert_eq!(store.discard_waiting(T0 + 300_004), 0);
-        assert!(!store.status(T0 + 300_005).waiting);
+        assert_eq!(store.discard_refused(None, T0 + 300_004), Removal::Nothing);
         drop(store);
         let next = open(d.path(), T0 + 400_000);
-        assert!(next.outbox().is_empty());
+        assert_eq!(next.outbox().len(), 2);
+        let sent = all_text(&d.path().join("outbox"));
+        assert!(sent.contains("oldpage") && sent.contains("nextpage"));
     }
     #[test]
-    fn discard_retries_stranded_and_unreadable_periods() {
-        for mode in ["listing", "metadata", "pending"] {
+    fn discard_retries_an_unreadable_period() {
+        for mode in ["listing", "metadata"] {
             let d = tempfile::tempdir().unwrap();
             let mut store = open(d.path(), T0);
             let batch = [snapshot("c", "keep out")];
             offer(&mut store, &id(1), &batch, T0);
-            if mode == "pending" {
-                let block = d.path().join("pending-pages.partial");
-                fs::create_dir(&block).unwrap();
-                assert!(!store.finalize_now(T0 + 1));
-                drop(store);
-                store = open(d.path(), T0 + 2);
-                assert!(store.status(T0 + 2).failed && store.status(T0 + 2).waiting);
-                fs::remove_dir(block).unwrap();
+            assert!(store.finalize_now(T0 + 1));
+            let entry = store.outbox().pop().unwrap();
+            let path = if mode == "metadata" {
+                entry.dir.join("period.json")
             } else {
-                assert!(store.finalize_now(T0 + 1));
-                let path = if mode == "metadata" {
-                    store.outbox()[0].dir.join("period.json")
-                } else {
-                    d.path().join("outbox")
-                };
-                let saved = d.path().join("saved");
-                fs::rename(&path, &saved).unwrap();
-                fs::write(&path, b"unreadable").unwrap();
-                assert_ne!(store.discard_waiting(T0 + 2), 0);
-                assert!(store.status(T0 + 2).failed && store.status(T0 + 2).waiting);
-                fs::remove_file(&path).unwrap();
-                fs::rename(saved, path).unwrap();
-            }
-            assert_eq!(store.discard_waiting(T0 + 3), 0);
+                d.path().join("outbox")
+            };
+            let saved = d.path().join("saved");
+            fs::rename(&path, &saved).unwrap();
+            fs::write(&path, b"unreadable").unwrap();
+            let refused = Some(entry.period_id.as_str());
+            assert_eq!(store.discard_refused(refused, T0 + 2), Removal::Unfinished);
+            assert!(store.status(T0 + 2).failed && store.status(T0 + 2).waiting);
+            fs::remove_file(&path).unwrap();
+            fs::rename(saved, path).unwrap();
+            assert_eq!(store.discard_refused(refused, T0 + 3), Removal::Removed);
             drop(store);
             let mut store = open(d.path(), T0 + 4);
             assert!(!store.status(T0 + 4).waiting);
@@ -2432,6 +2450,7 @@ mod tests {
         let entry = store.outbox().pop().unwrap();
         offer(&mut store, &id(2), &[snapshot("d", "other")], T0 + 2);
         let active = store.period_id().unwrap().to_owned();
+        let period = entry.period_id.clone();
         let mut meta = store.outbox_metadata(&entry.dir).unwrap();
         for wrong in [&active, "../receipts"] {
             meta.period_id = wrong.to_string();
@@ -2441,7 +2460,12 @@ mod tests {
             )
             .unwrap();
             assert!(store.delivered(&entry, T0 + 300_000).is_err());
-            assert_ne!(store.discard_waiting(T0 + 3), 0);
+            for refused in [&period, &active] {
+                assert_eq!(
+                    store.discard_refused(Some(refused), T0 + 3),
+                    Removal::Unfinished
+                );
+            }
             assert!(!entry.dir.join("terminal.json").exists());
             assert!(store.outbox().is_empty());
             assert!(all_text(&store.open_dir(&active)).contains("other"));
@@ -2514,7 +2538,10 @@ mod tests {
         let entry = store.outbox().pop().unwrap();
         assert!(store.reserve(&entry));
         assert!(!store.status(T0 + 1).waiting);
-        assert_eq!(store.discard_waiting(T0 + 2), 0);
+        assert_eq!(
+            store.discard_refused(Some(&entry.period_id), T0 + 2),
+            Removal::Unfinished
+        );
         assert!(!entry.dir.join("terminal.json").exists());
         assert_ne!(store.period_id(), Some(entry.period_id.as_str()));
         store.delivered(&entry, T0 + 300_000).unwrap();
@@ -2897,7 +2924,10 @@ mod tests {
                 s.tick(T0 + 300_000);
                 let entry = s.outbox().pop().unwrap();
                 if terminal == ReceiptState::Discarded {
-                    assert_eq!(s.discard_waiting(T0 + 300_000), 0);
+                    assert_eq!(
+                        s.discard_refused(Some(&entry.period_id), T0 + 300_000),
+                        Removal::Removed
+                    );
                 } else {
                     s.delivered(&entry, T0 + 300_000).unwrap();
                 }
@@ -2932,7 +2962,10 @@ mod tests {
                 if delivered {
                     assert!(s.delivered(&entry, T0 + 300_000).is_err());
                 } else {
-                    assert_eq!(s.discard_waiting(T0 + 300_000), 1);
+                    assert_eq!(
+                        s.discard_refused(Some(&entry.period_id), T0 + 300_000),
+                        Removal::Unfinished
+                    );
                 }
             }
             let s = open(dir.path(), T0 + 300_001);
@@ -2993,7 +3026,10 @@ mod tests {
                 if delivered {
                     assert!(s.delivered(&entry, T0 + 300_000).is_err());
                 } else {
-                    assert_eq!(s.discard_waiting(T0 + 300_000), 1);
+                    assert_eq!(
+                        s.discard_refused(Some(&entry.period_id), T0 + 300_000),
+                        Removal::Unfinished
+                    );
                 }
                 assert!(entry.dir.join("terminal.json").is_file());
                 assert!(open_dir.is_dir());
@@ -3066,105 +3102,194 @@ mod tests {
     }
 
     #[test]
-    fn discard_removes_finalized_and_open_payload_and_clears_context() {
+    fn discard_removes_only_the_refused_period() {
         let dir = tempfile::tempdir().unwrap();
         let mut s = open(dir.path(), T0);
-        offer(&mut s, &id(13), &[snapshot("c", "finalized")], T0);
+        offer(&mut s, &id(13), &[snapshot("c", "refused payload")], T0);
         s.tick(T0 + 300_000);
-        let open_id = s.period_id().unwrap().to_string();
         offer(
             &mut s,
             &id(14),
-            &[snapshot("open", "open payload")],
+            &[snapshot("c", "waiting payload")],
             T0 + 300_000,
         );
-        assert_eq!(s.discard_waiting(T0 + 300_001), 0);
-        assert_eq!(s.period_id(), Some(open_id.as_str()));
-        assert!(!s.status(T0 + 300_001).waiting);
+        s.tick(T0 + 600_000);
+        let open_id = s.period_id().unwrap().to_string();
+        offer(
+            &mut s,
+            &id(15),
+            &[snapshot("open", "open payload")],
+            T0 + 600_000,
+        );
+        let [refused, waiting] = s.outbox().try_into().unwrap();
+        let kept = fs::read(waiting.pages_path()).unwrap();
+        let open_kept = all_text(&s.open_dir(&open_id));
+
+        // Neither the period being filled nor one that is gone is ever removed.
+        for other in [open_id.as_str(), "not-a-period"] {
+            assert_eq!(
+                s.discard_refused(Some(other), T0 + 600_001),
+                Removal::Nothing
+            );
+        }
+        assert_eq!(s.outbox().len(), 2);
         assert_eq!(
+            s.discard_refused(Some(&refused.period_id), T0 + 600_001),
+            Removal::Removed
+        );
+        assert_eq!(
+            s.discard_refused(Some(&refused.period_id), T0 + 600_001),
+            Removal::Nothing
+        );
+
+        assert!(!all_text(dir.path()).contains("refused payload"));
+        assert_eq!(s.outbox(), vec![waiting.clone()]);
+        assert_eq!(fs::read(waiting.pages_path()).unwrap(), kept);
+        assert_eq!(all_text(&s.open_dir(&open_id)), open_kept);
+        assert_eq!(s.period_id(), Some(open_id.as_str()));
+        assert!(matches!(
             offer(
                 &mut s,
-                &id(15),
-                &[delta("open", "needs snapshot")],
-                T0 + 300_002
+                &id(16),
+                &[delta("open", "still continues")],
+                T0 + 600_002
             ),
-            BatchResult::Rejected {
-                reason: "snapshot_required"
-            }
-        );
-        assert!(matches!(
-            offer(&mut s, &id(16), &[snapshot("open", "fresh")], T0 + 300_002),
             BatchResult::Accepted { .. }
         ));
     }
 
     #[test]
-    fn discarded_open_period_can_finalize_new_snapshot_across_restart() {
+    fn an_unfinished_discard_is_finished_beside_a_later_refusal() {
         let dir = tempfile::tempdir().unwrap();
-        let stable_period = {
-            let mut s = open(dir.path(), T0);
-            let BatchResult::Accepted { period_id } =
-                offer(&mut s, &id(31), &[snapshot("c", "discarded text")], T0)
-            else {
-                panic!()
-            };
-            assert_eq!(s.discard_waiting(T0), 0);
-            assert!(!s.status(T0).waiting);
-            assert_eq!(s.period_id(), Some(period_id.as_str()));
-
-            assert_eq!(
-                offer(&mut s, &id(32), &[delta("c", "dependent delta")], T0 + 1),
-                BatchResult::Rejected {
-                    reason: "snapshot_required"
-                }
-            );
-            assert!(matches!(
-                offer(&mut s, &id(33), &[snapshot("c", "fresh text")], T0 + 2),
-                BatchResult::Accepted { .. }
-            ));
-            assert!(all_text(&s.open_dir(&period_id)).contains("fresh text"));
-            assert!(!all_text(&s.open_dir(&period_id)).contains("discarded text"));
-
-            assert!(s.tick(T0 + 300_000));
-            let outbox = s.outbox();
-            assert_eq!(outbox.len(), 1);
-            let body = fs::read_to_string(outbox[0].pages_path()).unwrap();
-            assert!(body.contains("fresh text"));
-            assert!(!body.contains("discarded text"));
-            period_id
-        };
-
-        let mut s = open(dir.path(), T0 + 300_001);
-        let outbox = s.outbox();
-        assert_eq!(outbox.len(), 1);
-        let body = fs::read_to_string(outbox[0].pages_path()).unwrap();
-        assert!(body.contains("fresh text"));
-        assert!(!body.contains("discarded text"));
-        let bytes_before_replay = s.spool_bytes();
-        assert_eq!(
-            s.offer(
-                &BatchInput {
-                    generation: "a different generation",
-                    inst: "inst-1",
-                    batch_id: &id(31),
-                    queued_at_ms: T0 + 3_700_000,
-                    records: &[snapshot("c", "replacement text")],
-                },
-                T0 + 3_700_000,
-            ),
-            BatchResult::Duplicate {
-                period_id: stable_period
-            }
+        let mut s = open(dir.path(), T0);
+        offer(&mut s, &id(1), &[snapshot("c", "first payload")], T0);
+        s.tick(T0 + 300_000);
+        offer(
+            &mut s,
+            &id(2),
+            &[snapshot("c", "second payload")],
+            T0 + 300_000,
         );
-        assert_eq!(s.spool_bytes(), bytes_before_replay);
-        let body = fs::read_to_string(s.outbox()[0].pages_path()).unwrap();
-        assert!(body.contains("fresh text"));
-        assert!(!body.contains("discarded text"));
-        assert!(!body.contains("replacement text"));
+        s.tick(T0 + 600_000);
+        let [first, second] = s.outbox().try_into().unwrap();
+
+        s.fail_next_payload_removes(1);
+        assert_eq!(
+            s.discard_refused(Some(&first.period_id), T0 + 600_001),
+            Removal::Unfinished
+        );
+        assert!(s.status(T0 + 600_001).discard_unfinished);
+        assert!(!s.reserve(&first));
+        assert_eq!(s.outbox(), vec![second.clone()]);
+
+        // The second cannot be removed while it is being sent.
+        assert!(s.reserve(&second));
+        assert_eq!(
+            s.discard_refused(Some(&second.period_id), T0 + 600_003),
+            Removal::Unfinished
+        );
+        assert!(!s.status(T0 + 600_003).discard_unfinished);
+        assert!(!first.dir.exists());
+        assert!(second.pages_path().exists());
+        s.release(&second);
+        assert_eq!(
+            s.discard_refused(Some(&second.period_id), T0 + 600_004),
+            Removal::Removed
+        );
+        assert!(s.outbox().is_empty());
+        let left = all_text(dir.path());
+        assert!(!left.contains("first payload") && !left.contains("second payload"));
     }
 
     #[test]
-    fn discard_skips_reserved_period_until_delivery_releases_it() {
+    fn one_retry_finishes_an_earlier_discard_and_a_new_refusal() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = open(dir.path(), T0);
+        offer(&mut s, &id(1), &[snapshot("c", "first payload")], T0);
+        s.tick(T0 + 300_000);
+        offer(
+            &mut s,
+            &id(2),
+            &[snapshot("c", "second payload")],
+            T0 + 300_000,
+        );
+        s.tick(T0 + 600_000);
+        let [first, second] = s.outbox().try_into().unwrap();
+        s.fail_next_payload_removes(1);
+        assert_eq!(
+            s.discard_refused(Some(&first.period_id), T0 + 600_001),
+            Removal::Unfinished
+        );
+        assert_eq!(
+            s.discard_refused(Some(&second.period_id), T0 + 600_002),
+            Removal::Removed
+        );
+        assert!(!first.dir.exists() && !second.dir.exists());
+        assert!(!s.status(T0 + 600_002).discard_unfinished);
+    }
+
+    #[test]
+    fn a_store_that_cannot_open_discards_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = open(dir.path(), T0);
+        offer(&mut s, &id(1), &[snapshot("c", "kept payload")], T0);
+        s.finalize_now(T0 + 1);
+        let entry = s.outbox().pop().unwrap();
+        drop(s);
+        let meta = entry.dir.join("period.json");
+        let saved = fs::read(&meta).unwrap();
+        fs::write(&meta, b"unreadable").unwrap();
+        let mut s = open(dir.path(), T0 + 2);
+        assert!(s.status(T0 + 2).failed);
+        fs::write(&meta, saved).unwrap();
+        assert_eq!(
+            s.discard_refused(Some(&entry.period_id), T0 + 3),
+            Removal::Unfinished
+        );
+        assert!(entry.pages_path().exists());
+        assert!(s.reopen(T0 + 4));
+        assert_eq!(s.outbox(), vec![entry]);
+    }
+
+    #[test]
+    fn an_open_batch_an_older_version_discarded_is_finished_on_start() {
+        for fresh in [false, true] {
+            let dir = tempfile::tempdir().unwrap();
+            {
+                let mut s = open(dir.path(), T0);
+                offer(&mut s, &id(31), &[snapshot("c", "discarded text")], T0);
+                if fresh {
+                    offer(&mut s, &id(33), &[snapshot("c", "fresh text")], T0 + 2);
+                }
+                // The receipt was settled and the page file was left behind.
+                let path = s.receipt_path(&inst_hash("inst-1"), &id(31));
+                let mut receipt = read_json::<ReceiptFile>(&path).unwrap().unwrap();
+                receipt.state = ReceiptState::Discarded;
+                fs::write(&path, serde_json::to_vec(&receipt).unwrap()).unwrap();
+            }
+
+            let mut s = open(dir.path(), T0 + 300_001);
+            assert_eq!(s.outbox().len(), usize::from(fresh));
+            assert!(!all_text(dir.path()).contains("discarded text"));
+            assert_eq!(all_text(dir.path()).contains("fresh text"), fresh);
+            assert!(!s.status(T0 + 300_001).discard_unfinished);
+            let bytes_before_replay = s.spool_bytes();
+            assert!(matches!(
+                offer(
+                    &mut s,
+                    &id(31),
+                    &[snapshot("c", "replacement text")],
+                    T0 + 3_700_000
+                ),
+                BatchResult::Duplicate { .. }
+            ));
+            assert_eq!(s.spool_bytes(), bytes_before_replay);
+            assert!(!all_text(dir.path()).contains("replacement text"));
+        }
+    }
+
+    #[test]
+    fn discard_leaves_a_period_alone_while_it_is_being_sent() {
         let dir = tempfile::tempdir().unwrap();
         let mut s = open(dir.path(), T0);
         offer(&mut s, &id(21), &[snapshot("one", "reserved")], T0);
@@ -3175,12 +3300,17 @@ mod tests {
         assert_eq!(entries.len(), 2);
         let reserved = entries.remove(0);
         assert!(s.reserve(&reserved));
-        assert_eq!(s.discard_waiting(T0 + 600_001), 0);
-        assert_eq!(s.outbox().len(), 1);
-        assert!(!s.status(T0 + 600_001).waiting);
+        assert_eq!(
+            s.discard_refused(Some(&reserved.period_id), T0 + 600_001),
+            Removal::Unfinished
+        );
+        assert_eq!(s.outbox().len(), 2);
         s.delivered(&reserved, T0 + 600_002).unwrap();
-        assert!(s.outbox().is_empty());
-        assert_eq!(s.status(T0 + 600_001).held_bytes, 0);
+        assert_eq!(
+            s.discard_refused(Some(&reserved.period_id), T0 + 600_003),
+            Removal::Nothing
+        );
+        assert_eq!(s.outbox(), entries);
     }
 
     #[test]
@@ -3192,13 +3322,16 @@ mod tests {
         let entry = s.outbox().pop().unwrap();
         assert!(s.reserve(&entry));
         assert!(!s.status(T0 + 300_000).waiting);
-        assert_eq!(s.discard_waiting(T0 + 300_001), 0);
         s.release(&entry);
         s.fail_next_payload_removes(1);
-        assert_eq!(s.discard_waiting(T0 + 300_002), 1);
+        let refused = Some(entry.period_id.as_str());
+        assert_eq!(
+            s.discard_refused(refused, T0 + 300_002),
+            Removal::Unfinished
+        );
         assert!(s.status(T0 + 300_002).waiting);
         assert!(entry.pages_path().exists());
-        assert_eq!(s.discard_waiting(T0 + 300_003), 0);
+        assert_eq!(s.discard_refused(refused, T0 + 300_003), Removal::Removed);
         assert!(!s.status(T0 + 300_003).waiting);
     }
 
@@ -3383,9 +3516,9 @@ mod tests {
     }
 
     #[test]
-    fn pending_pages_external_seed_discard_and_unlink_failure_stay_fail_closed() {
+    fn pending_pages_external_seed_and_unlink_failure_stay_fail_closed() {
         let dir = tempfile::tempdir().unwrap();
-        let mut s = open(dir.path(), T0);
+        let s = open(dir.path(), T0);
         assert!(
             !s.has_pending_pages(),
             "fresh empty store should start with pending_pages_present = false"
@@ -3420,23 +3553,6 @@ mod tests {
         s.forget_pending_batches(&[(&loaded[0].browser_id, &loaded[0].batch_id)]);
         assert!(!pending_path.exists());
         assert!(!s.has_pending_pages());
-
-        // discard_waiting() clears open.counted_batches alongside open.contexts.
-        assert!(matches!(
-            offer(&mut s, &id(2), &[snapshot("c2", "p2")], T0),
-            BatchResult::Accepted { .. }
-        ));
-        let ih = inst_hash("inst-1");
-        s.mark_open_batch_counted(&ih, &id(2));
-        assert!(s
-            .active
-            .as_ref()
-            .unwrap()
-            .open
-            .counted_batches
-            .contains(&(ih.clone(), id(2))));
-        assert_eq!(s.discard_waiting(T0 + 1), 0);
-        assert!(s.active.as_ref().unwrap().open.counted_batches.is_empty());
     }
 
     #[test]

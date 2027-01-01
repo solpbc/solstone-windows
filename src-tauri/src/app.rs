@@ -918,7 +918,7 @@ pub fn run(
             crate::dashboard_lock::dashboard_hello_set,
             crate::dashboard_lock::dashboard_hello_options,
             crate::ipc::open_browser_store,
-            crate::ipc::browser_discard_waiting,
+            crate::ipc::browser_discard_refused,
             crate::ipc::browser_reopen_custody,
             crate::ipc::obsidian_status,
             crate::ipc::agent_sessions_status,

@@ -1,5 +1,5 @@
 {
-  "description": "browser pages still waiting to go into your journal will be deleted from this PC.",
+  "description": "browser pages that won't go into your journal, even when it's connected, will be deleted from this PC.",
   "context": "The Windows app, speaking to the owner. Confirmation under the discard pages action. Sibling on macOS: macos.desktop.shared.copy.sourcesbrowserdiscardconfirm, Linux: linux.window.browserdiscardconfirm.",
   "surfaces": [
     "windows-app"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 136,
-  "source_revision": "418f42f1a5e1ed52dd352e1483791f4bdb0368c659eca91f315822f7eb0008dd",
+  "source_revision": "e4759957c686ae4ca38137a8dae98c937fb38c94de7799bcfd2cd5c0af6bc3c4",
   "risk": "routine",
   "auto_merge": true
 }

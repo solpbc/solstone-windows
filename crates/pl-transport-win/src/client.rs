@@ -1527,7 +1527,7 @@ impl ObserverClient {
         let metadata_ack = serde_json::from_slice::<serde_json::Value>(&response.body)
             .ok()
             .and_then(|v| v.get("metadata_ack").cloned());
-        let parsed = self.parse_ingest_response(response)?;
+        let parsed = Self::parse_ingest_response(response)?;
         Ok((parsed, metadata_ack, metadata))
     }
 
@@ -1592,7 +1592,7 @@ impl ObserverClient {
         request: IngestMultipart,
     ) -> Result<(IngestResponse, SendMetadata), RouteError> {
         let (response, metadata) = self.send_ingest_raw(request).await?;
-        let parsed = self.parse_ingest_response(response)?;
+        let parsed = Self::parse_ingest_response(response)?;
         Ok((parsed, metadata))
     }
 
@@ -2557,8 +2557,7 @@ impl ObserverClient {
         Ok(serde_json::from_slice(&response.body)?)
     }
 
-    fn parse_ingest_response(
-        &self,
+    pub(crate) fn parse_ingest_response(
         response: HttpResponse,
     ) -> Result<IngestResponse, TransportError> {
         // The v3 status vocabulary is parsed only on its documented response

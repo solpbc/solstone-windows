@@ -870,13 +870,13 @@ pub fn browser_status() -> Option<serde_json::Value> {
     }
 }
 
-/// The owner discards browser pages still waiting to be sent. Returns the
-/// number of snapshotted periods that remain; `None` without the browser host.
+/// The owner discards browser pages that won't go into the journal. Returns
+/// `removed`, `unfinished` or `nothing`; `None` without the browser host.
 #[tauri::command]
-pub fn browser_discard_waiting() -> Option<serde_json::Value> {
+pub fn browser_discard_refused() -> Option<serde_json::Value> {
     #[cfg(feature = "browser-host")]
     {
-        crate::browser::discard_waiting().map(|left| serde_json::json!({"left": left}))
+        crate::browser::discard_refused().and_then(|result| serde_json::to_value(result).ok())
     }
     #[cfg(not(feature = "browser-host"))]
     {

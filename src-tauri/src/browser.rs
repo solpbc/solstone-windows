@@ -53,7 +53,7 @@ mod imp {
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
     use browser_host::argv::{classify, Classified};
-    use browser_host::custody::{OutboxEntry, Policy, Store};
+    use browser_host::custody::{OutboxEntry, Policy, Removal, Store};
     use browser_host::hub::{BrowserStatus, Gates, Hub, HubConfig, Pairing};
     use browser_host::relay::{self, RelayEnd};
     use browser_host::upload::{deliver_pending, Journal, PassSummary, RetryDelay, UploadOutcome};
@@ -525,8 +525,10 @@ mod imp {
             .await;
             match outcome {
                 SourceUploadOutcome::Stored => UploadOutcome::Delivered,
+                SourceUploadOutcome::Removed => UploadOutcome::Removed,
                 SourceUploadOutcome::Held => UploadOutcome::Held,
                 SourceUploadOutcome::Unreachable => UploadOutcome::Failed("relay_unavailable"),
+                SourceUploadOutcome::Refused => UploadOutcome::Refused,
                 SourceUploadOutcome::Rejected => UploadOutcome::Failed("journal_rejected"),
             }
         }
@@ -646,9 +648,9 @@ mod imp {
         }
     }
 
-    /// The owner discards browser pages still waiting to be sent.
-    pub fn discard_waiting() -> Option<usize> {
-        HUB.get().map(|hub| hub.discard_waiting())
+    /// The owner discards browser pages that won't go into the journal.
+    pub fn discard_refused() -> Option<Removal> {
+        HUB.get().map(|hub| hub.discard_refused())
     }
 
     /// Before the in-app updater applies: say `bye(update)` to every connected

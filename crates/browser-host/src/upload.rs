@@ -16,7 +16,11 @@ use crate::hub::Hub;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UploadOutcome {
     Delivered,
+    /// The owner deleted these pages in the journal. There is nothing to send.
+    Removed,
     Held,
+    /// The journal refused these pages for what they contain.
+    Refused,
     Failed(&'static str),
 }
 
@@ -113,6 +117,7 @@ where
     };
     for entry in entries {
         let Some(journal) = load().await else {
+            hub.set_refused(None);
             summary.stalled = true;
             return summary;
         };
@@ -131,11 +136,18 @@ where
             {
                 body
             }
-            _ => {
+            read => {
+                // Gone or changed, no later pass can send it. Any other read
+                // error may pass.
+                let damaged = match &read {
+                    Ok(_) => true,
+                    Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+                };
                 let current = load().await;
                 let still = current
                     .as_ref()
                     .is_some_and(|current| journal.same_connection(current));
+                hub.set_refused((still && damaged).then_some(&entry));
                 if still {
                     hub.set_delivery_failure(Some("local_io"));
                 }
@@ -148,8 +160,9 @@ where
         let still = current
             .as_ref()
             .is_some_and(|current| journal.same_connection(current));
+        hub.set_refused((still && outcome == UploadOutcome::Refused).then_some(&entry));
         match outcome {
-            UploadOutcome::Delivered => {
+            UploadOutcome::Delivered | UploadOutcome::Removed => {
                 if hub.delivered(&entry).is_err() {
                     if still {
                         hub.set_delivery_failure(Some("local_io"));
@@ -158,7 +171,9 @@ where
                     return summary;
                 }
                 reservation.armed = false;
-                summary.delivered += 1;
+                if outcome == UploadOutcome::Delivered {
+                    summary.delivered += 1;
+                }
                 summary.remaining = summary.remaining.saturating_sub(1);
                 if still {
                     hub.set_delivery_failure(None);
@@ -171,9 +186,12 @@ where
                 summary.stalled = true;
                 return summary;
             }
-            UploadOutcome::Failed(code) => {
+            UploadOutcome::Refused | UploadOutcome::Failed(_) => {
                 if still {
-                    hub.set_delivery_failure(Some(code));
+                    hub.set_delivery_failure(Some(match outcome {
+                        UploadOutcome::Failed(code) => code,
+                        _ => "journal_rejected",
+                    }));
                 }
                 summary.stalled = true;
                 return summary;

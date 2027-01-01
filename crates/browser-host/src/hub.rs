@@ -33,7 +33,9 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::{broadcast, Notify};
 
 use crate::argv::{BrandHint, Mode};
-use crate::custody::{BatchInput, BatchResult, CustodySnapshot, CustodyStatus, OutboxEntry, Store};
+use crate::custody::{
+    BatchInput, BatchResult, CustodySnapshot, CustodyStatus, OutboxEntry, Removal, Store,
+};
 use crate::wire::{write_frame, FrameReader};
 
 /// Largest `local_hello` the relay sends.
@@ -114,6 +116,10 @@ pub struct BrowserStatus {
     /// failure or `journal_rejected`, while keeping transient `relay_unavailable` counted).
     #[serde(default)]
     pub sealed_waiting: u64,
+    /// Some pages can be discarded: the journal refused them, their saved copy
+    /// is damaged, or an earlier discard of them did not finish. Never true for
+    /// pages that are only waiting.
+    pub removable: bool,
 }
 
 pub type Clock = Box<dyn Fn() -> u64 + Send + Sync>;
@@ -134,6 +140,9 @@ pub struct Hub {
     gates: Mutex<Gates>,
     about: Mutex<NativeAboutSnapshot>,
     failure: Mutex<Option<&'static str>>,
+    /// The period delivery stopped at, while its last attempt ended in a
+    /// refusal or found its saved copy damaged.
+    refused: Mutex<Option<String>>,
     quiescing: AtomicBool,
     sessions: Mutex<HashMap<u64, SessionEntry>>,
     next_session: AtomicU64,
@@ -171,6 +180,7 @@ impl Hub {
             gates: Mutex::new(Gates::default()),
             about: Mutex::new(about),
             failure: Mutex::new(None),
+            refused: Mutex::new(None),
             quiescing: AtomicBool::new(false),
             sessions: Mutex::new(HashMap::new()),
             next_session: AtomicU64::new(1),
@@ -311,8 +321,8 @@ impl Hub {
 
     /// Accept new gate inputs. A different destination resets the about
     /// snapshot to unknown, mints a new advertised generation, and clears the
-    /// delivery-failure flag. It does not retire, discard, or filter pending
-    /// pages, or publish `bye` `replaced`.
+    /// delivery-failure flag and the refused period. It does not retire,
+    /// discard, or filter pending pages, or publish `bye` `replaced`.
     pub fn update_gates(&self, gates: Gates) {
         let (changed, destination_changed) = {
             let mut current = self.gates.lock().unwrap_or_else(|p| p.into_inner());
@@ -346,6 +356,7 @@ impl Hub {
                 .lock()
                 .unwrap_or_else(|p| p.into_inner()) = Some(self.mint_generation(&salt));
             *self.failure.lock().unwrap_or_else(|p| p.into_inner()) = None;
+            *self.refused.lock().unwrap_or_else(|p| p.into_inner()) = None;
         }
         self.bump_status_epoch();
         self.publish(Publication::State(state_about));
@@ -404,6 +415,19 @@ impl Hub {
         }
     }
 
+    /// How the latest attempt ended: the period it refused or found damaged,
+    /// `None` for every other ending. Call it while that period is still
+    /// reserved, so a discard never acts on an ending that has been replaced.
+    pub fn set_refused(&self, entry: Option<&OutboxEntry>) {
+        let refused = entry.map(|entry| entry.period_id.clone());
+        let mut current = self.refused.lock().unwrap_or_else(|p| p.into_inner());
+        if *current != refused {
+            *current = refused;
+            drop(current);
+            self.bump_status_epoch();
+        }
+    }
+
     pub fn outbox(&self) -> Vec<OutboxEntry> {
         self.store().outbox()
     }
@@ -428,11 +452,27 @@ impl Hub {
         result
     }
 
-    pub fn discard_waiting(&self) -> usize {
-        let left = self.store().discard_waiting(self.now());
+    /// The owner discards the pages [`BrowserStatus::removable`] speaks of.
+    pub fn discard_refused(&self) -> Removal {
+        let now = self.now();
+        let result = {
+            let mut store = self.store();
+            let mut refused = self.refused.lock().unwrap_or_else(|p| p.into_inner());
+            let result = store.discard_refused(refused.as_deref(), now);
+            if result != Removal::Unfinished {
+                *refused = None;
+            }
+            result
+        };
+        if result == Removal::Removed {
+            *self.failure.lock().unwrap_or_else(|p| p.into_inner()) = None;
+        }
         self.bump_status_epoch();
         self.publish_state();
-        left
+        if result == Removal::Removed {
+            self.uploader_wake.notify_one();
+        }
+        result
     }
 
     fn mint_generation(&self, salt: &str) -> String {
@@ -545,6 +585,13 @@ impl Hub {
         } else {
             custody.sealed_waiting
         };
+        let refused = self
+            .refused
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .is_some();
+        // There is no period id only when the store could not be read.
+        let removable = custody.discard_unfinished || (refused && custody.period_id.is_some());
         BrowserStatus {
             capture,
             delivery,
@@ -557,6 +604,7 @@ impl Hub {
                 .map(|entry| entry.brand)
                 .collect(),
             sealed_waiting,
+            removable,
         }
     }
 
@@ -1086,7 +1134,9 @@ mod status_epoch_tests {
         batch["records"][0]["url"] = json!("https://example.test/other");
         assert_eq!(hub.offer(&batch, "inst")["result"], "duplicate");
         assert_eq!(counters.page_count(), 1);
-        assert_eq!(hub.discard_waiting(), 0);
+        assert!(hub.store().finalize_now(now + 1));
+        hub.set_refused(hub.outbox().first());
+        assert_eq!(hub.discard_refused(), Removal::Removed);
         drop(hub);
         drop(counters);
         let store = Store::open(
@@ -1102,6 +1152,93 @@ mod status_epoch_tests {
                 .page_count(),
             1
         );
+    }
+
+    #[derive(Clone)]
+    struct Answer(crate::upload::UploadOutcome);
+
+    impl crate::upload::Journal for Answer {
+        fn same_connection(&self, _: &Self) -> bool {
+            true
+        }
+
+        async fn upload(&self, _: &OutboxEntry, _: Vec<u8>) -> crate::upload::UploadOutcome {
+            self.0
+        }
+    }
+
+    fn sealed_periods(now: u64, count: u64) -> (tempfile::TempDir, Arc<Hub>) {
+        let (d, hub) = make_hub(Arc::new(AtomicU64::new(now)));
+        hub.update_gates(Gates {
+            pairing: Pairing::Paired {
+                identity: Some("dest".into()),
+            },
+            paused: false,
+            away: false,
+        });
+        for n in 0..count {
+            let batch = json!({"batch_id": format!("batch{n}"), "queued_at_ms": now, "records": [
+                {"t": "segment_start", "ts": now, "ctx": format!("tab{n}"), "site": "example.test"}]});
+            assert_eq!(hub.offer(&batch, "inst")["result"], "accepted");
+            assert!(hub.store().finalize_now(now + 1 + n));
+        }
+        assert_eq!(hub.outbox().len() as u64, count);
+        (d, hub)
+    }
+
+    #[tokio::test]
+    async fn an_unfinished_discard_stays_offered_until_a_retry_finishes_it() {
+        use crate::upload::{deliver_pending, UploadOutcome};
+        for later in [UploadOutcome::Delivered, UploadOutcome::Refused] {
+            let (_d, hub) = sealed_periods(1_700_000_100_000, 2);
+            let entries = hub.outbox();
+            let refusing = Answer(UploadOutcome::Refused);
+            deliver_pending(&hub, || async { Some(refusing.clone()) }).await;
+            hub.store().fail_next_payload_removes(1);
+            assert_eq!(hub.discard_refused(), Removal::Unfinished);
+            assert!(hub.status().removable);
+            assert!(entries[0].pages_path().exists());
+
+            // The next pass is about the other period only.
+            let journal = Answer(later);
+            let pass = deliver_pending(&hub, || async { Some(journal.clone()) }).await;
+            assert_eq!(pass.stalled, later == UploadOutcome::Refused);
+            assert!(hub.status().removable);
+            assert_eq!(hub.discard_refused(), Removal::Removed);
+            assert!(!hub.status().removable);
+            assert!(entries.iter().all(|entry| !entry.dir.exists()));
+        }
+    }
+
+    #[test]
+    fn a_refused_period_is_offered_only_while_the_store_can_be_read() {
+        let now = 1_700_000_100_000;
+        let (d, hub) = sealed_periods(now, 1);
+        hub.set_refused(hub.outbox().first());
+        assert!(hub.status().removable);
+
+        // A receipt still to be written leaves the finalized periods usable.
+        let block = d.path().join("receipts").join(format!(
+            "{}-late.partial",
+            crate::custody::inst_hash("inst")
+        ));
+        std::fs::create_dir(&block).unwrap();
+        let batch = json!({"batch_id": "late", "queued_at_ms": now, "records": [
+            {"t": "segment_start", "ts": now, "ctx": "tab", "site": "example.test"}]});
+        assert_eq!(hub.offer(&batch, "inst")["result"], "rejected");
+        let status = hub.status();
+        assert!(status.custody.failed && status.removable);
+
+        let outbox = d.path().join("outbox");
+        let saved = d.path().join("saved");
+        std::fs::rename(&outbox, &saved).unwrap();
+        std::fs::write(&outbox, b"unreadable").unwrap();
+        hub.bump_status_epoch();
+        assert!(!hub.status().removable);
+        std::fs::remove_file(&outbox).unwrap();
+        std::fs::rename(&saved, &outbox).unwrap();
+        hub.bump_status_epoch();
+        assert!(hub.status().removable);
     }
 
     #[tokio::test]
@@ -1728,6 +1865,7 @@ mod status_epoch_tests {
                 failed: true,
                 waiting: true,
                 sealed_waiting: 0,
+                discard_unfinished: false,
                 oldest_held_ms: None,
                 spool_age_ms: Policy::default().spool_age_ms,
             },

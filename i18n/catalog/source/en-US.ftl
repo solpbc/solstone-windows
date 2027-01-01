@@ -117,11 +117,11 @@ windows.desktop.shared.copy.setupwindowtitle = set up solstone
 
 windows.desktop.shared.copy.sourcesbrowserconnectednow = on
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = discard waiting browser pages
+windows.desktop.shared.copy.sourcesbrowserdiscard = discard pages that won't go into your journal
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = discard pages
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = browser pages still waiting to go into your journal will be deleted from this PC.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = browser pages that won't go into your journal, even when it's connected, will be deleted from this PC.
 
 windows.desktop.shared.copy.sourcesbrowserheld = new browser pages aren't being taken in right now.
 

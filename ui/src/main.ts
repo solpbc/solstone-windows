@@ -1166,6 +1166,8 @@ type BrowserStatus = {
   local_io_failed?: boolean;
   connected: { brand: string; connected_at_ms: number }[];
   custody: { held_bytes: number; waiting: boolean; full: boolean; failed?: boolean };
+  // Some pages won't go into the journal. Never true for pages only waiting.
+  removable?: boolean;
   stores: string[];
 };
 let latestBrowser: BrowserStatus | null = null;
@@ -4603,17 +4605,27 @@ function quietButton(labelText: string, onClick: () => void): HTMLButtonElement 
   return b;
 }
 
-async function discardWaitingBrowserPages(): Promise<void> {
+async function discardRefusedBrowserPages(): Promise<void> {
   browserDiscard = "busy";
   requestRerender();
-  const result = await invoke<{ left: number } | null>("browser_discard_waiting").catch(() => null);
-  browserDiscard = result !== null && result.left === 0 ? "done" : "failed";
+  const result = await invoke<"removed" | "unfinished" | "nothing" | null>("browser_discard_refused").catch(() => null);
   latestBrowser = await invoke<BrowserStatus | null>("browser_status").catch(() => latestBrowser);
+  browserDiscard = result === "removed" ? "done" : result === "nothing" ? "idle" : "failed";
   requestRerender();
 }
 
 function browserStorageFailed(status: BrowserStatus | null): boolean {
   return status?.custody.failed === true || status?.local_io_failed === true;
+}
+
+/** Whether pages can be discarded, closing a step the status no longer supports. */
+function settleBrowserDiscard(status: BrowserStatus | null): boolean {
+  const removable = status?.removable === true;
+  const over = browserDiscard === "done"
+    ? removable || browserStorageFailed(status)
+    : browserDiscard !== "busy" && !removable;
+  if (over) browserDiscard = "idle";
+  return removable;
 }
 
 function browserRetryButton(): HTMLButtonElement {
@@ -4658,7 +4670,7 @@ function appendBrowserStores(container: HTMLElement, status: BrowserStatus, butt
 
 function renderBrowserRows(status: BrowserStatus): HTMLElement[] {
   const failed = browserStorageFailed(status);
-  if (browserDiscard === "done" && (failed || status.custody.waiting || status.custody.full)) browserDiscard = "idle";
+  const removable = settleBrowserDiscard(status);
   const state = text("div", failed
     ? (browserDiscard === "idle" ? t("windows.browser.storagefailed") : "")
     : browserStateText(status));
@@ -4685,8 +4697,7 @@ function renderBrowserRows(status: BrowserStatus): HTMLElement[] {
     block.append(guidance, storesContainer);
     rows.push(valueRow("", block));
   }
-  const waiting = status.custody.waiting;
-  if (!waiting && browserDiscard === "idle") {
+  if (!removable && browserDiscard === "idle") {
     return rows;
   }
   const box = document.createElement("div");
@@ -4694,7 +4705,7 @@ function renderBrowserRows(status: BrowserStatus): HTMLElement[] {
   if (browserDiscard === "confirm") {
     box.append(text("div", BROWSER_COPY.discardConfirm));
     actions.append(
-      quietButton(BROWSER_COPY.discardConfirmButton, () => void discardWaitingBrowserPages()),
+      quietButton(BROWSER_COPY.discardConfirmButton, () => void discardRefusedBrowserPages()),
       quietButton(BROWSER_COPY.cancel, () => {
         browserDiscard = "idle";
         requestRerender();
@@ -4705,7 +4716,7 @@ function renderBrowserRows(status: BrowserStatus): HTMLElement[] {
     busy.disabled = true;
     busy.setAttribute("aria-busy", "true");
     actions.append(busy);
-  } else if (waiting || browserDiscard === "failed") {
+  } else if (removable) {
     actions.append(
       quietButton(BROWSER_COPY.discard, () => {
         browserDiscard = "confirm";
@@ -4713,7 +4724,7 @@ function renderBrowserRows(status: BrowserStatus): HTMLElement[] {
       }),
     );
   }
-  if (browserDiscard === "done" && !waiting) {
+  if (browserDiscard === "done") {
     box.append(text("div", BROWSER_COPY.discarded));
   } else if (browserDiscard === "failed") {
     const failed = text("div", BROWSER_COPY.discardFailed);
@@ -7951,6 +7962,7 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
     permissionAsked: true,
   });
   const storageFailed = browserStorageFailed(latestBrowser);
+  settleBrowserDiscard(latestBrowser);
   const browsers = browsersTile({
     capture: latestBrowser?.capture ?? "unavailable",
     deliveryFailed: latestBrowser?.delivery === "failed",
@@ -10390,9 +10402,7 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
     const offer = !failed && !full && setup && isPairedAndConfirmed(dump) && latestBrowser?.stores.length;
     if (!offer) browserStoreFailure = null;
     if (!failed) browserReopenFailed = false;
-    const browserWaiting = latestBrowser?.custody.waiting === true;
-    const browserFull = latestBrowser?.custody.full === true;
-    if (browserDiscard === "done" && (failed || browserWaiting || browserFull)) browserDiscard = "idle";
+    const removable = settleBrowserDiscard(latestBrowser);
     if (failed && browserDiscard === "idle") {
       body.append(deskReason(t("windows.browser.storagefailed")), browserRetryButton());
       if (browserReopenFailed) {
@@ -10414,14 +10424,14 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
         body.append(stores);
       }
     }
-    if (browserWaiting || browserDiscard !== "idle") {
+    if (removable || browserDiscard !== "idle") {
       const discardBox = document.createElement("div");
       const discardActions = document.createElement("div");
       discardActions.className = "desk-actions";
       if (browserDiscard === "confirm") {
         discardBox.append(deskReason(BROWSER_COPY.discardConfirm));
         discardActions.append(
-          deskAction(BROWSER_COPY.discardConfirmButton, () => void discardWaitingBrowserPages()),
+          deskAction(BROWSER_COPY.discardConfirmButton, () => void discardRefusedBrowserPages()),
           deskAction(BROWSER_COPY.cancel, () => {
             browserDiscard = "idle";
             requestRerender();
@@ -10432,7 +10442,7 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
         busyBtn.disabled = true;
         busyBtn.setAttribute("aria-busy", "true");
         discardActions.append(busyBtn);
-      } else if (browserWaiting || browserDiscard === "failed") {
+      } else if (removable) {
         discardActions.append(
           deskAction(BROWSER_COPY.discard, () => {
             browserDiscard = "confirm";
@@ -10440,7 +10450,7 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
           }),
         );
       }
-      if (browserDiscard === "done" && !browserWaiting && !browserFull) {
+      if (browserDiscard === "done") {
         const doneNote = deskReason(BROWSER_COPY.discarded);
         doneNote.dataset.browserDiscard = "done";
         discardBox.append(doneNote);

@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
 
-use browser_host::custody::{BatchInput, BatchResult, Policy, Store};
+use browser_host::custody::{BatchInput, BatchResult, Policy, Removal, Store};
 use folders_source::FolderMode::On;
 use platform_win::setup_over::{
     browser_restore_pending, finish_interrupted_restore, finish_interrupted_stores,
@@ -127,6 +127,15 @@ fn only_receipt(folder: &Path) -> PathBuf {
         .path()
 }
 
+// What older versions leave after discarding the period being filled.
+fn discarded_while_open(folder: &Path) {
+    let path = only_receipt(folder);
+    let mut receipt: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    receipt["state"] = serde_json::json!("discarded");
+    fs::write(path, receipt.to_string()).unwrap();
+    fs::remove_dir_all(folder.join("open")).unwrap();
+}
+
 // Extend the history starting at batch zero. Even orders leave space
 // for independently numbered receipts without a single tie.
 fn older_history(path: &Path) {
@@ -167,7 +176,8 @@ fn restored_browser_histories_cannot_age_out_each_others_latest_receipt() {
             page(&mut s, "profile", n as u32, NOW),
             BatchResult::Accepted { .. }
         ));
-        assert_eq!(s.discard_waiting(NOW), 0);
+        drop(s);
+        discarded_while_open(folder);
     }
     let path = only_receipt(&live);
     let mut other: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
@@ -206,8 +216,8 @@ fn interrupted_browser_restore_keeps_discarded_bytes_out_of_delivery() {
                 (entry.file_name(), fs::read(entry.path()).unwrap())
             })
             .collect();
-        assert_eq!(store.discard_waiting(NOW), 0);
         drop(store);
+        discarded_while_open(&live);
         let path = only_receipt(&live);
         let mut neighbor = browser(&sides, NOW + 600_000);
         assert!(matches!(
@@ -235,7 +245,10 @@ fn interrupted_browser_restore_keeps_discarded_bytes_out_of_delivery() {
         let mut blocked = browser(&sides, LATE);
         assert!(blocked.status(LATE).failed);
         assert!(!blocked.reopen(LATE));
-        assert!(blocked.discard_waiting(LATE) > 0);
+        assert_eq!(
+            blocked.discard_refused(Some(&period), LATE),
+            Removal::Unfinished
+        );
         assert!(blocked.outbox().is_empty());
         assert!(path.exists());
         for (name, bytes) in &copies {
@@ -288,7 +301,7 @@ fn replay_with_one_missing_receipt_cannot_publish_two_periods() {
         assert!(s.outbox().is_empty());
         assert!(s.status(LATE).failed);
         assert!(!s.reopen(LATE));
-        assert!(s.discard_waiting(LATE) > 0);
+        assert_eq!(s.discard_refused(None, LATE), Removal::Unfinished);
         assert_eq!(fs::read_dir(live.join("open")).unwrap().count(), 2);
         assert_eq!(fs::read(&receipt).unwrap(), saved);
     }
@@ -304,8 +317,8 @@ fn conflicting_browser_receipts_survive_on_both_sides() {
     ));
     let live = only_receipt(&sides.root.join("browser-intake"));
     let pending = fs::read(&live).unwrap();
-    assert_eq!(s.discard_waiting(NOW), 0);
     drop(s);
+    discarded_while_open(&sides.root.join("browser-intake"));
     let terminal = fs::read(&live).unwrap();
     let kept = sides
         .kept
