@@ -173,6 +173,8 @@ where
                 reservation.armed = false;
                 if outcome == UploadOutcome::Delivered {
                     summary.delivered += 1;
+                } else {
+                    tracing::info!(target: "browser", component = "delivery", outcome = "segment_removed", "browser delivery");
                 }
                 summary.remaining = summary.remaining.saturating_sub(1);
                 if still {

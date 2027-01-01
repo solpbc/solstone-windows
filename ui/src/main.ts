@@ -7852,8 +7852,9 @@ function openDeskSource(id: string): void {
     return;
   }
   deskRow = "home";
+  const before = deskPane;
   deskPane = id === "addMore" ? "addMore" : (id as Pane);
-  if (deskPane !== "browsers" && browserDiscard !== "busy" && browserDiscard !== "failed") {
+  if (deskPane !== before && browserDiscard !== "busy" && browserDiscard !== "failed") {
     browserDiscard = "idle";
   }
   deskPhonePane = true;

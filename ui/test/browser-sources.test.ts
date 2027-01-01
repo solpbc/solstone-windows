@@ -151,6 +151,33 @@ describe("browser extension sources offer", () => {
     expect(invokeMock).not.toHaveBeenCalledWith("browser_reopen_custody");
   });
 
+  it("drops a finished discard once the owner leaves the browsers pane", async () => {
+    const custody = { held_bytes: 1, waiting: true, full: false };
+    invokeMock.mockImplementation(async (cmd) => {
+      if (cmd === "browser_discard_refused") return "removed";
+      if (cmd === "browser_status") return browserStatus({ custody });
+      return null;
+    });
+    const dump = deskPairedDump();
+    app.__test__.setRoute("home");
+    app.__test__.setHealth(dump);
+    app.__test__.setBrowser(browserStatus({ custody, removable: true }));
+    app.__test__.renderSettings(dump);
+    app.__test__.openDeskSource("browsers");
+    const click = (label: string) => Array.from(document.querySelectorAll<HTMLButtonElement>(".desk-pane button"))
+      .find((button) => button.textContent === label)!.click();
+    click(t("windows.desktop.shared.copy.sourcesbrowserdiscard"));
+    click(t("windows.desktop.shared.copy.sourcesbrowserdiscardcommit"));
+    const done = () => document.querySelector('[data-browser-discard="done"]');
+    await vi.waitFor(() => expect(done()).not.toBeNull());
+    // Pages still waiting don't take it away while the pane stays open.
+    app.__test__.renderSettings(dump);
+    expect(done()).not.toBeNull();
+    document.querySelector<HTMLButtonElement>(".desk-pane .desk-close")!.click();
+    app.__test__.openDeskSource("browsers");
+    expect(done()).toBeNull();
+  });
+
   it("renders offer and stores in order when permitted and not connected", () => {
     renderSources(
       browserStatus({
