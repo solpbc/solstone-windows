@@ -16,6 +16,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - status and the tray menu no longer say "all caught up" while screenshots, notes or folder changes on this PC can't go in yet, such as when your journal needs an update. they say "connected".
 - status on home could break "yesterday" and "screenshots" across two lines. now each column has room for them.
 - on home in a narrow window, "i already have a journal" was hard to read against the sky. now it's easy to read at any hour.
+- if your journal won't open, the page that says what to check was mostly in English. it now shows in your windows language.
 
 ## [2.0.90] - 2026-12-31
 
