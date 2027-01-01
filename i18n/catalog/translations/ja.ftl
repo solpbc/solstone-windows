@@ -2317,7 +2317,7 @@ windows.ui.nothingexcludedyet = 除外したものはまだありません
 
 windows.ui.nothingfrombeforetoday = 今日より前はなし
 
-windows.ui.nothingwaitingtosync = 同期待ちのものはありません
+windows.ui.nothingwaitingtosync = 同期を待っているものはありません
 
 windows.ui.nothingwassavedonthisdevice = このデバイスには何も保存されませんでした。
 
