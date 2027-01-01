@@ -3266,3 +3266,5 @@ windows.folders.software.showall = { $count }개 모두 보기
 windows.folders.software.staysnote = 이미 내 저널에 있는 것은 그대로 남습니다.
 
 windows.folders.software.toggle = 소프트웨어 패키지 가져오기
+
+windows.ui.nothingwaitingtosync = 동기화 대기 중인 항목 없음
