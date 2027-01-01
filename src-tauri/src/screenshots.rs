@@ -254,12 +254,13 @@ pub fn holds_back() -> bool {
 }
 
 pub(crate) fn holds_back_from_status(status: &screenshots_source::Status) -> bool {
-    status.waiting > 0
-        && sealed_waiting_from_status(status) == 0
-        && !matches!(
-            status.state,
-            ScreenshotsState::Off | ScreenshotsState::NotSetUp | ScreenshotsState::NoFolder
-        )
+    status.returning
+        || (status.waiting > 0
+            && sealed_waiting_from_status(status) == 0
+            && !matches!(
+                status.state,
+                ScreenshotsState::Off | ScreenshotsState::NotSetUp | ScreenshotsState::NoFolder
+            ))
 }
 
 fn handle() -> Option<&'static ScreenshotsHandle> {
@@ -396,6 +397,7 @@ mod tests {
             counts: None,
             span: screenshots_source::Span::All,
             turned_back_on: false,
+            returning: false,
             backlog: None,
             waiting_for_journal,
             waiting,

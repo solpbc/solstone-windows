@@ -9,6 +9,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 ### Fixed
 
 - the glow guide said your microphone was on even when microphone access was off. now it says a glow opens in typing mode.
+- status and the tray menu could say "all caught up" while you still had a folder or screenshots to set up again, or while online-only files hadn't been downloaded yet. they now say "connected" until that's done.
 
 ## [2.0.91] - 2027-01-01
 

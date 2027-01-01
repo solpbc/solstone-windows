@@ -10412,6 +10412,49 @@ mod tests {
     }
 
     #[test]
+    fn holds_back_covers_setup_again_and_online_only_files_still_to_download() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        fs::create_dir_all(&root).unwrap();
+        let platform = FakePlatform::new(1_790_000_000_000, 0, dir.path().to_owned());
+        platform.set_cloud_folder(&root, true);
+        let doc = root.join("doc.pdf");
+        write_settled(&doc, b"%PDF-1.7\nok");
+        // An hour before the fake clock, so the file reads as finished.
+        fs::File::options()
+            .write(true)
+            .open(&doc)
+            .unwrap()
+            .set_modified(
+                std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_790_000_000 - 3_600),
+            )
+            .unwrap();
+        platform.set_placeholder(&doc, true);
+        platform.set_pause_reason(CloudDownloadPauseReason::MeteredNetwork);
+
+        let mut engine = Engine::open(dir.path().join("app"), platform.clone());
+        let held = |engine: &Engine| engine.holds_back(1_790_000_000_000, Some(true));
+        let id = engine.begin_setup(&root, None).unwrap();
+        assert!(!held(&engine), "first setup has promised nothing");
+        engine.set_downloads_from_cloud(&id, true);
+        engine.confirm_folder(&id, Span::All).unwrap();
+        engine.scan_all();
+        assert_eq!(
+            engine.sealed_waiting_count(1_790_000_000_000, Some(true)),
+            0
+        );
+        assert!(held(&engine), "the file is still to download");
+        engine.set_downloads_from_cloud(&id, false);
+        engine.scan_all();
+        assert!(!held(&engine), "the owner chose not to download it");
+
+        engine.restart_setup();
+        assert!(held(&engine), "waiting to be set up again");
+        assert!(engine.turn_off_folder(&id));
+        assert!(!held(&engine));
+    }
+
+    #[test]
     fn steady_state_rescan_skips_ads_and_content_screenshot_probes_until_file_changes() {
         let dir = tempfile::tempdir().unwrap();
         let state = dir.path().join("state");

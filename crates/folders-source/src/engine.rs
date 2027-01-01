@@ -5457,7 +5457,9 @@ impl Engine {
     }
 
     /// Something is kept on this PC that the waiting count leaves out, because
-    /// its folder or the journal can't send it yet.
+    /// its folder or the journal can't send it yet. A folder that was on before
+    /// and waits to be set up again counts: nothing new in it is seen. So do
+    /// online-only files it has still to download.
     #[must_use]
     pub fn holds_back(&self, now_ms: i64, journal_lists: Option<bool>) -> bool {
         let journal_photos = self.journal_lists_folder_photos == Some(true);
@@ -5466,6 +5468,11 @@ impl Engine {
             .iter()
             .filter(|f| f.mode != FolderMode::Off)
             .any(|f| {
+                if (f.mode == FolderMode::SettingUp && f.returning)
+                    || (f.downloads_from_cloud && f.cloud_waiting > 0)
+                {
+                    return true;
+                }
                 let sends = journal_lists != Some(false) && f.can_deliver_changes();
                 let events = !sends && f.pending.iter().any(|e| e.window_end_ms <= now_ms);
                 let photos = f.kinds.photos

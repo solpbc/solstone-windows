@@ -105,6 +105,8 @@ pub struct Ledger {
     pub confirmed: bool,
     /// It was on before; turning it back on says what's already in.
     pub was_on: bool,
+    /// Confirmed for some journal. A new pairing forgets `was_on`, not this.
+    pub ever_on: bool,
     /// The folder the owner chose; none means the one Windows resolves.
     pub chosen: Option<String>,
     /// The folder has been listed at least once, so its going away is news.
@@ -127,6 +129,7 @@ impl Default for Ledger {
             enabled: false,
             confirmed: false,
             was_on: false,
+            ever_on: false,
             chosen: None,
             folder_seen: false,
             span: Span::default(),

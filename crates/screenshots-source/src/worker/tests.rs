@@ -1135,6 +1135,7 @@ async fn a_new_pairing_asks_again_and_sends_nothing_until_the_count() {
     let s = status(&f);
     assert_eq!(s.state, ScreenshotsState::Choosing);
     assert!(!s.turned_back_on, "a new journal, not a turn back on");
+    assert!(s.returning, "it was on, so status can't say all caught up");
     assert_eq!(
         count_for(&s, Span::ThirtyDays),
         1,
@@ -1165,6 +1166,8 @@ async fn a_new_pairing_while_off_asks_again_when_turned_on() {
     let s = turn_on(&mut f).await;
     assert_eq!(s.state, ScreenshotsState::Choosing);
     assert!(!s.turned_back_on);
+    assert!(s.returning);
+    assert!(!call(&mut f, Command::TurnOff).await.returning);
     assert_eq!(count_for(&s, Span::ThirtyDays), 1);
 }
 

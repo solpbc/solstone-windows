@@ -102,6 +102,8 @@ pub struct Status {
     pub span: Span,
     /// Turned back on after it was on: what's in already doesn't come again.
     pub turned_back_on: bool,
+    /// On before and asking how far back again: nothing new is seen until the confirm.
+    pub returning: bool,
     /// What the owner chose from before, while it's still going in.
     pub backlog: Option<Backlog>,
     /// The paired journal doesn't take screenshots yet.
@@ -447,6 +449,7 @@ impl Engine {
     /// the old journal goes to the new one too; screenshots waiting still go.
     pub fn restart_setup(&mut self) {
         self.ledger.confirmed = false;
+        self.ledger.ever_on |= self.ledger.was_on;
         self.ledger.was_on = false;
         self.ledger.live_from = None;
         self.ledger.items.retain(|item| {
@@ -514,6 +517,7 @@ impl Engine {
         self.ledger.live_from = Some(start);
         self.ledger.confirmed = true;
         self.ledger.was_on = true;
+        self.ledger.ever_on = true;
         self.save_choice();
         self.count_taken(&taken);
         true
@@ -997,6 +1001,7 @@ impl Engine {
             counts,
             span: ledger.span,
             turned_back_on: ledger.was_on && !ledger.confirmed,
+            returning: ledger.enabled && !ledger.confirmed && (ledger.was_on || ledger.ever_on),
             backlog,
             waiting_for_journal: waiting_for_journal
                 && matches!(state, ScreenshotsState::On | ScreenshotsState::BringingIn),
