@@ -200,6 +200,13 @@ pub fn status(app: &tauri::AppHandle) -> Option<Document> {
     ))
 }
 
+/// The journal an imported item last went into.
+pub fn delivered_to() -> Option<String> {
+    let service = SERVICE.get()?;
+    let store = service.store.lock().unwrap_or_else(|p| p.into_inner());
+    store.as_ref()?.delivered_to.clone()
+}
+
 pub fn on_changes() -> Option<watch::Receiver<()>> {
     SERVICE.get().map(|s| s.changes.subscribe())
 }

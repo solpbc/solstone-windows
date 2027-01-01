@@ -53,7 +53,7 @@ pub use setup::{
     SetupAuthority, SetupConfig, SetupSnapshot, WizardStep, CURRENT_SETUP_VERSION, SETUP_FILE_NAME,
 };
 pub use transfer_activity::{
-    SyncLingerPresenter, TransferActivityWindow, TransferGuard, SYNC_LINGER_MS,
+    delivery_confirmed, SyncLingerPresenter, TransferActivityWindow, TransferGuard, SYNC_LINGER_MS,
     TRANSFER_ACTIVITY_WINDOW,
 };
 pub use tray_status::{
@@ -745,6 +745,10 @@ pub struct SyncSnapshot {
     /// Native tray only. Home reads the import document directly.
     #[serde(skip)]
     pub imports_held_for_journal: bool,
+    /// The current journal has accepted a recorded memory or an imported item
+    /// from this PC. Until it has, nothing says it holds everything.
+    #[serde(default)]
+    pub delivery_confirmed: bool,
     pub pairing: PairingState,
     pub upload: UploadStatus,
     #[serde(default)]
@@ -777,6 +781,10 @@ pub struct SyncSnapshot {
     /// screenshots, folders + folder photos, Takeout Photos, glow).
     #[serde(default)]
     pub other_waiting: u64,
+    /// A source keeps something the waiting counts leave out, because it can't be
+    /// sent yet. Nothing may say everything is in while this holds.
+    #[serde(default)]
+    pub holds_uncounted: bool,
     /// Canonical deduped source IDs currently holding sealed queued items waiting to sync.
     #[serde(default)]
     pub waiting_sources: Vec<String>,
@@ -806,6 +814,7 @@ impl Default for SyncSnapshot {
             imports_need_owner: false,
             imports_ready_to_review: 0,
             imports_held_for_journal: false,
+            delivery_confirmed: false,
             pairing: PairingState::default(),
             upload: UploadStatus::default(),
             journal_version: None,
@@ -818,6 +827,7 @@ impl Default for SyncSnapshot {
             unknown_journals: Vec::new(),
             journal_link: None,
             other_waiting: 0,
+            holds_uncounted: false,
             waiting_sources: Vec::new(),
             actively_transferring: false,
             syncing_lingers: false,

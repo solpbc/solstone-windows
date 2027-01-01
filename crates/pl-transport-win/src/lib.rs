@@ -30,6 +30,7 @@ pub mod answer;
 pub mod client;
 pub mod coordinator;
 pub mod credential;
+pub mod delivery_record;
 pub mod device_metadata;
 pub mod device_notices;
 pub mod draft;

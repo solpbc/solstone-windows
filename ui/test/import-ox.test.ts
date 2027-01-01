@@ -37,6 +37,7 @@ const caughtUp: JournalPillInput = {
   connecting: false,
   waiting: 0,
   importsReadyToReview: 0,
+  deliveryConfirmed: true,
 };
 
 function deskDump(overrides: {
@@ -168,6 +169,7 @@ describe("import OX pure derivations", () => {
       headline: "all caught up",
       lines: ["everything is in your journal"],
     });
+    expect(journalStatus({ ...caughtUp, deliveryConfirmed: false }).lead.headline).toBe("connected");
     expect(journalStatus({ ...caughtUp, importsReadyToReview: 1 }).lead).toEqual({
       headline: "1 import ready to review",
       lines: ["open import to review and start."],
@@ -820,6 +822,22 @@ describe("import OX WebView2 UI, focus, and accessibility", () => {
     const attnPill = document.querySelector<HTMLButtonElement>(".desk-pill")!;
     expect(attnPill.dataset.connected).toBe("true");
     expect(document.querySelector(".desk-lead-headline")?.textContent).toBe("all caught up");
+
+    // The status reading reaches the page: nothing gone in, no caught-up claim.
+    const firstDump = deskDump({ imports_need_owner: false, imports_waiting: 0 });
+    const firstSync = { ...firstDump.sync, delivery_confirmed: false };
+    app.__test__.setImport(importDoc());
+    app.__test__.renderSettings({ ...firstDump, sync: firstSync });
+    expect(document.querySelector(".desk-lead-headline")?.textContent).toBe("connected");
+    expect(document.querySelector(".desk-lead-line")?.textContent).toBe("nothing waiting to sync");
+
+    // Something a source keeps back: only "connected", and the dot isn't green.
+    app.__test__.renderSettings({ ...firstDump, sync: { ...firstDump.sync, holds_uncounted: true } });
+    const keptPill = document.querySelector<HTMLButtonElement>(".desk-pill")!;
+    expect(keptPill.textContent).toBe("connected");
+    expect(keptPill.dataset.connected).toBeUndefined();
+    expect(document.querySelector(".desk-lead-headline")?.textContent).toBe("connected");
+    expect(document.querySelector(".desk-lead-line")).toBeNull();
 
     // Held imports (journal update or auth block) keep pill neutral and never claim caught up.
     app.__test__.setImport(

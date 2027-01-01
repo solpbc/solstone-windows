@@ -61,6 +61,7 @@ const caughtUp: JournalPillInput = {
   offline: false,
   connecting: false,
   waiting: 0,
+  deliveryConfirmed: true,
 };
 
 describe("audio", () => {
@@ -426,7 +427,22 @@ describe("journal status and pause duration", () => {
     );
     expect(calm.headline).toBe("all caught up");
     expect(calm.lines).toContain("everything is in your journal");
+
+    // Before anything has gone in, connected is all it says.
+    const first = journalStatus({ ...caughtUp, deliveryConfirmed: false });
+    expect(first.pill).toBe(journalStatus(caughtUp).pill);
+    expect(first.lead).toEqual({
+      headline: t("windows.ui.connected"),
+      lines: [t("windows.ui.nothingwaitingtosync")],
+    });
     expect(calm.lines.join(" ")).not.toContain("on this device");
+
+    // Something kept back can't go in yet, so nothing says all is in or nothing waits.
+    for (const deliveryConfirmed of [true, false]) {
+      const held = journalStatus({ ...caughtUp, deliveryConfirmed, holdsUncounted: true });
+      expect(held.lead).toEqual({ headline: t("windows.ui.connected"), lines: [] });
+      expect(held.pillKind).toBe("neutral");
+    }
 
     const waiting = journalStatus({ ...caughtUp, offline: true, waiting: 4 }).lead;
     expect(waiting.headline).toBe(journalStatus({ ...caughtUp, offline: true, waiting: 4 }).pill);

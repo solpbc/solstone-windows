@@ -1388,6 +1388,12 @@ impl ObserverClient {
         JournalIdentity::from_credential(&self.credential)
     }
 
+    /// Note that the paired journal accepted something from this PC.
+    pub fn note_delivery(&self) {
+        self.transfer_activity
+            .record_delivery(&self.credential.instance_id);
+    }
+
     pub async fn retire_client(&self, client_id: &str) -> Result<(), TransportError> {
         let (response, _) = match self
             .ordinary_request(
@@ -1575,6 +1581,7 @@ impl ObserverClient {
             if accepted_status {
                 self.transfer_activity
                     .record_transferred_bytes(body.len() as u64);
+                self.note_delivery();
             }
         }
         result

@@ -562,6 +562,8 @@ pub(crate) struct SourceWaitingCounts {
     pub folders: u64,
     pub takeout_photos: u64,
     pub glow: u64,
+    /// A source keeps something that none of the counts above include.
+    pub held_back: bool,
 }
 
 /// When to recount what waits on this computer before a journal is paired.
@@ -652,6 +654,7 @@ pub(crate) fn apply_sync_overlay(
         waiting_sources.push("glow".to_string());
     }
     dump.sync.other_waiting = other_waiting;
+    dump.sync.holds_uncounted = sources.held_back;
     dump.sync.waiting_sources = waiting_sources;
     dump.sync.actively_transferring = actively_transferring;
 }
@@ -1209,6 +1212,10 @@ pub fn run(
             // upload loop now. A fresh pairing is started by the
             // `pair` IPC command instead.
             let sync_config = build_sync_config();
+            pl_transport_win::delivery_record::keep(
+                &sync_config.transfer_activity,
+                platform_win::local_data_root().join("first-delivery.json"),
+            );
             let sync_wake = Arc::new(tokio::sync::Notify::new());
             {
                 let wake_cb = Arc::clone(&sync_wake);
@@ -1477,6 +1484,7 @@ pub fn run(
                 };
                 async move {
                     let mut previous: Option<HealthDump> = None;
+                    let mut current_journal: Option<(String, String)> = None;
                     let mut local_counted: Option<LocalCountKey> = None;
                     let notify_id = crate::notify::identity_async().await;
                     let mut notifier = observer_model::TransitionNotifier::default();
@@ -1521,6 +1529,10 @@ pub fn run(
                             folders: crate::folders::sealed_waiting(),
                             takeout_photos: crate::import_discovery::takeout_photos_waiting(),
                             glow: crate::glow::sealed_waiting(),
+                            held_back: crate::obsidian::holds_back()
+                                || crate::screenshots::holds_back()
+                                || crate::folders::holds_back()
+                                || crate::glow::holds_back(),
                         };
                         let actively_transferring = transfer_activity.is_active();
                         apply_sync_overlay(
@@ -1547,9 +1559,21 @@ pub fn run(
                         );
                         dump.sync.journal_link = link;
                         dump.sync.syncing_lingers = syncing_lingers;
+                        let journal_read = read_current_journal(
+                            &app.state::<AppState>().credential_access,
+                            &mut current_journal,
+                        );
+                        let delivery_confirmed = observer_model::delivery_confirmed(
+                            journal_for(&current_journal, &dump.sync.pairing.binding),
+                            transfer_activity.delivered_to().as_deref(),
+                            crate::import::delivered_to().as_deref(),
+                        );
+                        dump.sync.delivery_confirmed = delivery_confirmed;
                         if let Ok(mut sync) = shared_sync.lock() {
+                            sync.delivery_confirmed = delivery_confirmed;
                             sync.journal_link = link;
                             sync.other_waiting = dump.sync.other_waiting;
+                            sync.holds_uncounted = dump.sync.holds_uncounted;
                             sync.waiting_sources = dump.sync.waiting_sources.clone();
                             sync.actively_transferring = actively_transferring;
                             sync.syncing_lingers = syncing_lingers;
@@ -1557,7 +1581,9 @@ pub fn run(
                         if let Ok(mut h) = health.lock() {
                             copy_queue_status(&mut h.sync, &dump.sync);
                             h.sync.journal_link = link;
+                            h.sync.delivery_confirmed = delivery_confirmed;
                             h.sync.other_waiting = dump.sync.other_waiting;
+                            h.sync.holds_uncounted = dump.sync.holds_uncounted;
                             h.sync.waiting_sources = dump.sync.waiting_sources.clone();
                             h.sync.actively_transferring = actively_transferring;
                             h.sync.syncing_lingers = syncing_lingers;
@@ -1587,7 +1613,8 @@ pub fn run(
                             dump.sync.pairing.binding.clone(),
                         ));
                         prev_operator_paused = is_operator_paused(&dump);
-                        let mut contended =
+                        let mut contended = !journal_read;
+                        contended |=
                             crate::shared_sources::observe(&app, &dump, link_watch.had_network);
                         contended |= crate::tiles::observe(&app, &dump, link_watch.had_network);
                         crate::import_discovery::observe(&dump.sync.pairing);
@@ -2114,6 +2141,31 @@ fn should_wake_on_pairing_ready(
             ))
 }
 
+/// The journal the paired credential names, as its binding and instance, kept
+/// from the last time it could be read. Pairing and connecting hold the lock
+/// across the network, so the status loop never waits on it: `false` means read
+/// again shortly.
+fn read_current_journal(
+    access: &tokio::sync::Mutex<Option<CredentialAccess>>,
+    kept: &mut Option<(String, String)>,
+) -> bool {
+    let Ok(access) = access.try_lock() else {
+        return false;
+    };
+    *kept = access.as_ref().map(|access| {
+        let identity = access.client_slot().load().journal_identity();
+        (identity.client_cert_sha256, identity.instance_id)
+    });
+    true
+}
+
+/// The kept journal's instance, only while status is about that same pairing.
+fn journal_for<'a>(kept: &'a Option<(String, String)>, binding: &str) -> Option<&'a str> {
+    kept.as_ref()
+        .filter(|(held, _)| held == binding)
+        .map(|(_, instance)| instance.as_str())
+}
+
 fn should_wake_sessions_on_health_tick(
     previous_pairing: Option<(observer_model::PairingPhase, &str)>,
     previous_operator_paused: bool,
@@ -2164,6 +2216,19 @@ mod tests {
     use super::*;
     use observer_model::journal_link::FOREGROUND_CHECK_SECS;
     use observer_model::{JournalLink, PairingPhase, PauseSnapshot};
+
+    #[test]
+    fn a_busy_credential_keeps_the_last_journal_and_never_answers_for_another() {
+        let access = tokio::sync::Mutex::new(None);
+        let mut kept = Some(("binding".to_owned(), "instance".to_owned()));
+        let held = access.try_lock().expect("unused lock");
+        assert!(!read_current_journal(&access, &mut kept));
+        assert_eq!(journal_for(&kept, "binding"), Some("instance"));
+        assert_eq!(journal_for(&kept, "another"), None);
+        drop(held);
+        assert!(read_current_journal(&access, &mut kept));
+        assert_eq!(journal_for(&kept, "binding"), None);
+    }
 
     fn paired_ready_dump(phase: AppPhase) -> HealthDump {
         let mut dump: HealthDump = serde_json::from_value(serde_json::json!({
@@ -2682,6 +2747,7 @@ mod tests {
                 folders: 0,
                 takeout_photos: 0,
                 glow: 1,
+                held_back: true,
             },
             true,
         );
@@ -2691,6 +2757,7 @@ mod tests {
         assert_eq!(stale.sync.other_waiting, 4);
         assert_eq!(stale.sync.total_waiting(), 10);
         assert!(stale.sync.imports_held_for_journal);
+        assert!(stale.sync.holds_uncounted);
         assert_eq!(stale.sync.pairing.phase, PairingPhase::Paired);
         assert!(stale.sync.actively_transferring);
         assert_eq!(

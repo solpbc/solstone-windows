@@ -7080,6 +7080,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.ui.nothingwaitingtosync": {
+    resourceKey: "m77696e646f77732e75692e6e6f7468696e6777616974696e67746f73796e63",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.ui.nothingwassavedonthisdevice": {
     resourceKey: "m77696e646f77732e75692e6e6f7468696e6777617373617665646f6e74686973646576696365",
     formatIntent: "text",

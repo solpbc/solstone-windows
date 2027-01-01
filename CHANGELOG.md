@@ -12,6 +12,8 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
+- status and the tray menu said "all caught up" on a newly connected journal before anything from this PC had gone into it. status now says "connected" and "nothing waiting to sync", and the tray menu says "connected", until something goes in. if you were already connected, you may see this until your next memory goes in.
+- status and the tray menu no longer say "all caught up" while screenshots, notes or folder changes on this PC can't go in yet, such as when your journal needs an update. they say "connected".
 - status on home could break "yesterday" and "screenshots" across two lines. now each column has room for them.
 - on home in a narrow window, "i already have a journal" was hard to read against the sky. now it's easy to read at any hour.
 

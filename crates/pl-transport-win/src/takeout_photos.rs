@@ -18,6 +18,15 @@ pub(crate) fn is_copy_upload_action(body: &serde_json::Value) -> bool {
         == Some("copy")
 }
 
+/// A copy the journal received or linked. One it left out or held back added
+/// nothing.
+fn copy_went_in(status: u16, body: &[u8]) -> bool {
+    status == 200
+        && serde_json::from_slice::<serde_json::Value>(body)
+            .ok()
+            .is_some_and(|reply| matches!(reply["result"].as_str(), Some("received" | "linked")))
+}
+
 impl ObserverClient {
     /// The caller keeps this client for the run and checks that the active
     /// pairing still matches before and after dispatch.
@@ -54,6 +63,9 @@ impl ObserverClient {
         if is_copy && (200..300).contains(&response.status) {
             self.transfer_activity()
                 .record_transferred_bytes(bytes.len() as u64);
+        }
+        if is_copy && copy_went_in(response.status, &response.body) {
+            self.note_delivery();
         }
         Ok((response.status, response.body))
     }

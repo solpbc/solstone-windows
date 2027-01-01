@@ -5456,6 +5456,31 @@ impl Engine {
         total
     }
 
+    /// Something is kept on this PC that the waiting count leaves out, because
+    /// its folder or the journal can't send it yet.
+    #[must_use]
+    pub fn holds_back(&self, now_ms: i64, journal_lists: Option<bool>) -> bool {
+        let journal_photos = self.journal_lists_folder_photos == Some(true);
+        self.ledger
+            .folders
+            .iter()
+            .filter(|f| f.mode != FolderMode::Off)
+            .any(|f| {
+                let sends = journal_lists != Some(false) && f.can_deliver_changes();
+                let events = !sends && f.pending.iter().any(|e| e.window_end_ms <= now_ms);
+                let photos = f.kinds.photos
+                    && f.uses_shared_photo_path(true)
+                    && !self.ledger.pending_photo_turn_offs.contains(&f.id)
+                    && !(sends && journal_photos && f.mode == FolderMode::On)
+                    && self
+                        .photo_states
+                        .get(&f.id)
+                        .and_then(|ps| ps.last_status.as_ref())
+                        .is_some_and(|st| st.counts.waiting_on_device > 0);
+                events || photos
+            })
+    }
+
     /// Build the IPC / UI status snapshot.
     #[must_use]
     pub fn document(

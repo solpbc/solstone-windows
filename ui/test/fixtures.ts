@@ -78,6 +78,7 @@ export function observingDump() {
       upload: uploadStatus(),
       journal_version: null,
       journal_version_fresh: false,
+      delivery_confirmed: true,
       journal_display_line: "journal unknown",
       journal_base_line: "journal unknown",
       journal_seen_at_epoch_secs: null,

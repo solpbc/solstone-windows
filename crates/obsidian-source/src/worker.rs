@@ -130,6 +130,7 @@ struct HandleInner {
     /// Gone once the app is quitting.
     commands: Mutex<Option<mpsc::Sender<Command>>>,
     status: Arc<Mutex<Option<Status>>>,
+    holds_back: Arc<AtomicBool>,
     off_unsaved: Arc<AtomicBool>,
     cancel: Arc<AtomicBool>,
     cancel_notify: Arc<Notify>,
@@ -148,6 +149,14 @@ impl ObsidianHandle {
                 .unwrap_or_else(|p| p.into_inner())
                 .clone()
         })
+    }
+
+    /// Something is kept here that `sealed_waiting` leaves out.
+    #[must_use]
+    pub fn holds_back(&self) -> bool {
+        self.inner
+            .as_ref()
+            .is_some_and(|inner| inner.holds_back.load(Ordering::Acquire))
     }
 
     /// Whether the source is on, and when that changes. Always off for a source
@@ -273,6 +282,7 @@ pub(crate) struct Worker<J: Journal> {
     root: PathBuf,
     journal: J,
     status: Arc<Mutex<Option<Status>>>,
+    holds_back: Arc<AtomicBool>,
     /// The owner turned the source off, and that isn't saved yet.
     off_unsaved: Arc<AtomicBool>,
     /// The source is off and that isn't saved yet, whoever turned it off.
@@ -305,6 +315,7 @@ impl<J: Journal> Worker<J> {
             .as_ref()
             .map(|engine| windows_status(engine, false, None));
         let status = Arc::new(Mutex::new(initial));
+        let holds_back = Arc::new(AtomicBool::new(false));
         let off_unsaved = Arc::new(AtomicBool::new(false));
         let cancel = Arc::new(AtomicBool::new(false));
         let cancel_notify = Arc::new(Notify::new());
@@ -315,6 +326,7 @@ impl<J: Journal> Worker<J> {
             inner: Some(Arc::new(HandleInner {
                 commands: Mutex::new(Some(commands)),
                 status: Arc::clone(&status),
+                holds_back: Arc::clone(&holds_back),
                 off_unsaved: Arc::clone(&off_unsaved),
                 cancel: Arc::clone(&cancel),
                 cancel_notify: Arc::clone(&cancel_notify),
@@ -328,6 +340,7 @@ impl<J: Journal> Worker<J> {
             root: PathBuf::new(),
             journal,
             status,
+            holds_back,
             off_unsaved,
             owes_off: false,
             paused,
@@ -450,6 +463,9 @@ impl<J: Journal> Worker<J> {
             status.state = State::WaitingForJournalUpdate;
         }
         let on = status.state != State::Off;
+        // Files kept here that `sealed_waiting` leaves out can't go in yet.
+        let held = on && status.sealed_waiting == 0 && engine.sealed_files() > 0;
+        let was_held = self.holds_back.swap(held, Ordering::AcqRel);
         let next_key = (status.state, status.attention, status.sealed_waiting);
         let prev_key = {
             let mut slot = self.status.lock().unwrap_or_else(|p| p.into_inner());
@@ -464,7 +480,7 @@ impl<J: Journal> Worker<J> {
             *current = on;
             changed
         });
-        if prev_key != Some(next_key) {
+        if prev_key != Some(next_key) || was_held != held {
             self.status_changes.send_modify(|n| *n = n.wrapping_add(1));
         }
     }

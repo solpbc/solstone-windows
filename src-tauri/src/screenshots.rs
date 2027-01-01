@@ -246,6 +246,22 @@ pub(crate) fn sealed_waiting_from_status(status: &screenshots_source::Status) ->
     }
 }
 
+/// Screenshots are kept here that the waiting count leaves out.
+pub fn holds_back() -> bool {
+    handle()
+        .and_then(ScreenshotsHandle::status)
+        .is_some_and(|status| holds_back_from_status(&status))
+}
+
+pub(crate) fn holds_back_from_status(status: &screenshots_source::Status) -> bool {
+    status.waiting > 0
+        && sealed_waiting_from_status(status) == 0
+        && !matches!(
+            status.state,
+            ScreenshotsState::Off | ScreenshotsState::NotSetUp | ScreenshotsState::NoFolder
+        )
+}
+
 fn handle() -> Option<&'static ScreenshotsHandle> {
     HANDLE.get()
 }
@@ -388,6 +404,20 @@ mod tests {
             last_checked_ms: None,
             choice_unsaved: false,
         };
+        // Kept but not counted: the journal can't take them, or the folder can't be read.
+        assert!(!holds_back_from_status(&mk(ScreenshotsState::On, false, 4)));
+        assert!(holds_back_from_status(&mk(ScreenshotsState::On, true, 4)));
+        assert!(holds_back_from_status(&mk(
+            ScreenshotsState::FolderMissing,
+            false,
+            4
+        )));
+        assert!(!holds_back_from_status(&mk(
+            ScreenshotsState::Off,
+            false,
+            4
+        )));
+        assert!(!holds_back_from_status(&mk(ScreenshotsState::On, true, 0)));
         assert_eq!(
             sealed_waiting_from_status(&mk(ScreenshotsState::On, false, 4)),
             4

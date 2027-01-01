@@ -715,6 +715,11 @@ pub fn sealed_waiting() -> u64 {
         .map_or(0, |status| status.sealed_waiting)
 }
 
+/// Notes are kept here that the waiting count leaves out.
+pub fn holds_back() -> bool {
+    handle().is_some_and(ObsidianHandle::holds_back)
+}
+
 fn handle() -> Option<&'static ObsidianHandle> {
     HANDLE.get()
 }

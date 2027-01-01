@@ -146,6 +146,9 @@ async fn ingest_capture_records_transfer_bytes_only_on_accepted_200_status() {
         );
     }
 
+    // Nor has anything gone in.
+    assert_eq!(activity.delivered_to(), None);
+
     // Accepted 200 status:"ok" activates the rolling window and wakes observers.
     let wakes_before = wakes.load(Ordering::SeqCst);
     let (resp, _) = client
@@ -155,6 +158,28 @@ async fn ingest_capture_records_transfer_bytes_only_on_accepted_200_status() {
     assert_eq!(resp.status, IngestStatus::Ok);
     assert!(activity.is_active());
     assert!(wakes.load(Ordering::SeqCst) > wakes_before);
+    assert_eq!(activity.delivered_to().as_deref(), Some("test-instance"));
+}
+
+#[tokio::test]
+async fn a_takeout_copy_counts_only_when_the_journal_took_it_in() {
+    let (pin, port, _task) = spawn_scripted_peer(vec![
+        (200, r#"{"result":"left_out"}"#.to_string()),
+        (200, r#"{"result":"suppressed"}"#.to_string()),
+        (503, r#"{"result":"received"}"#.to_string()),
+        (200, r#"{"result":"linked"}"#.to_string()),
+    ])
+    .await;
+    let (client, _wakes) = new_client(pin, port);
+    let activity = client.transfer_activity();
+    let copy = json!({"version": 2, "action": {"op": "copy"}});
+
+    for _ in 0..3 {
+        client.takeout_photos_post(&copy).await.unwrap();
+        assert_eq!(activity.delivered_to(), None);
+    }
+    client.takeout_photos_post(&copy).await.unwrap();
+    assert_eq!(activity.delivered_to().as_deref(), Some("test-instance"));
 }
 
 #[tokio::test]

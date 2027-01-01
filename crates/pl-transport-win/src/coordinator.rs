@@ -248,6 +248,10 @@ trait UploadClient: Send + Sync {
     }
 
     fn journal_identity(&self) -> JournalIdentity;
+
+    /// Note that a journal holds something from this PC. An accepted ingest
+    /// records itself, so this is for proof that arrives another way.
+    fn note_delivery(&self, _journal: &str) {}
 }
 
 /// The pairing detail shown when the journal refused this device, or refusals
@@ -288,6 +292,10 @@ impl UploadClient for ObserverClient {
     fn journal_identity(&self) -> JournalIdentity {
         ObserverClient::journal_identity(self)
     }
+
+    fn note_delivery(&self, journal: &str) {
+        self.transfer_activity().record_delivery(journal);
+    }
 }
 
 impl UploadClient for ClientSlot {
@@ -324,6 +332,10 @@ impl UploadClient for ClientSlot {
 
     fn journal_identity(&self) -> JournalIdentity {
         ClientSlot::journal_identity(self)
+    }
+
+    fn note_delivery(&self, journal: &str) {
+        self.load().transfer_activity().record_delivery(journal);
     }
 }
 
@@ -889,6 +901,9 @@ impl UploadCoordinator {
                 ),
             }
             return AckCleanup::WriteAckFailed;
+        }
+        if ack.proof == AckProofKind::Listing {
+            self.client.note_delivery(&ack.journal_identity.instance_id);
         }
 
         let cleanup = self.try_gate_delete(index, &ack.files);
@@ -3328,6 +3343,8 @@ mod tests {
         posts: Mutex<Vec<PostedIngest>>,
         /// The journal instance this client is paired with.
         instance: String,
+        /// Journals the coordinator noted as holding something.
+        noted: Mutex<Vec<String>>,
     }
 
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3360,6 +3377,7 @@ mod tests {
                 stop: Mutex::new(None),
                 posts: Mutex::new(Vec::new()),
                 instance: instance.to_string(),
+                noted: Mutex::new(Vec::new()),
             })
         }
     }
@@ -3413,6 +3431,10 @@ mod tests {
 
         fn refusal_stop(&self) -> Option<HandshakeStop> {
             *self.stop.lock().unwrap()
+        }
+
+        fn note_delivery(&self, journal: &str) {
+            self.noted.lock().unwrap().push(journal.to_owned());
         }
     }
 
@@ -5577,10 +5599,13 @@ mod tests {
             vec![accepted_unconfirmed_ingest(2)],
             vec![Ok((listing, test_metadata()))],
         );
-        let after_restart = coordinator_with_client(second, Box::new(store.clone()), sync.clone());
+        let after_restart =
+            coordinator_with_client(second.clone(), Box::new(store.clone()), sync.clone());
 
         assert_eq!(after_restart.tick().await.unwrap(), 0);
         assert!(*removed.lock().unwrap());
+        // No ingest confirmed this one; the listing is what proves it arrived.
+        assert_eq!(*second.noted.lock().unwrap(), ["test"]);
         let acknowledgements = store.written_acks.lock().unwrap();
         let ack = acknowledgements.last().unwrap();
         assert_eq!(ack.server_segment, alias);

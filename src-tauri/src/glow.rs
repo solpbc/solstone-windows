@@ -67,6 +67,8 @@ struct State {
     network: bool,
     connected: bool,
     waiting: usize,
+    /// Glow items are kept here that `waiting` leaves out.
+    held: bool,
     conflict: bool,
     failure: Option<&'static str>,
 }
@@ -129,6 +131,11 @@ pub fn on_changes() -> tokio::sync::watch::Receiver<u64> {
 }
 
 /// Sealed non-conflicted glow items genuinely queued for the active paired journal.
+/// Glow items are kept here that the waiting count leaves out.
+pub fn holds_back() -> bool {
+    SERVICE.get().is_some_and(|s| s.lock().held)
+}
+
 pub fn sealed_waiting() -> u64 {
     let Some(s) = SERVICE.get() else {
         return 0;
@@ -230,14 +237,22 @@ impl Service {
             (st.binding.clone(), st.offered())
         };
         if binding.is_empty() || !offered {
-            self.lock().waiting = 0;
+            // The journal doesn't take these yet, so they're held, not waiting.
+            let held = !binding.is_empty()
+                && queue::pending(&outbox()).is_ok_and(|q| q.iter().any(|g| !g.conflict(&binding)));
+            let mut st = self.lock();
+            st.waiting = 0;
+            st.held = held;
+            drop(st);
             self.publish();
             return;
         }
         match queue::pending(&outbox()) {
             Ok(q) => {
                 let eligible = q.iter().filter(|g| !g.conflict(&binding)).count();
-                self.lock().waiting = eligible;
+                let mut st = self.lock();
+                st.waiting = eligible;
+                st.held = false;
             }
             Err(e) => {
                 let mut st = self.lock();
@@ -274,6 +289,7 @@ pub fn init(app: &AppHandle) {
         connected: false,
         ready: false,
         waiting: 0,
+        held: false,
         conflict: false,
         failure: None,
     };
@@ -508,6 +524,7 @@ async fn sync(s: &Service) {
             match outcome {
                 Ok(Outcome::More) => continue,
                 Ok(Outcome::Retired) => {
+                    c.note_delivery();
                     s.count();
                     break;
                 }
@@ -1426,6 +1443,7 @@ mod tests {
             network: true,
             connected: true,
             waiting: 2,
+            held: false,
             conflict: false,
             failure: None,
         };

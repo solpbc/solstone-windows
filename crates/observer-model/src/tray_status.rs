@@ -263,9 +263,12 @@ fn current_status(dump: &crate::HealthDump) -> String {
                     crate::ConnectedPillState::ReadyToReview(count) => {
                         counted("windows.pill.readytoreviewcount", count)
                     }
-                    crate::ConnectedPillState::Connected => {
+                    crate::ConnectedPillState::Connected
+                        if dump.sync.delivery_confirmed && !dump.sync.holds_uncounted =>
+                    {
                         message("windows.tray.connectedallcaughtup", &[])
                     }
+                    crate::ConnectedPillState::Connected => message("windows.ui.connected", &[]),
                 }
             }
             Some(crate::JournalLink::Connecting) | None => message("windows.ui.connecting", &[]),
@@ -325,6 +328,7 @@ fn paint_frame(dump: &mut HealthDump, link: JournalLink, waiting: u64, reached_m
     dump.sync.pairing.phase = PairingPhase::Paired;
     dump.sync.pairing.mark = Some(frame_mark());
     dump.sync.journal_link = Some(link);
+    dump.sync.delivery_confirmed = true;
     dump.sync.upload.pending_segments = waiting;
     dump.sync.upload.last_successful_sync = Some(reached_ms);
 }
@@ -1654,6 +1658,21 @@ mod tests {
         assert_eq!(
             menu_status_line(&connected),
             crate::i18n::message("windows.tray.connectedallcaughtup", &[])
+        );
+
+        // Something kept back can't go in yet, so connected is all it says.
+        connected.sync.holds_uncounted = true;
+        assert_eq!(
+            menu_status_line(&connected),
+            crate::i18n::message("windows.ui.connected", &[])
+        );
+        connected.sync.holds_uncounted = false;
+
+        // A journal that has taken nothing in is connected, and no more.
+        connected.sync.delivery_confirmed = false;
+        assert_eq!(
+            menu_status_line(&connected),
+            crate::i18n::message("windows.ui.connected", &[])
         );
 
         let mut offline = dump_with(PairingPhase::NotPaired, None, 0);

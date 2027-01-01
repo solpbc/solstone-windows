@@ -363,6 +363,8 @@ interface SyncSnapshot {
   waiting_sources?: string[];
   actively_transferring?: boolean;
   syncing_lingers?: boolean;
+  delivery_confirmed?: boolean;
+  holds_uncounted?: boolean;
   journal_version?: string | null;
   journal_version_fresh?: boolean;
   journal_display_line?: string;
@@ -7766,6 +7768,8 @@ function deskJournalInput(dump: HealthDump): JournalPillInput {
     waiting,
     activelyTransferring: Boolean(dump.sync.actively_transferring),
     syncingLingers: Boolean(dump.sync.syncing_lingers),
+    deliveryConfirmed: Boolean(dump.sync.delivery_confirmed),
+    holdsUncounted: Boolean(dump.sync.holds_uncounted),
     importsReadyToReview,
     heldForJournal: Boolean(latestImport?.held_for_journal),
     heldForAuth: Boolean(latestImport?.held_for_auth),

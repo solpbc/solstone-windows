@@ -2860,6 +2860,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.notgoingtoyourjournalrightnoweachonesayswhy": [],
   "windows.ui.nothingexcludedyet": [],
   "windows.ui.nothingfrombeforetoday": [],
+  "windows.ui.nothingwaitingtosync": [],
   "windows.ui.nothingwassavedonthisdevice": [],
   "windows.ui.nothingyet": [],
   "windows.ui.nothingyetxec5a8da6": [],

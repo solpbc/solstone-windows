@@ -1083,6 +1083,8 @@ windows.ui.allcaughtup = all caught up
 
 windows.ui.everythingisinyourjournal = everything is in your journal
 
+windows.ui.nothingwaitingtosync = nothing waiting to sync
+
 windows.ui.offline = offline
 
 windows.ui.connection = connection

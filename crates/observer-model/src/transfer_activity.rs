@@ -22,7 +22,12 @@ struct TransferState {
     in_flight: usize,
     samples: VecDeque<(Instant, u64)>,
     on_change: Option<Arc<dyn Fn() + Send + Sync>>,
+    /// The journal that has accepted something from this PC, once one has.
+    delivered_to: Option<String>,
+    on_delivered: Option<OnDelivered>,
 }
+
+type OnDelivered = Arc<dyn Fn(&str) + Send + Sync>;
 
 impl TransferState {
     fn prune(&mut self, now: Instant) {
@@ -67,6 +72,8 @@ impl TransferActivityWindow {
                 in_flight: 0,
                 samples: VecDeque::new(),
                 on_change: None,
+                delivered_to: None,
+                on_delivered: None,
             }),
         }
     }
@@ -75,6 +82,45 @@ impl TransferActivityWindow {
     pub fn set_on_change(&self, on_change: Arc<dyn Fn() + Send + Sync>) {
         let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
         guard.on_change = Some(on_change);
+    }
+
+    /// Restore the journal recorded on an earlier run. Nothing fires.
+    pub fn restore_delivered_to(&self, journal: Option<String>) {
+        let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        guard.delivered_to = journal;
+    }
+
+    /// Attach the callback that keeps the record across runs.
+    pub fn set_on_delivered(&self, on_delivered: Arc<dyn Fn(&str) + Send + Sync>) {
+        let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        guard.on_delivered = Some(on_delivered);
+    }
+
+    /// Note that `journal` accepted a memory or an imported item from this PC.
+    pub fn record_delivery(&self, journal: &str) {
+        if journal.is_empty() {
+            return;
+        }
+        let (keep, wake) = {
+            let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.delivered_to.as_deref() == Some(journal) {
+                return;
+            }
+            guard.delivered_to = Some(journal.to_owned());
+            (guard.on_delivered.clone(), guard.on_change.clone())
+        };
+        if let Some(keep) = keep {
+            keep(journal);
+        }
+        if let Some(wake) = wake {
+            wake();
+        }
+    }
+
+    /// The journal last recorded as having accepted something from this PC.
+    pub fn delivered_to(&self) -> Option<String> {
+        let guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        guard.delivered_to.clone()
     }
 
     /// Mark an upload transfer as in flight; dropping the returned guard ends it.
@@ -171,6 +217,18 @@ impl TransferActivityWindow {
             cb();
         }
     }
+}
+
+/// Whether `current` has accepted anything from this PC: a recorded memory or an
+/// imported item. An unknown journal has confirmed nothing.
+pub fn delivery_confirmed(
+    current: Option<&str>,
+    memory: Option<&str>,
+    imported: Option<&str>,
+) -> bool {
+    current.is_some_and(|journal| {
+        !journal.is_empty() && (memory == Some(journal) || imported == Some(journal))
+    })
 }
 
 /// RAII guard for one in-flight upload transfer.
@@ -275,6 +333,36 @@ mod tests {
             window.next_decay_deadline_at(t0 + TRANSFER_ACTIVITY_WINDOW),
             None
         );
+    }
+
+    #[test]
+    fn a_delivery_is_kept_once_per_journal() {
+        let window = TransferActivityWindow::new();
+        let kept = Arc::new(Mutex::new(Vec::new()));
+        let seen = Arc::clone(&kept);
+        window.set_on_delivered(Arc::new(move |journal| {
+            seen.lock().unwrap().push(journal.to_owned());
+        }));
+
+        window.restore_delivered_to(Some("one".into()));
+        window.record_delivery("one");
+        window.record_delivery("");
+        assert!(kept.lock().unwrap().is_empty());
+
+        window.record_delivery("two");
+        window.record_delivery("two");
+        assert_eq!(window.delivered_to().as_deref(), Some("two"));
+        assert_eq!(*kept.lock().unwrap(), ["two"]);
+    }
+
+    #[test]
+    fn delivery_is_confirmed_only_for_the_current_journal() {
+        assert!(!delivery_confirmed(Some("a"), None, None));
+        assert!(delivery_confirmed(Some("a"), Some("a"), None));
+        assert!(delivery_confirmed(Some("a"), None, Some("a")));
+        assert!(!delivery_confirmed(Some("a"), Some("b"), Some("b")));
+        assert!(!delivery_confirmed(None, Some("a"), Some("a")));
+        assert!(!delivery_confirmed(Some(""), Some(""), None));
     }
 
     #[test]

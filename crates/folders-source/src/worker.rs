@@ -62,6 +62,7 @@ struct Published {
     doc: FoldersDocument,
     declarations: Vec<FolderDeclaration>,
     sealed_waiting: u64,
+    holds_back: bool,
 }
 
 /// Handle to the running folder source worker. Default is an unavailable handle.
@@ -169,6 +170,18 @@ impl FoldersHandle {
             .sealed_waiting
     }
 
+    /// Something is kept here that [`Self::sealed_waiting`] leaves out.
+    #[must_use]
+    pub fn holds_back(&self) -> bool {
+        self.inner.as_ref().is_some_and(|inner| {
+            inner
+                .published
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .holds_back
+        })
+    }
+
     /// Monotonic revision counter that ticks whenever the snapshot or
     /// declarations change (for tray refresh and `shared_sources::observe`).
     #[must_use]
@@ -271,6 +284,7 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
         },
         declarations: Vec::new(),
         sealed_waiting: 0,
+        holds_back: false,
     };
     let published = Arc::new(Mutex::new(initial));
     let (cmd_tx, cmd_rx) = mpsc::channel(32);
@@ -1907,10 +1921,12 @@ async fn publish_snapshot<T: FolderTransport>(
         let declarations = eng.declared_folders(computer_paused);
         let now_ms = eng.platform().now_ms();
         let sealed_waiting = eng.sealed_waiting_count(now_ms, journal_lists);
+        let holds_back = eng.holds_back(now_ms, journal_lists);
         Published {
             doc,
             declarations,
             sealed_waiting,
+            holds_back,
         }
     })
     .await
@@ -1923,13 +1939,15 @@ async fn publish_snapshot<T: FolderTransport>(
         },
         declarations: Vec::new(),
         sealed_waiting: 0,
+        holds_back: false,
     });
 
     let changed = {
         let mut guard = published.lock().unwrap_or_else(|p| p.into_inner());
         let diff = docs_differ_meaningfully(&guard.doc, &next.doc)
             || guard.declarations != next.declarations
-            || guard.sealed_waiting != next.sealed_waiting;
+            || guard.sealed_waiting != next.sealed_waiting
+            || guard.holds_back != next.holds_back;
         *guard = next.clone();
         diff
     };

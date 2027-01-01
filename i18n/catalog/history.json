@@ -18873,6 +18873,18 @@
       "selector": null
     },
     {
+      "id": "windows.ui.nothingwaitingtosync",
+      "resource": "m77696e646f77732e75692e6e6f7468696e6777616974696e67746f73796e63",
+      "namespace": "windows.ui",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.ui.nothingwassavedonthisdevice",
       "resource": "m77696e646f77732e75692e6e6f7468696e6777617373617665646f6e74686973646576696365",
       "namespace": "windows.ui",

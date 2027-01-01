@@ -10395,16 +10395,20 @@ mod tests {
         // Once now_ms advances past the window close, sealed_waiting_count is 1.
         let after_window = base_ms + 600_000;
         assert_eq!(engine.sealed_waiting_count(after_window, Some(true)), 1);
+        assert!(!engine.holds_back(after_window, Some(true)));
         // Unsupported journal -> 0.
         assert_eq!(engine.sealed_waiting_count(after_window, Some(false)), 0);
+        assert!(engine.holds_back(after_window, Some(false)));
         // Paused -> 0.
         assert!(engine.pause_folder(&id));
         assert_eq!(engine.sealed_waiting_count(after_window, Some(true)), 0);
+        assert!(engine.holds_back(after_window, Some(true)));
         // Off -> 0.
         assert!(engine.resume_folder(&id));
         assert_eq!(engine.sealed_waiting_count(after_window, Some(true)), 1);
         assert!(engine.turn_off_folder(&id));
         assert_eq!(engine.sealed_waiting_count(after_window, Some(true)), 0);
+        assert!(!engine.holds_back(after_window, Some(true)));
     }
 
     #[test]
