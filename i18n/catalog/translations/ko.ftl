@@ -3268,3 +3268,5 @@ windows.folders.software.staysnote = 이미 내 저널에 있는 것은 그대�
 windows.folders.software.toggle = 소프트웨어 패키지 가져오기
 
 windows.ui.nothingwaitingtosync = 동기화 대기 중인 항목 없음
+
+windows.glow.guide.desktop.body.micdenied = 마이크 접근이 꺼져 있어 glow가 입력 모드로 열립니다. 입력하는 내용은 곧바로 내 저널에 들어갑니다.
