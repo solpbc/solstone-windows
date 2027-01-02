@@ -297,11 +297,11 @@ windows.desktop.shared.copy.setupwindowtitle = solstoneのセットアップ
 
 windows.desktop.shared.copy.sourcesbrowserconnectednow = オン
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = 待機中のブラウザのページを破棄
+windows.desktop.shared.copy.sourcesbrowserdiscard = ジャーナルに入らないページを破棄
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = ページを破棄
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = まだジャーナルに入るのを待っているブラウザのページは、このPCから削除されます。
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = ジャーナルに接続していてもジャーナルに入らないブラウザのページは、このPCから削除されます。
 
 windows.desktop.shared.copy.sourcesbrowserheld = 現在、ブラウザの新しいページは受け取っていません。
 
