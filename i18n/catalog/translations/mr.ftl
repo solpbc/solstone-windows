@@ -302,11 +302,11 @@ windows.desktop.shared.copy.setupwindowtitle = solstone सेट अप कर�
 
 windows.desktop.shared.copy.sourcesbrowserconnectednow = चालू
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = प्रतीक्षेतील ब्राउझर पेज टाकून द्या
+windows.desktop.shared.copy.sourcesbrowserdiscard = तुमच्या जर्नलमध्ये न जाणारी पेज टाकून द्या
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = पेज टाकून द्या
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = तुमच्या जर्नलमध्ये जाण्याच्या प्रतीक्षेत असलेली ब्राउझर पेज या PC वरून हटवली जातील.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = तुमचे जर्नल कनेक्ट असले तरीही त्यात न जाणारी ब्राउझर पेज या PC वरून हटवली जातील.
 
 windows.desktop.shared.copy.sourcesbrowserheld = नवीन ब्राउझर पेज आत्ता घेतली जात नाहीत.
 
@@ -3389,3 +3389,5 @@ windows.reopen.timeout = पेजकडून वेळेत प्रति�
 windows.reopen.unverified = पेज दाखवण्यासाठी तयार असल्याची पुष्टी होऊ शकली नाही.
 
 windows.ui.nothingwaitingtosync = सिंक होण्याच्या प्रतीक्षेत काहीही नाही
+
+windows.glow.guide.desktop.body.micdenied = मायक्रोफोनचा ॲक्सेस बंद आहे, त्यामुळे ग्लो टाइपिंग मोडमध्ये उघडतो. तुम्ही जे टाइप करता ते थेट तुमच्या जर्नलमध्ये जाते.

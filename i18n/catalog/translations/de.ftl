@@ -245,11 +245,11 @@ windows.desktop.shared.copy.setupwindowtitle = solstone einrichten
 
 windows.desktop.shared.copy.sourcesbrowserconnectednow = an
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = wartende Browserseiten verwerfen
+windows.desktop.shared.copy.sourcesbrowserdiscard = Seiten verwerfen, die nicht ins Journal gehen
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = Seiten verwerfen
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = Browserseiten, die noch darauf warten, in dein Journal zu gehen, werden von diesem PC gelöscht.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = Browserseiten, die nicht in dein Journal gehen, auch wenn es verbunden ist, werden von diesem PC gelöscht.
 
 windows.desktop.shared.copy.sourcesbrowserheld = neue Browserseiten werden gerade nicht entgegengenommen.
 
@@ -3006,3 +3006,5 @@ windows.reopen.timeout = die Seite hat nicht rechtzeitig geantwortet.
 windows.reopen.unverified = die Seite konnte nicht bestätigen, dass sie bereit zur Anzeige ist.
 
 windows.ui.nothingwaitingtosync = nichts wartet auf den Abgleich
+
+windows.glow.guide.desktop.body.micdenied = Mikrofonzugriff ist aus, daher öffnet sich ein Glow im Tippmodus. was du tippst, geht direkt in dein Journal.

@@ -112,11 +112,11 @@ windows.desktop.shared.copy.setupwindowtitle = solstone సెటప్ చే�
 
 windows.desktop.shared.copy.sourcesbrowserconnectednow = ఆన్
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = వేచి ఉన్న బ్రౌజర్ పేజీలను వదలండి
+windows.desktop.shared.copy.sourcesbrowserdiscard = మీ జర్నల్‌కు వెళ్ళలేని పేజీలను వదలండి
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = పేజీలను వదలండి
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = మీ జర్నల్‌లోకి వెళ్ళడానికి ఇంకా వేచి ఉన్న బ్రౌజర్ పేజీలు ఈ PC నుండి తొలగించబడతాయి.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = మీ జర్నల్ కనెక్ట్ అయి ఉన్నప్పుడు కూడా అందులోకి వెళ్ళలేని బ్రౌజర్ పేజీలు ఈ PC నుండి తొలగించబడతాయి.
 
 windows.desktop.shared.copy.sourcesbrowserheld = కొత్త బ్రౌజర్ పేజీలు ఇప్పుడు స్వీకరించబడడం లేదు.
 
@@ -3010,3 +3010,5 @@ windows.reopen.timeout = పేజీ సమయానికి స్పంద�
 windows.reopen.unverified = చూపించడానికి సిద్ధంగా ఉన్నట్లు పేజీ నిర్ధారించలేకపోయింది.
 
 windows.ui.nothingwaitingtosync = సింక్ కోసం వేచి ఉన్నది ఏమీ లేదు
+
+windows.glow.guide.desktop.body.micdenied = మైక్రోఫోన్ యాక్సెస్ ఆఫ్‌లో ఉంది, కాబట్టి గ్లో టైపింగ్ మోడ్‌లో తెరుచుకుంటుంది. మీరు టైప్ చేసేది నేరుగా మీ జర్నల్‌కు వెళ్తుంది.

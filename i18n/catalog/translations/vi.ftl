@@ -298,11 +298,11 @@ windows.desktop.shared.copy.setupwindowtitle = thiết lập solstone
 
 windows.desktop.shared.copy.sourcesbrowserconnectednow = đang bật
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = bỏ các trang trình duyệt đang chờ
+windows.desktop.shared.copy.sourcesbrowserdiscard = bỏ các trang không vào được nhật ký của bạn
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = bỏ các trang
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = các trang trình duyệt đang chờ đưa vào nhật ký của bạn sẽ bị xóa khỏi PC này.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = các trang trình duyệt không vào được nhật ký của bạn, kể cả khi đã kết nối, sẽ bị xóa khỏi PC này.
 
 windows.desktop.shared.copy.sourcesbrowserheld = hiện không nhận trang trình duyệt mới.
 
@@ -3268,3 +3268,5 @@ windows.reopen.timeout = trang không phản hồi kịp.
 windows.reopen.unverified = trang không xác nhận được là đã sẵn sàng hiển thị.
 
 windows.ui.nothingwaitingtosync = chưa có gì chờ đồng bộ
+
+windows.glow.guide.desktop.body.micdenied = quyền truy cập micrô đang tắt nên glow mở ở chế độ gõ. những gì bạn gõ đi trực tiếp vào nhật ký của bạn.

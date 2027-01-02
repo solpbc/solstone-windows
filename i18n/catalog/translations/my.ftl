@@ -112,11 +112,11 @@ windows.desktop.shared.copy.setupwindowtitle = solstone ကို ကနဦး �
 
 windows.desktop.shared.copy.sourcesbrowserconnectednow = ဖွင့်ထားသည်
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = ပို့ရန် စောင့်နေသည့် ဘရောက်ဇာစာမျက်နှာများ ဖယ်ပစ်
+windows.desktop.shared.copy.sourcesbrowserdiscard = သင့်ဂျာနယ်ထဲ မဝင်သည့် စာမျက်နှာများ ဖယ်ပစ်
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = စာမျက်နှာများ ဖယ်ပစ်
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = သင့်ဂျာနယ်ထဲသို့ ဝင်ရန် စောင့်နေဆဲ ဘရောက်ဇာ စာမျက်နှာများကို ဤ PC မှ ဖျက်မည်။
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = ချိတ်ဆက်ထားချိန်တွင်ပင် သင့်ဂျာနယ်ထဲ မဝင်သည့် ဘရောက်ဇာစာမျက်နှာများကို ဤ PC မှ ဖျက်မည်။
 
 windows.desktop.shared.copy.sourcesbrowserheld = ဘရောက်ဇာစာမျက်နှာ အသစ်များကို ယခု လက်မခံပါ။
 
@@ -2912,3 +2912,5 @@ windows.reopen.timeout = စာမျက်နှာသည် အချိန်
 windows.reopen.unverified = စာမျက်နှာသည် ပြသရန် အဆင်သင့်ဖြစ်ကြောင်း အတည်မပြုနိုင်ပါ။
 
 windows.ui.nothingwaitingtosync = ထပ်တူညှိရန် စောင့်နေသည့်အရာ မရှိပါ
+
+windows.glow.guide.desktop.body.micdenied = မိုက်ခရိုဖုန်း ဝင်ရောက်အသုံးပြုခွင့် ပိတ်ထားသဖြင့် glow စာရိုက်မုဒ်ဖြင့် ပွင့်သည်။ ရိုက်သည့်စာ သင့်ဂျာနယ်သို့ တိုက်ရိုက် ရောက်သည်။

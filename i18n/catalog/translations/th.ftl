@@ -242,11 +242,11 @@ windows.desktop.shared.copy.setupwindowtitle = ตั้งค่า solstone
 
 windows.desktop.shared.copy.sourcesbrowserconnectednow = เปิดอยู่
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = ละทิ้งหน้าเว็บที่รอส่ง
+windows.desktop.shared.copy.sourcesbrowserdiscard = ละทิ้งหน้าเว็บที่เข้า journal ไม่ได้
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = ละทิ้งหน้าเว็บ
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = หน้าจากเบราว์เซอร์ที่ยังรอเข้า journal ของคุณจะถูกลบออกจากพีซีเครื่องนี้
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = หน้าจากเบราว์เซอร์ที่เข้า journal ของคุณไม่ได้ แม้เชื่อมต่ออยู่ จะถูกลบออกจากพีซีเครื่องนี้
 
 windows.desktop.shared.copy.sourcesbrowserheld = ตอนนี้ไม่ได้รับหน้าเว็บใหม่
 
@@ -2889,3 +2889,5 @@ windows.reopen.timeout = หน้านี้ไม่ตอบสนองท�
 windows.reopen.unverified = หน้านี้ยืนยันความพร้อมในการแสดงผลไม่ได้
 
 windows.ui.nothingwaitingtosync = ไม่มีรายการรอซิงก์
+
+windows.glow.guide.desktop.body.micdenied = ปิดสิทธิ์เข้าถึงไมโครโฟนอยู่ glow จึงเปิดในโหมดพิมพ์ สิ่งที่คุณพิมพ์จะเข้า journal ของคุณโดยตรง

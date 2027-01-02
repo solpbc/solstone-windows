@@ -112,11 +112,11 @@ windows.desktop.shared.copy.setupwindowtitle = 设置 solstone
 
 windows.desktop.shared.copy.sourcesbrowserconnectednow = 开
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = 丢弃等待中的浏览器页面
+windows.desktop.shared.copy.sourcesbrowserdiscard = 丢弃无法进入你的 journal 的页面
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = 丢弃页面
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = 仍在等待进入你的 journal 的浏览器页面会从这台 PC 删除。
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = 即使已连接，仍无法进入你的 journal 的浏览器页面会从这台 PC 删除。
 
 windows.desktop.shared.copy.sourcesbrowserheld = 现在不会收下新的浏览器页面。
 
@@ -2889,3 +2889,5 @@ windows.reopen.timeout = 页面未及时响应。
 windows.reopen.unverified = 页面无法确认已准备好显示。
 
 windows.ui.nothingwaitingtosync = 没有等待同步的内容
+
+windows.glow.guide.desktop.body.micdenied = 麦克风权限已关闭，因此 glow 会以打字模式打开。你输入的内容会直接进入你的 journal。

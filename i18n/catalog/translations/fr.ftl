@@ -112,11 +112,11 @@ windows.desktop.shared.copy.setupwindowtitle = configurer solstone
 
 windows.desktop.shared.copy.sourcesbrowserconnectednow = activé
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = supprimer les pages web en attente
+windows.desktop.shared.copy.sourcesbrowserdiscard = abandonner les pages qui n’iront pas dans ton journal
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = supprimer les pages
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = les pages de navigateur encore en attente d’entrer dans ton journal seront supprimées de ce PC.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = les pages de navigateur qui n’iront pas dans ton journal, même quand il est connecté, seront supprimées de ce PC.
 
 windows.desktop.shared.copy.sourcesbrowserheld = l’app ne reçoit pas de nouvelles pages web pour l’instant.
 
@@ -3133,3 +3133,5 @@ windows.reopen.timeout = la page n’a pas répondu à temps.
 windows.reopen.unverified = la page n’a pas pu confirmer qu’elle était prête à s’afficher.
 
 windows.ui.nothingwaitingtosync = rien en attente de synchronisation
+
+windows.glow.guide.desktop.body.micdenied = l’accès au microphone est désactivé, donc une lueur s’ouvre en mode saisie. ce que tu écris va directement dans ton journal.

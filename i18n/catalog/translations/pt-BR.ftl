@@ -304,11 +304,11 @@ windows.desktop.shared.copy.setupwindowtitle = configurar o solstone
 
 windows.desktop.shared.copy.sourcesbrowserconnectednow = ativado
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = descartar páginas do navegador em espera
+windows.desktop.shared.copy.sourcesbrowserdiscard = descartar páginas que não vão entrar no seu diário
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = descartar páginas
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = as páginas do navegador que ainda aguardam ir para o seu diário serão excluídas deste PC.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = as páginas do navegador que não vão entrar no seu diário, mesmo quando ele está conectado, serão excluídas deste PC.
 
 windows.desktop.shared.copy.sourcesbrowserheld = páginas novas do navegador não estão sendo recebidas agora.
 
@@ -3512,3 +3512,5 @@ windows.reopen.timeout = a página não respondeu a tempo.
 windows.reopen.unverified = a página não conseguiu confirmar que estava pronta para ser exibida.
 
 windows.ui.nothingwaitingtosync = nada aguardando sincronizar
+
+windows.glow.guide.desktop.body.micdenied = o acesso ao microfone está desativado, então um glow abre no modo de digitação. o que você digita vai direto para o seu diário.

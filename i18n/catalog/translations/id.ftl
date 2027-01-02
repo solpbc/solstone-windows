@@ -296,11 +296,11 @@ windows.desktop.shared.copy.setupwindowtitle = siapkan solstone
 
 windows.desktop.shared.copy.sourcesbrowserconnectednow = aktif
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = buang halaman browser yang menunggu
+windows.desktop.shared.copy.sourcesbrowserdiscard = buang halaman yang tidak dapat masuk ke jurnal
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = buang halaman
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = halaman browser yang masih menunggu masuk ke jurnal Anda akan dihapus dari PC ini.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = halaman browser yang tidak dapat masuk ke jurnal Anda, bahkan saat jurnal terhubung, akan dihapus dari PC ini.
 
 windows.desktop.shared.copy.sourcesbrowserheld = saat ini halaman browser baru tidak diterima.
 
@@ -3268,3 +3268,5 @@ windows.reopen.timeout = halaman tidak merespons tepat waktu.
 windows.reopen.unverified = halaman tidak dapat mengonfirmasi sudah siap ditampilkan.
 
 windows.ui.nothingwaitingtosync = tidak ada yang menunggu sinkronisasi
+
+windows.glow.guide.desktop.body.micdenied = akses mikrofon nonaktif, sehingga glow terbuka dalam mode mengetik. apa yang Anda ketik langsung masuk ke jurnal Anda.

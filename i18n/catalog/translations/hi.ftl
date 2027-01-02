@@ -112,11 +112,11 @@ windows.desktop.shared.copy.setupwindowtitle = solstone सेट अप कर�
 
 windows.desktop.shared.copy.sourcesbrowserconnectednow = चालू
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = भेजने की प्रतीक्षा वाले ब्राउज़र पेज हटाएँ
+windows.desktop.shared.copy.sourcesbrowserdiscard = आपके जर्नल में न जा सकने वाले पेज हटाएँ
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = पेज हटाएँ
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = आपके जर्नल में जाने की प्रतीक्षा कर रहे ब्राउज़र पेज इस PC से मिटा दिए जाएँगे।
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = आपके जर्नल से कनेक्शन होने पर भी, जो ब्राउज़र पेज उसमें नहीं जा सकते, वे इस PC से मिटा दिए जाएँगे।
 
 windows.desktop.shared.copy.sourcesbrowserheld = अभी नए ब्राउज़र पेज नहीं लिए जा रहे हैं।
 
@@ -3010,3 +3010,5 @@ windows.reopen.timeout = पेज ने समय पर जवाब नह�
 windows.reopen.unverified = पेज यह पुष्टि नहीं कर सका कि वह दिखने के लिए तैयार है।
 
 windows.ui.nothingwaitingtosync = सिंक के इंतज़ार में कुछ नहीं
+
+windows.glow.guide.desktop.body.micdenied = माइक्रोफ़ोन की अनुमति बंद है, इसलिए ग्लो टाइपिंग मोड में खुलता है। आप जो टाइप करें, वह सीधे आपके जर्नल में जाता है।
