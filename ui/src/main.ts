@@ -1003,12 +1003,21 @@ function renderFoundJournal(found: FoundJournal, retry = false): HTMLElement {
   return panel;
 }
 
+/** Whether the link setup handed over still has a step here: it isn't connected yet, or it's for another connection. */
+function handoffNeedsOwner(dump: HealthDump): boolean {
+  const setup = dump.setup;
+  if (!setup?.handoff_id) return false;
+  return dump.sync.pairing.phase !== "paired" ||
+    (setup.handoff_new_connection === true && !setup.handoff_expired);
+}
+
+/** Whether the pairing page takes home's pane. It does only while the owner has something to do there. */
 function homeShowsPairing(dump: HealthDump): boolean {
   if (dump.setup?.sequence_enabled !== true) return false;
   const setup = dump.setup;
   const pairing = dump.sync.pairing;
   return Boolean(
-    setup?.handoff_id ||
+    handoffNeedsOwner(dump) ||
       setup?.handoff_deferred ||
       setup?.mailbox_busy ||
       setup?.handoff_rejected ||
@@ -1016,7 +1025,9 @@ function homeShowsPairing(dump: HealthDump): boolean {
       setup?.handoff_persist_failed ||
       setup?.has_deferred_link ||
       pairing.finish_connecting ||
-      pairing.setup_browser_ready,
+      // Connected, with the journal left to open, which home's own pane offers. Only the
+      // question about replacing a device still needs the pairing page.
+      (pairing.setup_browser_ready && latestMigration?.migration && renderMigrationPanel()),
   );
 }
 let journalOpenError = false;
@@ -7660,12 +7671,23 @@ function homeJournalHeading(stage: HomeJournalStage): string {
 }
 
 async function openJournalFromHome(): Promise<void> {
+  const pairing = latestHealth?.sync.pairing;
+  // The first open after setup handed over its link also finishes setup.
+  const finishesSetup = pairing?.setup_browser_ready === true;
+  if (finishesSetup && browserInFlight) return;
+  browserInFlight = finishesSetup;
   try {
-    await invoke("open_journal");
+    if (finishesSetup) await invoke("open_setup_journal", { binding: pairing?.binding });
+    else await invoke("open_journal");
     journalOpenError = false;
-    if (firstFill?.emptied) firstFill = null;
-  } catch {
-    journalOpenError = true;
+  } catch (error) {
+    // The journal opened, but the app couldn't save that. The next open tries again.
+    journalOpenError = error !== "setup_browser_completion_failed";
+  }
+  if (!journalOpenError && firstFill?.emptied) firstFill = null;
+  if (finishesSetup) {
+    await retryHealth();
+    browserInFlight = false;
   }
   rerender();
 }

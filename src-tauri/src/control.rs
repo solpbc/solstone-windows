@@ -1853,6 +1853,47 @@ mod tests {
         stop_native_browser(&state).await;
     }
 
+    #[tokio::test]
+    async fn connecting_the_handed_over_link_stops_offering_it_as_another_connection() {
+        let (state, _) = native_browser_fixture().await;
+        let root = state.sync_config.state_path.parent().unwrap();
+        let h1 = "11111111-1111-4111-8111-111111111111";
+        let progress = pl_transport_win::handoff::SetupHandoffProgress {
+            expires_at_unix_ms: u64::MAX,
+            schema: observer_contract::PROGRESS_SCHEMA.into(),
+            handoff_id: h1.into(),
+            expected_instance_id: "journal-h1".into(),
+            expected_ca_fingerprint: "ab".repeat(32),
+            pairing_link: direct_pair_link(1, &[0xab; 16]),
+            accepted_unix_ms: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_millis() as u64,
+        };
+        std::fs::write(
+            root.join(observer_contract::PROGRESS_FILE_NAME),
+            serde_json::to_vec(&progress).unwrap(),
+        )
+        .unwrap();
+        // What was published before the connection, when the link was still for a new one.
+        state
+            .setup
+            .lock()
+            .unwrap()
+            .set_handoff_overlay(observer_model::HandoffOverlay {
+                handoff_id: Some(h1.into()),
+                handoff_new_connection: true,
+                ..Default::default()
+            });
+
+        crate::ipc::refresh_handoff_overlay(&state);
+
+        let published = state.health.lock().unwrap().setup.clone();
+        assert_eq!(published.handoff_id.as_deref(), Some(h1));
+        assert!(!published.handoff_new_connection);
+        stop_native_browser(&state).await;
+    }
+
     async fn stop_native_browser(state: &crate::app::AppState) {
         let bridge = state.journal_bridge.lock().unwrap().take();
         if let Some(bridge) = bridge {

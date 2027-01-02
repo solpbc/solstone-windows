@@ -6,6 +6,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- creating a journal from the app and pressing "continue this connection" left home on the page for connecting, as if you weren't done. home now follows your memories as they go in, then says "your journal is connected", with "open your journal" right there.
+
 ## [2.0.92] - 2027-01-02
 
 ### Changed

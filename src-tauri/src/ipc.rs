@@ -1433,7 +1433,7 @@ pub async fn connect_native_handoff_surface<S: crate::windows::JournalSurface>(
             }
         }
     };
-    pl_transport_win::session::connect_native_handoff(
+    let result = pl_transport_win::session::connect_native_handoff(
         &handoff_id,
         revision,
         &cfg,
@@ -1444,8 +1444,24 @@ pub async fn connect_native_handoff_surface<S: crate::windows::JournalSurface>(
         shutdown_bridge,
         close_journal_window,
     )
-    .await
-    .map_err(|error| setup_transport_error("connect", &error))
+    .await;
+    refresh_handoff_overlay(state);
+    result.map_err(|error| setup_transport_error("connect", &error))
+}
+
+/// Recompute the handed-over link from this pairing's own data root. Once it's
+/// connected it stops reading as a link for another connection, and once its
+/// journal has opened it stops offering itself on home.
+pub(crate) fn refresh_handoff_overlay(state: &crate::app::AppState) {
+    if let Some(data_root) = state.sync_config.state_path.parent() {
+        crate::app::update_handoff_overlay(
+            data_root,
+            &state.sync,
+            &state.setup,
+            &state.pairing_admission,
+        );
+    }
+    publish_setup(state);
 }
 
 /// The way to a journal on this computer, when this account's local journal
@@ -1646,7 +1662,7 @@ pub async fn finish_connecting(
 ) -> Result<(), String> {
     require_setup_sequence()?;
     let _journal_open = state.journal_open_lock.lock().await;
-    pl_transport_win::session::finish_connecting(
+    let result = pl_transport_win::session::finish_connecting(
         &binding,
         &state.sync_config,
         state.sync.clone(),
@@ -1654,8 +1670,9 @@ pub async fn finish_connecting(
         &state.credential_access,
         &state.pairing_admission,
     )
-    .await
-    .map_err(|error| setup_transport_error("finish", &error))
+    .await;
+    refresh_handoff_overlay(&state);
+    result.map_err(|error| setup_transport_error("finish", &error))
 }
 
 pub(crate) fn setup_journal_error_token(error: &str) -> &'static str {
@@ -1841,17 +1858,7 @@ where
         .map_err(|_| "poisoned".to_string())?
         .pairing
         .setup_browser_ready = false;
-    // Recompute from this pairing's own data root so the finished handoff stops
-    // offering itself on home.
-    if let Some(data_root) = state.sync_config.state_path.parent() {
-        crate::app::update_handoff_overlay(
-            data_root,
-            &state.sync,
-            &state.setup,
-            &state.pairing_admission,
-        );
-    }
-    publish_setup(state);
+    refresh_handoff_overlay(state);
     Ok(())
 }
 

@@ -2510,7 +2510,7 @@ describe("setup recovery and proof lifetimes", () => {
 
     it("shows a browser failure beside the open control", async () => {
       const initial = continuation(
-        {},
+        { wizard: "connection" },
         { phase: "paired", setup_browser_ready: true, journal_label: "journal", binding: "abc" },
       );
       invokeMock.mockImplementation(async (command) => {
@@ -2525,7 +2525,7 @@ describe("setup recovery and proof lifetimes", () => {
 
     it("asks the native final action to open and persist completion for the displayed binding", async () => {
       const initial = continuation(
-        {},
+        { wizard: "connection" },
         { phase: "paired", setup_browser_ready: true, journal_label: "journal", binding: "abc" },
       );
       const order: string[] = [];
@@ -3293,6 +3293,7 @@ describe("setup frame design and lifecycle", () => {
         wizard: "done" as const,
         notice_dismissed: false,
         handoff_id: "test-handoff-id",
+        handoff_new_connection: true,
       },
     };
 

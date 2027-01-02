@@ -270,6 +270,75 @@ describe("home before a journal is connected", () => {
     );
   });
 
+  // What the app reports once the link setup handed over is connected and its journal is still to open.
+  function connectedFromSetup(pending: number, setup: Record<string, unknown> = {}) {
+    const dump = pairedHome(pending, "connected");
+    return {
+      ...dump,
+      setup: { ...dump.setup, handoff_id: "h1", handoff_revision: 1, handoff_expired: false, handoff_new_connection: false, ...setup },
+      sync: { ...dump.sync, pairing: { ...dump.sync.pairing, binding: "first", setup_browser_ready: true } },
+    };
+  }
+
+  function handedOver(pending: number) {
+    const dump = unpairedHome(pending);
+    return { ...dump, setup: { ...dump.setup, handoff_id: "h1", handoff_revision: 1, handoff_expired: false, handoff_new_connection: true } };
+  }
+
+  it("follows the first journal connected with the link setup handed over, and opening it finishes setup", async () => {
+    const { invoke, health } = await openHome(handedOver(4));
+    expect(stage()).toBeNull();
+
+    await health(connectedFromSetup(4));
+    expect(["connected", "filling"]).toContain(stage());
+    await health(connectedFromSetup(0));
+    expect(stage()).toBe("connected");
+
+    document.querySelector<HTMLButtonElement>('.desk-doors [data-choice="open"]')!.click();
+    await vi.runAllTimersAsync();
+    expect(invoke).toHaveBeenCalledWith("open_setup_journal", { binding: "first" });
+    expect(invoke.mock.calls.some(([cmd]) => cmd === "open_journal")).toBe(false);
+  });
+
+  it("gives home back to the pill and the home button once that journal is connected", async () => {
+    const { health } = await openHome(handedOver(4));
+    await health(connectedFromSetup(4));
+    document.querySelector<HTMLButtonElement>(".desk-pill")!.click();
+    flushAnimationFrames();
+    expect(stage()).toBeNull();
+    expect(document.querySelector(".desk-journal-facts")).not.toBeNull();
+  });
+
+  it.each([
+    ["a link for another connection", { handoff_id: "h2", handoff_new_connection: true }],
+    ["a rejected link", { native_handoff_rejected: true }],
+    ["a link waiting its turn", { handoff_deferred: true }],
+  ])("keeps the pairing page for %s after the first journal connects", async (_what, setup) => {
+    const { health } = await openHome(handedOver(4));
+    await health(connectedFromSetup(4, setup));
+    expect(stage()).toBeNull();
+    expect(document.querySelector('[data-automation-id="settings.setup.browserJournal"]')).not.toBeNull();
+  });
+
+  it("keeps the pairing page while it asks whether this PC replaces another device", async () => {
+    const { invoke, health } = await openHome(handedOver(4));
+    const answer = invoke.getMockImplementation()!;
+    let offer = true;
+    invoke.mockImplementation((cmd, args) => cmd === "pairing_migration_state"
+      ? Promise.resolve({ migration: { phase: "offered", revision: 1, offer_available: offer, offer_binding: "first" }, issue: null })
+      : answer(cmd, args));
+    await health(connectedFromSetup(4));
+    vi.advanceTimersByTime(6_000);
+    await health(connectedFromSetup(4));
+    expect(stage()).toBeNull();
+    expect(document.querySelector('[data-migration-key="migration.replace_offer.title"]')).not.toBeNull();
+
+    offer = false;
+    vi.advanceTimersByTime(6_000);
+    await health(connectedFromSetup(4));
+    expect(["connected", "filling"]).toContain(stage());
+  });
+
   it("shows the first journal's pane even if status was open before it connected", async () => {
     const { health } = await openHome(unpairedHome(4));
     document.querySelector<HTMLButtonElement>(".desk-pill")!.click();
