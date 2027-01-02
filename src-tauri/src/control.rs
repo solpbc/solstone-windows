@@ -1854,7 +1854,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn connecting_the_handed_over_link_stops_offering_it_as_another_connection() {
+    async fn a_connect_attempt_publishes_what_the_handed_over_link_is_now() {
         let (state, _) = native_browser_fixture().await;
         let root = state.sync_config.state_path.parent().unwrap();
         let h1 = "11111111-1111-4111-8111-111111111111";
@@ -1875,7 +1875,7 @@ mod tests {
             serde_json::to_vec(&progress).unwrap(),
         )
         .unwrap();
-        // What was published before the connection, when the link was still for a new one.
+        // What was published before this link connected, when it was still for a new one.
         state
             .setup
             .lock()
@@ -1886,7 +1886,15 @@ mod tests {
                 ..Default::default()
             });
 
-        crate::ipc::refresh_handoff_overlay(&state);
+        // A press made from that stale page is refused before it dials anything.
+        assert!(crate::ipc::connect_native_handoff_surface(
+            &FakeJournalSurface::new(),
+            &state,
+            h1.into(),
+            progress.accepted_unix_ms + 1,
+        )
+        .await
+        .is_err());
 
         let published = state.health.lock().unwrap().setup.clone();
         assert_eq!(published.handoff_id.as_deref(), Some(h1));

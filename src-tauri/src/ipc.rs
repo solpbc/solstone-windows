@@ -1452,7 +1452,7 @@ pub async fn connect_native_handoff_surface<S: crate::windows::JournalSurface>(
 /// Recompute the handed-over link from this pairing's own data root. Once it's
 /// connected it stops reading as a link for another connection, and once its
 /// journal has opened it stops offering itself on home.
-pub(crate) fn refresh_handoff_overlay(state: &crate::app::AppState) {
+fn refresh_handoff_overlay(state: &crate::app::AppState) {
     if let Some(data_root) = state.sync_config.state_path.parent() {
         crate::app::update_handoff_overlay(
             data_root,
