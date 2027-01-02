@@ -8,9 +8,9 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
-- after you created a journal from the app and pressed "continue this connection", home stayed on the page for connecting, as if you weren't done. home now shows your memories going in, then says "your journal is connected", with "open your journal" right there.
+- after you created a journal from the app and pressed "continue this connection", home stayed on the page for connecting, as if you weren't done. home now shows any waiting memories going in, then says "your journal is connected", with "open your journal" right there.
 - when another window was in front, your first click on a button in this app could do nothing. so could a click that landed just as the page updated. now both work.
-- if your journal was already on this PC, home still asked you to create one. home now offers to connect to it.
+- if your journal was already running on this PC, home still asked you to create one. home now offers to connect to it.
 - the link behind "continue this connection" runs out after a few minutes, but the button still looked ready, and pressing it said to try again. now the button can't be pressed once the link runs out, and the page says to get a new one.
 
 ## [2.0.92] - 2027-01-02

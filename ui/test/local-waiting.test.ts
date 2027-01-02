@@ -301,6 +301,20 @@ describe("home before a journal is connected", () => {
     expect(invoke.mock.calls.some(([cmd]) => cmd === "open_journal")).toBe(false);
   });
 
+  it.each(["when nothing was waiting for it", "after the app restarts"])("offers to open that journal %s", async (when) => {
+    const restarted = when === "after the app restarts";
+    const { invoke, health } = await openHome(restarted ? connectedFromSetup(0) : handedOver(0));
+    if (!restarted) await health(connectedFromSetup(0));
+    expect(stage()).toBe("connected");
+
+    await health(connectedFromSetup(1));
+    expect(stage()).toBeNull();
+    expect(document.querySelector(".desk-journal-facts")).not.toBeNull();
+    await health(connectedFromSetup(0));
+    expect(stage()).toBeNull();
+    expect(invoke.mock.calls.some(([cmd]) => cmd === "open_setup_journal")).toBe(false);
+  });
+
   it("gives home back to the pill and the home button once that journal is connected", async () => {
     const { health } = await openHome(handedOver(4));
     await health(connectedFromSetup(4));

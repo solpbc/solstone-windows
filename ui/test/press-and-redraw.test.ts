@@ -156,6 +156,26 @@ describe("a press that has started on a control", () => {
     expect(invoke).toHaveBeenCalledWith("connect_native_handoff", { handoffId: "h1", revision: 7 });
   });
 
+  it("leaves a fold open when a redraw was waiting behind the press that opened it", async () => {
+    const handed = { handoff_id: "h1", handoff_revision: 7, handoff_expired: false, handoff_new_connection: true };
+    const { health } = await open(home(1, handed), { pairing_prefill: "https://go.solstone.app/p#link" });
+    const guide = () => document.querySelector<HTMLDetailsElement>(".pair-guide")!;
+    const before = guide();
+    const summary = before.querySelector("summary")!;
+    pointer("pointerdown", summary);
+    await health({ ...home(2, handed), setup: { ...setup, ...handed, handoff_expired: true } });
+    expect(guide()).toBe(before);
+    pointer("pointerup", summary);
+    // The browser opens the fold, then reports it in a task of its own, which can come after other timers.
+    summary.dispatchEvent(new Event("click", { bubbles: true }));
+    before.open = true;
+    await vi.advanceTimersByTimeAsync(20);
+    before.dispatchEvent(new Event("toggle"));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(guide()).not.toBe(before);
+    expect(guide().open).toBe(true);
+  });
+
   it("completes on a row of a page that is updated in place", async () => {
     const paired = pairedWithMarkDump();
     const { app, health } = await open({ ...paired, setup });

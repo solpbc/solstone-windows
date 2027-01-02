@@ -2125,7 +2125,14 @@ function watchPresses(): void {
     if (event.buttons === 0) release(event);
   }, true);
   window.addEventListener("pointercancel", endPress, true);
-  window.addEventListener("click", endPress, true);
+  window.addEventListener("click", (event) => {
+    // A summary's details says it opened in an event of its own, after the click.
+    if (event.target instanceof Element && event.target.closest("summary")) endPressIn(TAP_CLICK_MS);
+    else endPress();
+  }, true);
+  window.addEventListener("toggle", () => {
+    if (pressReleased) endPress();
+  }, true);
   // A first press brings this window forward, and focus can flicker on the way.
   window.addEventListener("blur", () => {
     window.setTimeout(() => {
@@ -6182,6 +6189,8 @@ let unpairedStatusRequested = false;
 let firstFill: FirstFill | null = null;
 /** The most that waited while there was no journal here, or null once there has been one. */
 let waitedForJournal: number | null = null;
+// The pairing home has already offered to open the journal for, to finish setup.
+let setupOpenOffered: string | null = null;
 
 function canShowWelcomeFromBack(dump: HealthDump): boolean {
   if (standaloneWelcome(dump)) return true;
@@ -7638,6 +7647,7 @@ function trackFirstFill(dump: HealthDump): void {
   const phase = dump.sync.pairing.phase;
   if (phase === "not_paired") {
     firstFill = null;
+    setupOpenOffered = null;
     waitedForJournal = dump.sync.pairing.detail ? null : input.waiting;
     return;
   }
@@ -7646,10 +7656,13 @@ function trackFirstFill(dump: HealthDump): void {
     if (waitedForJournal !== null) waitedForJournal = Math.max(waitedForJournal, input.waiting);
     return;
   }
-  if (waitedForJournal) {
-    firstFill = { most: waitedForJournal, emptied: false };
+  const binding = dump.sync.pairing.binding ?? "";
+  const offerSetupOpen = dump.sync.pairing.setup_browser_ready === true && setupOpenOffered !== binding;
+  if (waitedForJournal || (offerSetupOpen && !firstFill)) {
+    firstFill = { most: waitedForJournal ?? 0, emptied: false };
     unpairedStatusRequested = false;
   }
+  if (offerSetupOpen) setupOpenOffered = binding;
   waitedForJournal = null;
   if (firstFill) firstFill = advanceFirstFill(firstFill, input);
 }
@@ -15934,6 +15947,7 @@ export const __test__ = {
     welcomePairedFinalizeAttempted = false;
     unpairedStatusRequested = false;
     firstFill = null;
+    setupOpenOffered = null;
     waitedForJournal = null;
     setupConnectionHeadingEl = null;
     setupActionError.finish = "";
