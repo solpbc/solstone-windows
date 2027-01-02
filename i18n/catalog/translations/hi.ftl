@@ -116,7 +116,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = आपके जर्नल
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = पेज हटाएँ
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = आपके जर्नल से कनेक्शन होने पर भी, जो ब्राउज़र पेज उसमें नहीं जा सकते, वे इस PC से मिटा दिए जाएँगे।
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = जो ब्राउज़र पेज आपके जर्नल से कनेक्शन होने पर भी उसमें नहीं जा सकते, वे इस PC से मिटा दिए जाएँगे।
 
 windows.desktop.shared.copy.sourcesbrowserheld = अभी नए ब्राउज़र पेज नहीं लिए जा रहे हैं।
 
