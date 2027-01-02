@@ -10,7 +10,7 @@
   "architecture": {
     "64bit": {
       "url": "https://github.com/solpbc/solstone-windows/releases/download/v2.0.92/Solstone-win-Portable.zip",
-      "hash": "4471098a7f32568b44249ee9a691aa6234070e2e3e6c849cc320fa005cb94bb0"
+      "hash": "91c8646f495bd0831be524e67a2885202eae4ce941ffc1a4e4f920991f3ceea7"
     }
   },
   "bin": [
