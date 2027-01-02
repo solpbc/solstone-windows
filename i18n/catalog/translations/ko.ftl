@@ -298,11 +298,11 @@ windows.desktop.shared.copy.setupwindowtitle = solstone 초기 설정
 
 windows.desktop.shared.copy.sourcesbrowserconnectednow = 켜짐
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = 대기 중인 브라우저 페이지 버리기
+windows.desktop.shared.copy.sourcesbrowserdiscard = 내 저널에 들어가지 않을 페이지 버리기
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = 페이지 버리기
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = 아직 내 저널에 들어가려고 대기 중인 브라우저 페이지가 이 PC에서 삭제됩니다.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = 내 저널이 연결되어 있어도 내 저널에 들어가지 않을 브라우저 페이지가 이 PC에서 삭제됩니다.
 
 windows.desktop.shared.copy.sourcesbrowserheld = 지금은 새 브라우저 페이지를 받지 않습니다.
 
