@@ -674,6 +674,15 @@ let markCardFocused = false;
 // interactive control is active; the next flush or any direct rerender consumes it,
 // coalescing many deferred events into a single repaint.
 let pendingRerender = false;
+// A button pressed but not yet clicked. The click only lands if that same button is still there
+// at release, so every redraw waits for it, and the press always ends on its own.
+let controlPressed = false;
+let pressReleased = false;
+let pressTimer: number | undefined;
+let redrawAfterPress = false;
+// A tap's click can come well after the finger or pen lifts.
+const TAP_CLICK_MS = 300;
+const PRESS_LIMIT_MS = 10_000;
 let windowMinimized = false;
 let minimizedEventSeen = false;
 let renderDirtyWhileInactive = false;
@@ -2050,7 +2059,7 @@ function isTextEntryTarget(target: EventTarget | null): boolean {
 
 // True while the owner is mid-interaction with a control a full rerender would
 // disrupt: an open native <select> popup (the picker / frequency
-// dropdowns), in-progress text entry, or hotkey capture. Distinct from
+// dropdowns), in-progress text entry, a held press, or hotkey capture. Distinct from
 // isTextEntryTarget — it reads document.activeElement and includes <select>.
 function isInteractiveControlActive(): boolean {
   const active = document.activeElement;
@@ -2059,8 +2068,68 @@ function isInteractiveControlActive(): boolean {
     (active instanceof HTMLInputElement && active.type !== "checkbox" && active.type !== "radio") ||
     active instanceof HTMLTextAreaElement ||
     hotkeyCapturing ||
-    deckArranging
+    deckArranging ||
+    controlPressed
   );
+}
+
+/** Whether this redraw waits for the press under way. It runs when the press ends. */
+function waitsForPress(): boolean {
+  if (controlPressed) redrawAfterPress = true;
+  return controlPressed;
+}
+
+function endPressIn(ms: number): void {
+  clearTimeout(pressTimer);
+  pressTimer = window.setTimeout(endPress, ms);
+}
+
+function endPress(): void {
+  clearTimeout(pressTimer);
+  if (!controlPressed) return;
+  controlPressed = false;
+  // The click's own handler goes first.
+  window.setTimeout(() => {
+    if (controlPressed) return;
+    if (redrawAfterPress) rerender();
+    else if (pendingRerender) requestRerender();
+  }, 0);
+}
+
+function startsPress(event: PointerEvent): boolean {
+  const target = event.target;
+  if (event.button !== 0 || !(target instanceof Element)) return false;
+  const typed = target.closest("select, textarea, input");
+  if (typed && !typed.matches("[type=checkbox], [type=radio]")) return false;
+  return target.closest("button, a, summary, label, input") !== null;
+}
+
+/** Keyboard presses never come through here. */
+function watchPresses(): void {
+  const release = (event: PointerEvent) => {
+    if (!controlPressed || pressReleased) return;
+    pressReleased = true;
+    endPressIn(event.pointerType === "mouse" ? 0 : TAP_CLICK_MS);
+  };
+  window.addEventListener("pointerdown", (event) => {
+    if (!startsPress(event)) return;
+    controlPressed = true;
+    pressReleased = false;
+    endPressIn(PRESS_LIMIT_MS);
+  }, true);
+  window.addEventListener("pointerup", release, true);
+  // Moving with nothing held means the release went to another window.
+  window.addEventListener("pointermove", (event) => {
+    if (event.buttons === 0) release(event);
+  }, true);
+  window.addEventListener("pointercancel", endPress, true);
+  window.addEventListener("click", endPress, true);
+  // A first press brings this window forward, and focus can flicker on the way.
+  window.addEventListener("blur", () => {
+    window.setTimeout(() => {
+      if (!document.hasFocus()) endPress();
+    }, TAP_CLICK_MS);
+  });
 }
 
 function settingsShell(): HTMLElement | null {
@@ -11994,6 +12063,7 @@ function patchHomeDeskChrome(shell: HTMLElement, dump: HealthDump): void {
 }
 
 function patchImportDesk(shell: HTMLElement, dump: HealthDump): void {
+  if (waitsForPress()) return;
   patchHomeDeskChrome(shell, dump);
   if (importPageRoot) {
     patchImportPage(importPageRoot, dump);
@@ -12001,6 +12071,7 @@ function patchImportDesk(shell: HTMLElement, dump: HealthDump): void {
 }
 
 function patchAddMoreDesk(shell: HTMLElement, dump: HealthDump): void {
+  if (waitsForPress()) return;
   patchHomeDeskChrome(shell, dump);
   if (addMoreRoot) {
     patchAddMorePage(
@@ -12829,6 +12900,7 @@ function renderUpdatesSection(view: UpdateView): HTMLElement {
 }
 
 function rerender(): void {
+  if (waitsForPress()) return;
   if (!document.querySelector(".pair-guide[open]")) guideStartedAt = null;
   const hadFocusWizardPrimary = focusWizardPrimary;
   const hadFocusDeskPaneTitle = focusDeskPaneTitle;
@@ -12870,6 +12942,7 @@ function rerender(): void {
   // Any full render satisfies a deferred background request, so direct callers
   // (commits, hotkey-capture end, boot) auto-flush a pending coalesced rerender.
   pendingRerender = false;
+  redrawAfterPress = false;
   renderDirtyWhileInactive = false;
   forceRerenderWhileInactive = false;
   if (!latestHealth) {
@@ -15212,6 +15285,8 @@ export function start(): void {
     true,
   );
 
+  watchPresses();
+
   narrowNav = window.matchMedia("(max-width: 719px)");
 
   document.addEventListener("keydown", (event) => {
@@ -15786,6 +15861,10 @@ export const __test__ = {
     focusPaneTitleOnRender = false;
     markCardFocused = false;
     pendingRerender = false;
+    clearTimeout(pressTimer);
+    controlPressed = false;
+    pressReleased = false;
+    redrawAfterPress = false;
     windowMinimized = false;
     minimizedEventSeen = false;
     renderDirtyWhileInactive = false;

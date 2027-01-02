@@ -9,6 +9,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 ### Fixed
 
 - creating a journal from the app and pressing "continue this connection" left home on the page for connecting, as if you weren't done. home now follows your memories as they go in, then says "your journal is connected", with "open your journal" right there.
+- when another window was in front, your first click on a button in this app could do nothing. so could a click that landed just as the page changed. now the first click works.
 
 ## [2.0.92] - 2027-01-02
 
