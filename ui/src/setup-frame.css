@@ -615,6 +615,10 @@
   overflow-wrap: anywhere;
 }
 
+.journal-choices:empty {
+  display: none;
+}
+
 .journal-choices button {
   appearance: none;
   cursor: pointer;
@@ -639,6 +643,7 @@
 }
 
 .journal-choices [data-choice="start"],
+.journal-choices [data-choice="found"],
 .journal-choices[data-variant="compact-home"] [data-choice="create"],
 .journal-choices[data-variant="gate"] [data-choice="create"] {
   background: #E8913A;
@@ -647,6 +652,7 @@
 }
 
 .journal-choices [data-choice="start"]:not(:disabled):hover,
+.journal-choices [data-choice="found"]:not(:disabled):hover,
 .journal-choices[data-variant="compact-home"] [data-choice="create"]:not(:disabled):hover,
 .journal-choices[data-variant="gate"] [data-choice="create"]:not(:disabled):hover {
   background: #DB8330;

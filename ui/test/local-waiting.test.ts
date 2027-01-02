@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { t } from "../src/i18n";
 import { flushAnimationFrames } from "./setup";
-import { notPairedDump, pairedWithMarkDump } from "./fixtures";
+import { notPairedDump, pairedWithMarkDump, sampleMarkSpec } from "./fixtures";
 
 type Listener = (event: { payload: unknown }) => void;
 
@@ -178,6 +178,7 @@ describe("home before a journal is connected", () => {
     await vi.runAllTimersAsync();
     flushAnimationFrames();
     return {
+      app,
       invoke,
       async health(payload: unknown) {
         listeners.get("health://changed")!({ payload });
@@ -353,6 +354,58 @@ describe("home before a journal is connected", () => {
     expect(stage()).toBeNull();
     await health(pairedHome(0, "connected"));
     expect(stage()).toBeNull();
+  });
+
+  const found = { instance_id: "journal-instance", mark: sampleMarkSpec("piano", "key") };
+  const choices = () => [...document.querySelectorAll<HTMLElement>(".desk-shell [data-choice]")].map((node) => node.dataset.choice);
+
+  async function findJournal(openHomeResult: Awaited<ReturnType<typeof openHome>>, journal: typeof found | null) {
+    const { app, invoke } = openHomeResult;
+    const answer = invoke.getMockImplementation()!;
+    invoke.mockImplementation((cmd, args) => cmd === "find_local_journal" ? Promise.resolve(journal) : answer(cmd, args));
+    vi.advanceTimersByTime(4_000);
+    app.__test__.lookForFoundJournal();
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+  }
+
+  it("offers the journal already on this PC instead of creating one, and keeps the count", async () => {
+    const opened = await openHome(unpairedHome(3));
+    expect(choices()).toEqual(["create", "connect"]);
+
+    await findJournal(opened, found);
+    expect(choices()).toEqual(["found"]);
+    expect(document.querySelector(".desk-doors")!.textContent).toContain(
+      t("windows.local.homewaiting", { count: 3, display: "3" }),
+    );
+
+    await findJournal(opened, null);
+    expect(choices()).toEqual(["create", "connect"]);
+
+    await findJournal(opened, found);
+    document.querySelector<HTMLButtonElement>('[data-choice="found"]')!.click();
+    flushAnimationFrames();
+    expect(document.querySelector('[data-automation-id="settings.pairing.foundConnect"]')).not.toBeNull();
+    expect(opened.invoke.mock.calls.some(([cmd]) => cmd === "open_journal_setup" || cmd === "connect_found_journal")).toBe(false);
+  });
+
+  it("leaves home alone once a journal is connected", async () => {
+    const opened = await openHome(pairedHome(3, "connected"));
+    await findJournal(opened, found);
+    expect(opened.invoke.mock.calls.some(([cmd]) => cmd === "find_local_journal")).toBe(false);
+    expect(choices()).not.toContain("found");
+  });
+
+  it.each([0, 2])("offers the journal already on this PC once at phone width with %i waiting", async (waiting) => {
+    const width = window.innerWidth;
+    try {
+      Object.defineProperty(window, "innerWidth", { value: 420, configurable: true, writable: true });
+      await findJournal(await openHome(unpairedHome(waiting)), found);
+      const deck = [...document.querySelectorAll<HTMLElement>(".desk-deck [data-choice]")];
+      expect(deck.map((node) => node.dataset.choice)).toEqual(["found"]);
+    } finally {
+      Object.defineProperty(window, "innerWidth", { value: width, configurable: true, writable: true });
+    }
   });
 
   it("makes the case in one row above the tiles at phone width", async () => {

@@ -878,11 +878,12 @@ function foundJournalLookApplies(dump: HealthDump): boolean {
   if (dedicatedConnectActive(dump)) return true;
   return settingsShowsSetupFrame(dump)
     ? dump.setup?.wizard === "connection"
-    : activeRoute === "journal" || (showsDesktopShell(dump) && deskRow === "journal");
+    : activeRoute === "journal" ||
+      (showsDesktopShell(dump) && (deskRow === "journal" || (deskRow === "home" && localMode(dump))));
 }
 
 // Runs on the window's one-second clock. It costs one local lookup every few
-// seconds, and only while the connect step or journal pane is showing with no
+// seconds, and only while the connect step, journal pane or home is showing with no
 // pairing held, so a journal that finishes setup later is offered with no restart.
 function lookForFoundJournal(): void {
   const dump = latestHealth;
@@ -6286,6 +6287,11 @@ function journalChoices(
     choices.append(button);
   };
   if (variant === "welcome") add("start", t("windows.local.start"), () => void enterDesktop("home"));
+  // With a journal already on this PC, connecting it is the one thing to do.
+  if (connect && foundJournal) {
+    if (offersCreate) add("found", t("windows.ui.connecttoyourjournal"), connect);
+    return choices;
+  }
   if (offersCreate) {
     add("create", t("windows.local.create"), () => void openJournalSetupPage());
     appendSetupPageFailure(choices);
@@ -7660,6 +7666,17 @@ function createJournalButton(): HTMLButtonElement {
   return button;
 }
 
+/** Home's main button: connect the journal already on this PC, or else create one. */
+function homeJournalButton(): HTMLButtonElement {
+  const button = createJournalButton();
+  if (foundJournal) {
+    button.dataset.choice = "found";
+    button.textContent = t("windows.ui.connecttoyourjournal");
+    button.onclick = () => openConnect();
+  }
+  return button;
+}
+
 /** Home's pane about the journal: the invitation, what's waiting for it, and what's left to go in. */
 function renderHomeJournalPane(dump: HealthDump, stage: HomeJournalStage): HTMLElement {
   const wrap = document.createElement("div");
@@ -7688,15 +7705,18 @@ function renderHomeJournalPane(dump: HealthDump, stage: HomeJournalStage): HTMLE
     } else {
       line(t("windows.local.homeinvite"));
     }
-    const connect = document.createElement("button");
-    connect.type = "button";
-    connect.className = "desk-door-secondary";
-    connect.dataset.choice = "connect";
-    connect.textContent = t("windows.local.existing");
-    connect.disabled = welcomeSaving;
-    connect.onclick = () => openConnect();
-    actions.append(createJournalButton(), connect);
-    appendSetupPageFailure(actions);
+    actions.append(homeJournalButton());
+    if (!foundJournal) {
+      const connect = document.createElement("button");
+      connect.type = "button";
+      connect.className = "desk-door-secondary";
+      connect.dataset.choice = "connect";
+      connect.textContent = t("windows.local.existing");
+      connect.disabled = welcomeSaving;
+      connect.onclick = () => openConnect();
+      actions.append(connect);
+      appendSetupPageFailure(actions);
+    }
     wrap.append(actions);
     return wrap;
   }
@@ -7765,8 +7785,8 @@ async function openJournalFromHome(): Promise<void> {
 function renderJournalWaitingRow(count: number): HTMLElement {
   const row = document.createElement("div");
   row.className = "desk-journal-waiting";
-  row.append(text("p", waitingForJournalText(count)), createJournalButton());
-  appendSetupPageFailure(row);
+  row.append(text("p", waitingForJournalText(count)), homeJournalButton());
+  if (!foundJournal) appendSetupPageFailure(row);
   return row;
 }
 
@@ -11797,7 +11817,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
     view,
     {
       journalWaiting: waitingStage ? renderJournalWaitingRow(journal.waiting) : undefined,
-      // The row above the tiles has the create button while memories wait.
+      // The row above the tiles has the main button while memories wait.
       deckJournalChoices: localMode(dump) ? journalChoices(openConnect, "compact-home", !waitingStage) : undefined,
       journalChoices: statusOpen && localMode(dump) ? journalChoices(openConnect, "gate") : undefined,
       notice: dump.setup?.notice_dismissed ? null : renderSourcesNotice(dump),

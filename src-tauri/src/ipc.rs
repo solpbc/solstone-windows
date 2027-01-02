@@ -1475,8 +1475,8 @@ fn local_journal_door() -> Option<pl_transport_win::local_journal::LocalJournalD
 }
 
 /// Look for a journal to offer, once. The settings window calls this only while it
-/// shows the connect step or the journal pane; a window that isn't on screen and
-/// an app holding any pairing look for nothing.
+/// shows the connect step, the journal pane or home with no journal connected; a
+/// window that isn't on screen and an app holding any pairing look for nothing.
 #[tauri::command]
 pub async fn find_local_journal(
     window: tauri::WebviewWindow,
