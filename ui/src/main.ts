@@ -880,7 +880,7 @@ function foundJournalLookApplies(dump: HealthDump): boolean {
   return settingsShowsSetupFrame(dump)
     ? dump.setup?.wizard === "connection"
     : activeRoute === "journal" ||
-      (showsDesktopShell(dump) && (deskRow === "journal" || (deskRow === "home" && localMode(dump))));
+      (showsDesktopShell(dump) && (deskRow === "journal" || deskRow === "home"));
 }
 
 // Runs on the window's one-second clock. It costs one local lookup every few
@@ -6295,7 +6295,7 @@ function journalChoices(
   };
   if (variant === "welcome") add("start", t("windows.local.start"), () => void enterDesktop("home"));
   // With a journal already on this PC, connecting it is the one thing to do.
-  if (connect && foundJournal) {
+  if (connect && foundJournal && variant !== "welcome") {
     if (offersCreate) add("found", t("windows.ui.connecttoyourjournal"), connect);
     return choices;
   }

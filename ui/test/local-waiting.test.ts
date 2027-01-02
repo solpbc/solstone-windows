@@ -389,6 +389,14 @@ describe("home before a journal is connected", () => {
     expect(opened.invoke.mock.calls.some(([cmd]) => cmd === "open_journal_setup" || cmd === "connect_found_journal")).toBe(false);
   });
 
+  it("offers that journal beside a setup link that has run out", async () => {
+    const handed = handedOver(3);
+    const opened = await openHome({ ...handed, setup: { ...handed.setup, handoff_expired: true } });
+    await findJournal(opened, found);
+    expect(stage()).toBeNull();
+    expect(document.querySelector('[data-automation-id="settings.pairing.foundConnect"]')).not.toBeNull();
+  });
+
   it("leaves home alone once a journal is connected", async () => {
     const opened = await openHome(pairedHome(3, "connected"));
     await findJournal(opened, found);
