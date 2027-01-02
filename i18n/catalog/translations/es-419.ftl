@@ -248,7 +248,7 @@ windows.tray.onnotconnectedtoajournal = activado, no conectado a un diario
 
 windows.tray.onsavedonthispc = activado, guardado en esta PC
 
-windows.tray.updateready = actualización lista · se instala al cerrar y volver a abrir la app
+windows.tray.updateready = actualización lista · se instala al salir y volver a abrir la app
 
 windows.tray.updateavailable = actualización disponible
 
