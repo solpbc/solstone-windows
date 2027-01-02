@@ -6,17 +6,20 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [2.0.92] - 2027-01-02
+
 ### Changed
 
 - settings no longer offers to discard browser pages that are waiting to go into your journal. once they're in your journal, you can delete them there. if some pages won't go in, settings offers to discard only those, and the pages waiting after them can then go in.
-- in languages other than English, the new wording for discarding browser pages in settings shows in English for now.
+- in languages other than English, the new wording for discarding browser pages in settings shows in English for now. so does the glow guide's new line for when microphone access is off, except in Japanese and Korean.
 
 ### Fixed
 
 - when you deleted browser pages in your journal, this PC could keep trying to send them until the deletion finished. that held up the pages waiting after them, and the deleted ones could go in again. this PC now skips any your journal is still deleting, and sends the rest.
 - the glow guide said and showed that your microphone was on even when microphone access was off. now it says and shows that a glow opens in typing mode.
-- status and the tray menu could say "all caught up" while you still had a folder or screenshots to set up again, or while online-only files hadn't been downloaded yet. they now say "connected" until that's done.
-- status and the tray menu could say "all caught up" while an item on this PC couldn't go into your journal or an interrupted photo import hadn't finished. they now say "connected" until those items go in, are removed, or their source is turned off.
+- status and the tray menu could say "all caught up" while a folder, or screenshots you'd turned back on, still needed setting up again, or while online-only files you'd chosen to download were still waiting. they now say "connected" until that's done.
+- status and the tray menu could say "all caught up" when your journal wouldn't take an item from this PC. they now say "connected" instead. for a file from one of your folders that your journal turned away before this update, they may still say "all caught up".
+- status could show "nothing waiting to sync" in English when windows was set to another language. it now shows in your windows language.
 
 ## [2.0.91] - 2027-01-01
 
