@@ -98,10 +98,16 @@ impl SetupHandoffProgress {
             )
     }
 
+    /// The first moment this link no longer connects.
+    pub fn expiry_unix_ms(&self) -> u64 {
+        self.expires_at_unix_ms.min(
+            self.accepted_unix_ms
+                .saturating_add(UNPAIRED_DRAFT_MAX_AGE_SECS * 1000),
+        )
+    }
+
     pub fn is_expired(&self, now_unix_ms: u64) -> bool {
-        now_unix_ms >= self.expires_at_unix_ms
-            || now_unix_ms.saturating_sub(self.accepted_unix_ms)
-                >= UNPAIRED_DRAFT_MAX_AGE_SECS * 1000
+        now_unix_ms >= self.expiry_unix_ms()
     }
 }
 

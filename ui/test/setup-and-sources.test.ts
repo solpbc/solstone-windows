@@ -2442,6 +2442,35 @@ describe("setup recovery and proof lifetimes", () => {
       await pending;
     });
 
+    it("says an expired link needs a new one, and drops an earlier link's failure once one arrives", async () => {
+      const link = (extra: Record<string, unknown>) => continuation({
+        handoff_id: "11111111-1111-4111-8111-111111111111",
+        handoff_revision: 1,
+        handoff_expired: false,
+        ...extra,
+      });
+      const row = () => present(ids["settings.setup.nativeConnect"]).parentElement as HTMLElement;
+      const failure = () => row().querySelector('[data-setup-error="connect"]');
+      invokeMock.mockImplementation(async (command) => {
+        if (command === "connect_native_handoff") throw new Error("connect failed");
+        if (command === "get_health") return link({}) as never;
+        return undefined as never;
+      });
+      app.__test__.renderSettings(link({}));
+      expect(row().querySelector("p")).toBeNull();
+      present(ids["settings.setup.nativeConnect"]).click();
+      await vi.waitFor(() => expect(failure()).not.toBeNull());
+
+      app.__test__.renderSettings(link({ handoff_expired: true }));
+      expect(failure()).toBeNull();
+      expect(row().querySelector("p")?.textContent).toBeTruthy();
+
+      app.__test__.renderSettings(link({ handoff_id: "22222222-2222-4222-8222-222222222222", handoff_revision: 2 }));
+      expect((present(ids["settings.setup.nativeConnect"]) as HTMLButtonElement).disabled).toBe(false);
+      expect(row().querySelector("p")).toBeNull();
+      expect(failure()).toBeNull();
+    });
+
     it("disables an expired native button and still pairs an ordinary link", () => {
       app.__test__.renderSettings(continuation({
         handoff_id: "11111111-1111-4111-8111-111111111111",

@@ -275,6 +275,7 @@ fn fill_accepted_progress(
     overlay.handoff_id = Some(progress.handoff_id.clone());
     overlay.handoff_revision = Some(progress.accepted_unix_ms);
     overlay.handoff_expired = progress.is_expired(now_ms);
+    overlay.handoff_expires_unix_ms = Some(progress.expiry_unix_ms());
 }
 
 pub(crate) fn update_handoff_overlay(
@@ -386,6 +387,7 @@ pub(crate) fn update_handoff_overlay_enabled(
                                 overlay.handoff_id = None;
                                 overlay.handoff_revision = None;
                                 overlay.handoff_expired = false;
+                                overlay.handoff_expires_unix_ms = None;
                             }
                         } else {
                             overlay.handoff_persist_failed = true;

@@ -460,12 +460,14 @@ impl Default for SetupSnapshot {
     }
 }
 
-/// In-memory handoff facts. `set_handoff_overlay` is the only writer.
+/// In-memory handoff facts. `set_handoff_overlay` writes them, and `expire_handoff`
+/// marks the link expired once its time passes.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct HandoffOverlay {
     pub handoff_id: Option<String>,
     pub handoff_revision: Option<u64>,
     pub handoff_expired: bool,
+    pub handoff_expires_unix_ms: Option<u64>,
     pub handoff_new_connection: bool,
     pub handoff_deferred: bool,
     pub mailbox_busy: bool,
@@ -762,6 +764,17 @@ impl SetupAuthority {
 
     pub fn set_handoff_overlay(&mut self, overlay: HandoffOverlay) {
         self.overlay = overlay;
+    }
+
+    /// A link runs out while it's on screen, with nothing else to say so.
+    pub fn expire_handoff(&mut self, now_unix_ms: u64) {
+        if self
+            .overlay
+            .handoff_expires_unix_ms
+            .is_some_and(|expires| now_unix_ms >= expires)
+        {
+            self.overlay.handoff_expired = true;
+        }
     }
 
     pub fn seed(&mut self, snapshot: &SetupSnapshot) {
@@ -1843,6 +1856,7 @@ mod tests {
             handoff_id: Some("11111111-1111-4111-8111-111111111111".to_string()),
             handoff_revision: Some(42),
             handoff_expired: false,
+            handoff_expires_unix_ms: Some(1_000),
             handoff_new_connection: true,
             handoff_deferred: true,
             mailbox_busy: true,
@@ -1878,6 +1892,11 @@ mod tests {
         assert_eq!(after.mic, before.mic);
         assert_eq!(after.system_audio, before.system_audio);
         assert_eq!(after.screen, before.screen);
+
+        authority.expire_handoff(999);
+        assert!(!authority.projection().handoff_expired);
+        authority.expire_handoff(1_000);
+        assert!(authority.projection().handoff_expired);
     }
 
     #[test]

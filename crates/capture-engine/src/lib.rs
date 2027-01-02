@@ -2313,7 +2313,8 @@ where
     }
 
     fn build_shared_health_dump(&mut self) -> HealthDump {
-        if let Ok(auth) = self.setup_authority.lock() {
+        if let Ok(mut auth) = self.setup_authority.lock() {
+            auth.expire_handoff(self.clock.now_epoch_us() / 1000);
             self.setup = auth.projection();
         }
         let mut dump = self.health_dump();
@@ -5837,6 +5838,33 @@ mod tests {
             observer_model::setup::LoginPreference::explicit(true)
         );
         assert!(dump2.setup.login_apply_failed);
+    }
+
+    #[test]
+    fn a_handed_over_link_reads_as_expired_once_its_time_passes() {
+        let (sources, _handles) = active_sources();
+        let clock = FakeClock::new(0);
+        let mut engine = engine_with(
+            clock.clone(),
+            FakeSegmentFs::default(),
+            EngineConfig::default(),
+            sources,
+        );
+        engine
+            .setup_authority()
+            .lock()
+            .unwrap()
+            .set_handoff_overlay(observer_model::HandoffOverlay {
+                handoff_id: Some("11111111-1111-4111-8111-111111111111".into()),
+                handoff_expires_unix_ms: Some(300_000),
+                ..Default::default()
+            });
+        clock.set(299);
+        engine.pump();
+        assert!(!engine.health_dump().setup.handoff_expired);
+        clock.set(300);
+        engine.pump();
+        assert!(engine.health_dump().setup.handoff_expired);
     }
 
     #[test]

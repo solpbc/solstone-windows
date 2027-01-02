@@ -731,6 +731,7 @@ let retryInFlight = false;
 let nativeConnectInFlight = false;
 let deferredInFlight = false;
 const setupActionError = { finish: "", browser: "", retry: "", connect: "", deferred: "" };
+let connectErrorRevision: number | null = null;
 // Setup pause and unknown-login failures survive a health rerender. They clear
 // on a successful retry, or when the dump shows the pause or login choice landed.
 let wizardPauseFailure: "pause" | "resume" | null = null;
@@ -3355,6 +3356,7 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
           setupActionError.connect = "";
         } catch (error) {
           setupActionError.connect = errorText(error);
+          connectErrorRevision = handoffRevision;
         } finally {
           nativeConnectInFlight = false;
           retryHealth();
@@ -3364,7 +3366,12 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
     );
     if (expired) connectBtn.disabled = true;
     connectRow.append(connectBtn);
-    appendSetupError(connectRow, "connect");
+    if (expired) {
+      connectRow.append(text("p", t("windows.ui.thepairingwindowclosedgetanew")));
+    } else if (connectErrorRevision === handoffRevision) {
+      // An error from an earlier link says nothing about this one.
+      appendSetupError(connectRow, "connect");
+    }
     pane.append(connectRow);
   }
 
@@ -15933,6 +15940,7 @@ export const __test__ = {
     setupActionError.browser = "";
     setupActionError.retry = "";
     setupActionError.connect = "";
+    connectErrorRevision = null;
     setupActionError.deferred = "";
     wizardPauseFailure = null;
     unknownLoginAttempt = null;
